@@ -265,12 +265,16 @@ pub fn limits_tab(ui: &mut Ui, data: &Data, view: &mut LimitsView) -> Vec<UiComm
     if !config.limits.is_empty() {
         crate::theme::panel(ui, |ui| {
             ui.spacing_mut().scroll = crate::theme::solid_scroll();
-            egui::ScrollArea::horizontal()
-                .id_salt("app_limits_grid_columns")
-                .auto_shrink([false, true])
-                .show(ui, |ui| {
+            crate::theme::sideways(
+                ui,
+                "app_limits_grid_columns",
+                egui::ScrollArea::horizontal()
+                    .id_salt("app_limits_grid_columns")
+                    .auto_shrink([false, true]),
+                crate::theme::card_fill(ui),
+                |ui| {
                     ui.set_min_width(1020.0);
-egui::Grid::new("app_limits_grid")
+                    egui::Grid::new("app_limits_grid")
         .num_columns(7)
         .striped(true)
         .show(ui, |ui| {
@@ -368,7 +372,8 @@ egui::Grid::new("app_limits_grid")
                     crate::theme::end_row(ui);
                 }
             });
-                });
+                },
+            );
         });
     }
     sort.store(ui, "app_limits");

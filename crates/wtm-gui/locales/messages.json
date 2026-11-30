@@ -13072,5 +13072,53 @@
     "de": "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies.",
     "fr": "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies.",
     "es": "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies."
+  },
+  "More columns": {
+    "tr": "Diğer sütunlar",
+    "de": "Weitere Spalten",
+    "fr": "Autres colonnes",
+    "es": "Más columnas"
+  },
+  "{0} more columns": {
+    "tr": "{0} sütun daha",
+    "de": "{0} weitere Spalten",
+    "fr": "{0} colonnes de plus",
+    "es": "{0} columnas más"
+  },
+  "Click to scroll right. Shift + mouse wheel also scrolls sideways.": {
+    "tr": "Sağa kaydırmak için tıklayın. Shift + fare tekerleği de yana kaydırır.",
+    "de": "Klicken, um nach rechts zu scrollen. Umschalt + Mausrad scrollt ebenfalls seitwärts.",
+    "fr": "Cliquez pour défiler vers la droite. Maj + molette de la souris défile aussi latéralement.",
+    "es": "Haz clic para desplazarte a la derecha. Mayús + rueda del ratón también desplaza lateralmente."
+  },
+  "Freed {0} of memory from {1} apps": {
+    "tr": "{1} uygulamadan {0} bellek boşaltıldı",
+    "de": "{0} Arbeitsspeicher von {1} Apps freigegeben",
+    "fr": "{0} de mémoire libérés sur {1} applications",
+    "es": "Se liberaron {0} de memoria de {1} aplicaciones"
+  },
+  "Cannot free memory: {0}": {
+    "tr": "Bellek boşaltılamıyor: {0}",
+    "de": "Arbeitsspeicher kann nicht freigegeben werden: {0}",
+    "fr": "Impossible de libérer la mémoire : {0}",
+    "es": "No se puede liberar memoria: {0}"
+  },
+  "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": {
+    "tr": "RAM'i boşaltmak için çalışan uygulamaların çalışma kümelerini kırpar. RAM Cleaner'ı açmak için sağ tıklayın.",
+    "de": "Kürzt die Working Sets laufender Apps, um RAM freizugeben. Rechtsklick öffnet den RAM Cleaner.",
+    "fr": "Réduit les plages de travail des applications en cours pour libérer de la RAM. Clic droit pour ouvrir RAM Cleaner.",
+    "es": "Recorta los conjuntos de trabajo de las aplicaciones en ejecución para liberar RAM. Clic derecho para abrir RAM Cleaner."
+  },
+  "Open RAM Cleaner": {
+    "tr": "RAM Cleaner'ı aç",
+    "de": "RAM Cleaner öffnen",
+    "fr": "Ouvrir RAM Cleaner",
+    "es": "Abrir RAM Cleaner"
+  },
+  "Release to close": {
+    "tr": "Kapatmak için bırakın",
+    "de": "Zum Schließen loslassen",
+    "fr": "Relâchez pour fermer",
+    "es": "Suelta para cerrar"
   }
 }

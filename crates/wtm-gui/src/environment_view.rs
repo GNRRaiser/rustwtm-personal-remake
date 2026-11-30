@@ -54,9 +54,13 @@ fn sorted(vars: &[(String, String)]) -> Vec<&(String, String)> {
 fn list(ui: &mut Ui, sel: &ProcessRef, vars: &[(String, String)]) {
     let sorted = sorted(vars);
     // Drawn in full, as the inspector scrolls; only sideways does it scroll.
-    egui::ScrollArea::horizontal()
-        .id_salt("environment_scroll")
-        .show(ui, |ui| {
+    let fill = ui.visuals().panel_fill;
+    crate::theme::sideways(
+        ui,
+        "environment_scroll",
+        egui::ScrollArea::horizontal().id_salt("environment_scroll"),
+        fill,
+        |ui| {
             egui::Grid::new("environment_grid")
                 .num_columns(2)
                 .striped(true)
@@ -79,7 +83,8 @@ fn list(ui: &mut Ui, sel: &ProcessRef, vars: &[(String, String)]) {
                         ui.end_row();
                     }
                 });
-        });
+        },
+    );
 }
 
 /// Characters of a value shown in the list; the rest is on hover.

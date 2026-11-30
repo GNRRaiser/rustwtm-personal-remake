@@ -2177,5 +2177,13 @@
   "Current-user Microsoft Store packages. Right-click any row to copy ID, version or install path.": "Current-user Microsoft Store packages. Right-click any row to copy ID, version or install path.",
   "Security, Cleanup, Memory & Windows Maintenance": "Security, Cleanup, Memory & Windows Maintenance",
   "Ready to scan processes, startup, services, tasks and policies.": "Ready to scan processes, startup, services, tasks and policies.",
-  "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies.": "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies."
+  "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies.": "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies.",
+  "More columns": "Kolom lainnya",
+  "{0} more columns": "{0} kolom lagi",
+  "Click to scroll right. Shift + mouse wheel also scrolls sideways.": "Klik untuk menggulir ke kanan. Shift + roda mouse juga menggulir ke samping.",
+  "Freed {0} of memory from {1} apps": "Membebaskan {0} memori dari {1} aplikasi",
+  "Cannot free memory: {0}": "Tidak dapat membebaskan memori: {0}",
+  "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "Memangkas working set aplikasi yang berjalan untuk membebaskan RAM. Klik kanan untuk membuka RAM Cleaner.",
+  "Open RAM Cleaner": "Buka RAM Cleaner",
+  "Release to close": "Lepaskan untuk menutup"
 }

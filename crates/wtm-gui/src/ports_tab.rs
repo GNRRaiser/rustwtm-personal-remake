@@ -360,11 +360,15 @@ fn known_ports(ui: &mut Ui, all: &[PortRow<'_>], view: &mut PortsView, intents: 
         // Sideways too: on narrower windows still, the columns go on to the
         // right instead of widening the page.
         ui.spacing_mut().scroll = crate::theme::solid_scroll();
-        egui::ScrollArea::both()
-            .auto_shrink([false, true])
-            .id_salt("known_ports")
-            .max_height(240.0)
-            .show(ui, |ui| {
+        crate::theme::sideways(
+            ui,
+            "known_ports",
+            egui::ScrollArea::both()
+                .auto_shrink([false, true])
+                .id_salt("known_ports")
+                .max_height(240.0),
+            crate::theme::card_fill(ui),
+            |ui| {
                 egui::Grid::new("known_ports_grid")
                     .num_columns(if narrow { 7 } else { 8 })
                     .striped(true)
@@ -514,7 +518,8 @@ fn known_ports(ui: &mut Ui, all: &[PortRow<'_>], view: &mut PortsView, intents: 
                             crate::theme::end_row(ui);
                         }
                     });
-            });
+            },
+        );
         if let Some(p) = unwatch {
             view.watched.retain(|w| *w != p);
         }

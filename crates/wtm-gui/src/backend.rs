@@ -654,6 +654,8 @@ pub enum UiCommand {
     },
     /// Start RustWTM again with administrator rights and close this window.
     RestartElevated,
+    /// Show a desktop notification with this already translated text.
+    Notify(EventLevel, String),
     ConfigureGuiStartup(wtm_core::gui_startup::Change),
     /// None refreshes status; Some changes the machine-wide replacement.
     TaskManager(Option<bool>),
@@ -1649,6 +1651,15 @@ impl Worker {
                     })
                 });
             }
+            UiCommand::Notify(level, message) => (self.notify)(&Event {
+                id: 0,
+                unix_ms: 0,
+                level,
+                pid: None,
+                name: None,
+                message,
+                notify: true,
+            }),
             UiCommand::RestartElevated => {
                 let (restart, ctx) = (self.restart, self.ctx.clone());
                 self.in_background(move || match restart() {
@@ -3647,6 +3658,23 @@ mod tests {
             d.history.top_cpu_at(0).map(|p| p.name.as_str()),
             Some("d.exe")
         );
+    }
+
+    #[test]
+    fn a_notify_command_shows_its_text_as_a_notification() {
+        static SHOWN: AtomicIsize = AtomicIsize::new(0);
+        let mut w = worker();
+        w.notify = |e| {
+            assert_eq!(e.message, "Freed 1.0 GiB of memory from 12 apps");
+            assert_eq!(e.level, EventLevel::Info);
+            assert!(e.notify && e.pid.is_none());
+            SHOWN.fetch_add(1, Ordering::Relaxed);
+        };
+        w.handle(UiCommand::Notify(
+            EventLevel::Info,
+            "Freed 1.0 GiB of memory from 12 apps".into(),
+        ));
+        assert_eq!(SHOWN.load(Ordering::Relaxed), 1);
     }
 
     #[test]

@@ -6,6 +6,39 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.41.3] - 2026-12-01
+
+[Release scope and validation](docs/0.41.3-review.md)
+
+Makes the RAM Cleaner one click away, keeps the process inspector and
+navigation at widths they can be read at, and shows when a table or list
+has columns past its right edge.
+
+### Added
+
+- **Free memory from anywhere**: A **Free memory now** button in the
+  status bar and a tray menu item trim the working sets of running apps
+  without opening the Toolkit, and report what was freed as a
+  notification. Right-clicking the button opens the RAM Cleaner, and
+  Quick navigation finds Toolkit tools by name (such as "ram cleaner")
+  and opens their subtab.
+- **More columns indicator**: Tables and inspector lists that are wider
+  than their space (Processes, Ports, Kill list, Limits, Find, Governor's
+  managed processes, and the inspector's Threads, Handles, Windows,
+  Environment, Memory map, and Security groups and privileges) fade their
+  cut edge and show a **More columns** button that
+  scrolls to the hidden columns. On a narrow or one-row list the button
+  shows only its arrow.
+
+### Changed
+
+- **Process inspector width**: The inspector can no longer be dragged
+  narrower than 300 px, wider than 640 px, or so wide that the process
+  table falls below 420 px. Dragging its edge toward the window edge shows **Release to
+  close**, and releasing there hides the inspector. In a narrow window the
+  navigation collapses to its icon rail before the inspector or the table
+  is squeezed.
+
 ## [0.41.2] - 2026-11-27
 
 [Release scope and validation](docs/0.41.2-review.md)

@@ -1520,6 +1520,10 @@ use crate::theme::right;
 /// Below this table width the name column starts narrower.
 const NARROW_TABLE: f32 = 1000.0;
 const NARROW_NAME: f32 = 180.0;
+/// Most of the table's width the Name column takes before the columns at
+/// the end would leave the view, and its widest.
+const NAME_SHARE: f32 = 0.28;
+const NAME_MAX: f32 = 540.0;
 
 #[derive(Clone, Copy)]
 enum Step {
@@ -2023,17 +2027,35 @@ impl ProcessView {
         // Row indices move with live sorting. An open menu belongs to its
         // process identity (including PID reuse), never to that row position.
         let menu_id = ui.scope_id().with("process_context_menu");
-        egui::ScrollArea::horizontal()
+        // The Name column starts at no more than about a quarter of the
+        // table's width, so the columns at the end stay in view; dragging
+        // its edge still widens it.
+        let name_cap = (ui.available_width() * NAME_SHARE).clamp(NARROW_NAME, NAME_MAX);
+        // Each shown column's header label and right edge, for the *More
+        // columns* button.
+        let mut edges: Vec<(String, f32)> = Vec::with_capacity(columns.len());
+        let mut area = egui::ScrollArea::horizontal()
             .id_salt("process_columns")
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
+            .auto_shrink([false, false]);
+        if let Some(x) = crate::theme::take_sideways_scroll(ui, "process_columns") {
+            area = area.horizontal_scroll_offset(x);
+        }
+        let columns_out = area.show(ui, |ui| {
                 ui.spacing_mut().scroll = scroll_style;
                 let grid = ui.visuals().widgets.noninteractive.bg_stroke.color.gamma_multiply(0.6);
                 ui.visuals_mut().widgets.noninteractive.bg_stroke.color = grid;
                 let width: f32 = widths.iter().sum();
                 ui.set_min_width(width + ui.spacing().item_spacing.x * columns.len() as f32);
-                let mut table = crate::theme::table(ui)
-                    .id_salt(("process-table-layout", &layout))
+                // A narrow table (beside the inspector, on a small window)
+                // keeps widths of its own, so a Name column widened on a wide
+                // window does not push the last columns out of view here.
+                let table = crate::theme::table(ui);
+                let table = if narrow {
+                    table.id_salt(("process-table-layout", &layout, "narrow"))
+                } else {
+                    table.id_salt(("process-table-layout", &layout))
+                };
+                let mut table = table
                     .striped(self.stripes)
                     .resizable(true)
                     .sense(Sense::click())
@@ -2043,7 +2065,7 @@ impl ProcessView {
                 }
                 for (i, ((col, ..), width)) in columns.iter().zip(&widths).enumerate() {
                     let column = match col {
-                        Col::Name => Column::initial(*width).at_least(140.0).clip(true),
+                        Col::Name => Column::initial(width.min(name_cap)).at_least(140.0).clip(true),
                         _ if i == columns.len() - 1 => {
                             Column::remainder().at_least(*width).clip(true)
                         }
@@ -2067,7 +2089,7 @@ impl ProcessView {
                     .header(row_height * 2.0, |mut header| {
                         for (col, label, _, numeric, _) in &columns {
                             let label = crate::i18n::tr(label);
-                            header.col(|ui| crate::theme::table_cell(ui, |ui| {
+                            let (cell, _) = header.col(|ui| crate::theme::table_cell(ui, |ui| {
                                 ui.vertical(|ui| {
                                 ui.spacing_mut().item_spacing.y = 0.0;
                                 let total = match col {
@@ -2130,6 +2152,7 @@ impl ProcessView {
                                 });
                                 });
                             }));
+                            edges.push((label.to_owned(), cell.right()));
                         }
                     })
                     .body(|mut body| {
@@ -2551,6 +2574,13 @@ impl ProcessView {
                         });
                     });
             });
+        crate::theme::more_right(
+            ui,
+            "process_columns",
+            &columns_out,
+            crate::theme::card_fill(ui),
+            &edges,
+        );
         if let Some(key) = toggled_node {
             self.toggle_node(key);
             ui.ctx().request_repaint();

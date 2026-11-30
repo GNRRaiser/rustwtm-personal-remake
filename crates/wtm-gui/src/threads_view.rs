@@ -265,9 +265,13 @@ pub fn show(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Intent
         ));
     }
     // The inspector scrolls vertically; only wide rows scroll sideways.
-    egui::ScrollArea::horizontal()
-        .id_salt("threads_list")
-        .show(ui, |ui| {
+    let fill = ui.visuals().panel_fill;
+    crate::theme::sideways(
+        ui,
+        "threads_list",
+        egui::ScrollArea::horizontal().id_salt("threads_list"),
+        fill,
+        |ui| {
             egui::Grid::new("threads_grid")
                 .num_columns(6)
                 .striped(true)
@@ -320,7 +324,8 @@ pub fn show(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Intent
                         ui.end_row();
                     }
                 });
-        });
+        },
+    );
 }
 
 /// Rows drawn at most; busy processes have hundreds of threads.

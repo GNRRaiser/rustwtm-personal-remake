@@ -123,6 +123,18 @@ fn category_color(id: &str) -> Color32 {
     }
 }
 
+/// The Toolkit's subtabs, in order: [`View::open_subtab`] takes the index.
+pub const SUBTABS: [&str; 6] = [
+    "Risk Scan",
+    "Disk Cleanup",
+    "RAM Cleaner",
+    "Scheduled Tasks",
+    "Windows Tweaks",
+    "Repair & Network",
+];
+/// The RAM Cleaner's index in [`SUBTABS`].
+pub const RAM_CLEANER: usize = 2;
+
 pub struct View {
     subtab: usize,
 
@@ -239,6 +251,46 @@ impl View {
         self.subtab = subtab.min(5);
     }
 
+    /// Starts freeing memory: trims the working sets of `processes` that may
+    /// be trimmed, unless a trim is already under way.
+    pub fn free_memory(&mut self, ctx: &egui::Context, processes: &[ProcessInfo]) {
+        let procs = processes.to_vec();
+        self.ram_trim
+            .start(ctx, move || Ok(cleanup::trim_system_memory(&procs)));
+    }
+
+    /// Holds a freeing of memory open for a test to answer.
+    #[cfg(test)]
+    pub(crate) fn hold_ram_reply(
+        &mut self,
+    ) -> std::sync::mpsc::SyncSender<Result<MemoryTrimReport, String>> {
+        self.ram_trim.hold_reply()
+    }
+
+    /// Whether memory is being freed.
+    pub fn freeing_memory(&self) -> bool {
+        self.ram_trim.busy()
+    }
+
+    /// A freeing of memory that just finished, once: the bytes freed and the
+    /// apps trimmed, or why it failed. The RAM Cleaner keeps its report.
+    pub fn poll_memory(&mut self) -> Option<Result<(u64, usize), String>> {
+        let result = self.ram_trim.poll()?;
+        Some(result.map(|report| {
+            let freed = (report.freed_bytes, report.trimmed_processes);
+            self.ram_report = Some(report);
+            freed
+        }))
+    }
+
+    /// The Toolkit subtab whose name holds every one of `terms` (lowercase).
+    pub fn subtab_matching(terms: &[&str]) -> Option<usize> {
+        SUBTABS.iter().position(|name| {
+            let name = format!("{} {}", crate::i18n::tr(name), name).to_lowercase();
+            terms.iter().all(|term| name.contains(term))
+        })
+    }
+
     /// Switches to Risk Scan and scans `target`'s executable with Microsoft Defender.
     pub fn scan_process(&mut self, ctx: &egui::Context, target: &wtm_core::control::ProcessRef) {
         self.subtab = 0;
@@ -260,12 +312,9 @@ impl View {
         ui.add_space(6.0);
 
         ui.horizontal_wrapped(|ui| {
-            crate::theme::choice(ui, &mut self.subtab, 0, crate::i18n::tr("Risk Scan"));
-            crate::theme::choice(ui, &mut self.subtab, 1, crate::i18n::tr("Disk Cleanup"));
-            crate::theme::choice(ui, &mut self.subtab, 2, crate::i18n::tr("RAM Cleaner"));
-            crate::theme::choice(ui, &mut self.subtab, 3, crate::i18n::tr("Scheduled Tasks"));
-            crate::theme::choice(ui, &mut self.subtab, 4, crate::i18n::tr("Windows Tweaks"));
-            crate::theme::choice(ui, &mut self.subtab, 5, crate::i18n::tr("Repair & Network"));
+            for (subtab, name) in SUBTABS.iter().enumerate() {
+                crate::theme::choice(ui, &mut self.subtab, subtab, crate::i18n::tr(name));
+            }
         });
         ui.add_space(6.0);
 
@@ -439,9 +488,7 @@ impl View {
                 Err(e) => self.cleanup_status = Some(e),
             }
         }
-        if let Some(Ok(r)) = self.ram_trim.poll() {
-            self.ram_report = Some(r);
-        }
+        let _ = self.poll_memory();
         if let Some(res) = self.tasks_refresh.poll() {
             self.tasks_loaded = true;
             match res {
@@ -1013,10 +1060,7 @@ impl View {
                             )
                             .clicked()
                             {
-                                let procs = processes.to_vec();
-                                self.ram_trim.start(ui.ctx(), move || {
-                                    Ok(cleanup::trim_system_memory(&procs))
-                                });
+                                self.free_memory(ui.ctx(), processes);
                             }
                             if busy {
                                 ui.spinner();
@@ -1041,9 +1085,7 @@ impl View {
                     .add_enabled(!busy, egui::Button::new(crate::i18n::tr("Free memory now")))
                     .clicked()
                 {
-                    let procs = processes.to_vec();
-                    self.ram_trim
-                        .start(ui.ctx(), move || Ok(cleanup::trim_system_memory(&procs)));
+                    self.free_memory(ui.ctx(), processes);
                 }
             });
         });

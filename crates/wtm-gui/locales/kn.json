@@ -2177,5 +2177,13 @@
   "Current-user Microsoft Store packages. Right-click any row to copy ID, version or install path.": "Current-user Microsoft Store packages. Right-click any row to copy ID, version or install path.",
   "Security, Cleanup, Memory & Windows Maintenance": "Security, Cleanup, Memory & Windows Maintenance",
   "Ready to scan processes, startup, services, tasks and policies.": "Ready to scan processes, startup, services, tasks and policies.",
-  "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies.": "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies."
+  "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies.": "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies.",
+  "More columns": "ಇನ್ನಷ್ಟು ಕಾಲಮ್‌ಗಳು",
+  "{0} more columns": "ಇನ್ನೂ {0} ಕಾಲಮ್‌ಗಳು",
+  "Click to scroll right. Shift + mouse wheel also scrolls sideways.": "ಬಲಕ್ಕೆ ಸ್ಕ್ರಾಲ್ ಮಾಡಲು ಕ್ಲಿಕ್ ಮಾಡಿ. Shift + ಮೌಸ್ ವೀಲ್ ಕೂಡ ಪಕ್ಕಕ್ಕೆ ಸ್ಕ್ರಾಲ್ ಮಾಡುತ್ತದೆ.",
+  "Freed {0} of memory from {1} apps": "{1} ಆ್ಯಪ್‌ಗಳಿಂದ {0} ಮೆಮೊರಿ ಮುಕ್ತಗೊಳಿಸಲಾಗಿದೆ",
+  "Cannot free memory: {0}": "ಮೆಮೊರಿ ಮುಕ್ತಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ: {0}",
+  "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "RAM ಮುಕ್ತಗೊಳಿಸಲು ಚಾಲನೆಯಲ್ಲಿರುವ ಆ್ಯಪ್‌ಗಳ ವರ್ಕಿಂಗ್ ಸೆಟ್‌ಗಳನ್ನು ಕಡಿತಗೊಳಿಸುತ್ತದೆ. RAM Cleaner ತೆರೆಯಲು ರೈಟ್-ಕ್ಲಿಕ್ ಮಾಡಿ.",
+  "Open RAM Cleaner": "RAM Cleaner ತೆರೆಯಿರಿ",
+  "Release to close": "ಮುಚ್ಚಲು ಬಿಡಿ"
 }

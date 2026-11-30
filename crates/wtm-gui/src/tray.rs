@@ -1,4 +1,5 @@
-//! Notification-area icon: show the window, toggle notifications, exit.
+//! Notification-area icon: show the window, free memory, toggle
+//! notifications, exit.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
@@ -15,8 +16,9 @@ pub struct Tray {
     logo_visible: bool,
     number_prefs: Option<crate::numeric_tray::Preferences>,
     numbers_updated: Option<std::time::Instant>,
-    labels: [&'static str; 3],
+    labels: [&'static str; 4],
     show: MenuItem,
+    free_memory: MenuItem,
     notify: CheckMenuItem,
     exit: MenuItem,
     icon: TrayIcon,
@@ -82,6 +84,22 @@ pub fn request_exit(ctx: &egui::Context) {
     ctx.request_repaint();
 }
 
+fn free_memory_key() -> egui::Id {
+    egui::Id::unique("free-memory-requested")
+}
+
+/// Asks the window to free memory; the tray menu runs on another thread.
+pub(crate) fn request_free_memory(ctx: &egui::Context) {
+    ctx.data_mut(|d| d.insert_temp(free_memory_key(), true));
+    ctx.request_repaint();
+}
+
+/// Whether the tray asked to free memory since the last call.
+pub fn take_free_memory_request(ctx: &egui::Context) -> bool {
+    ctx.data_mut(|d| d.remove_temp::<bool>(free_memory_key()))
+        .unwrap_or(false)
+}
+
 pub fn exit_requested(ctx: &egui::Context) -> bool {
     ctx.data(|d| d.get_temp(egui::Id::unique("exit-requested")))
         .unwrap_or(false)
@@ -116,17 +134,19 @@ fn show_window(ctx: &egui::Context, window: &AtomicIsize) {
     ctx.request_repaint();
 }
 
-/// Handles a click on one of the menu items `[show, notify, exit]`.
+/// Handles a click on one of the menu items `[show, free memory, notify, exit]`.
 fn on_menu(
     id: &MenuId,
-    items: &[MenuId; 3],
+    items: &[MenuId; 4],
     ctx: &egui::Context,
     notifications: &AtomicBool,
     window: &AtomicIsize,
 ) {
-    let [show_id, notify_id, exit_id] = items;
+    let [show_id, free_id, notify_id, exit_id] = items;
     if id == show_id {
         show_window(ctx, window);
+    } else if id == free_id {
+        request_free_memory(ctx);
     } else if id == notify_id {
         // The check item toggles itself; mirror it.
         notifications.fetch_xor(true, Ordering::Relaxed);
@@ -154,6 +174,7 @@ impl Tray {
         window: Arc<AtomicIsize>,
     ) -> Option<Self> {
         let show = MenuItem::new(crate::i18n::tr("Show RustWTM"), true, None);
+        let free_memory = MenuItem::new(crate::i18n::tr("Free memory now"), true, None);
         let notify = CheckMenuItem::new(
             crate::i18n::tr("Notifications"),
             true,
@@ -162,10 +183,21 @@ impl Tray {
         );
         let exit = MenuItem::new(crate::i18n::tr("Exit"), true, None);
         let menu = Menu::new();
-        menu.append_items(&[&show, &notify, &PredefinedMenuItem::separator(), &exit])
-            .ok()?;
+        menu.append_items(&[
+            &show,
+            &free_memory,
+            &notify,
+            &PredefinedMenuItem::separator(),
+            &exit,
+        ])
+        .ok()?;
 
-        let items = [show.id().clone(), notify.id().clone(), exit.id().clone()];
+        let items = [
+            show.id().clone(),
+            free_memory.id().clone(),
+            notify.id().clone(),
+            exit.id().clone(),
+        ];
         let menu_ctx = ctx.clone();
         let menu_window = window.clone();
         MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
@@ -191,8 +223,9 @@ impl Tray {
             logo_visible: true,
             number_prefs: None,
             numbers_updated: None,
-            labels: [""; 3],
+            labels: [""; 4],
             show,
+            free_memory,
             notify,
             exit,
             icon,
@@ -341,6 +374,7 @@ impl Tray {
     pub fn localize(&mut self) {
         let labels = [
             crate::i18n::tr("Show RustWTM"),
+            crate::i18n::tr("Free memory now"),
             crate::i18n::tr("Notifications"),
             crate::i18n::tr("Exit"),
         ];
@@ -348,8 +382,9 @@ impl Tray {
             return;
         }
         self.show.set_text(labels[0]);
-        self.notify.set_text(labels[1]);
-        self.exit.set_text(labels[2]);
+        self.free_memory.set_text(labels[1]);
+        self.notify.set_text(labels[2]);
+        self.exit.set_text(labels[3]);
         self.labels = labels;
         self.numbers_updated = None;
     }
@@ -407,24 +442,31 @@ mod tests {
     }
 
     #[test]
-    fn menu_items_show_toggle_and_exit() {
+    fn menu_items_show_free_memory_toggle_and_exit() {
         let ctx = context();
         let notifications = AtomicBool::new(true);
         let window = AtomicIsize::new(0);
         let items = [
             MenuId::new("show"),
+            MenuId::new("free"),
             MenuId::new("notify"),
             MenuId::new("exit"),
         ];
 
+        assert!(!take_free_memory_request(&ctx));
         on_menu(&items[1], &items, &ctx, &notifications, &window);
+        assert!(take_free_memory_request(&ctx), "the window frees memory");
+        assert!(!take_free_memory_request(&ctx), "once per click");
+        assert!(commands(&ctx).is_empty(), "the window stays as it is");
+
+        on_menu(&items[2], &items, &ctx, &notifications, &window);
         assert!(!notifications.load(Ordering::Relaxed));
         on_menu(&MenuId::new("other"), &items, &ctx, &notifications, &window);
         assert!(commands(&ctx).is_empty());
 
         on_menu(&items[0], &items, &ctx, &notifications, &window);
         assert!(commands(&ctx).contains(&ViewportCommand::Visible(true)));
-        on_menu(&items[2], &items, &ctx, &notifications, &window);
+        on_menu(&items[3], &items, &ctx, &notifications, &window);
         assert!(!exit_requested(&context()));
         assert_eq!(commands(&ctx), [ViewportCommand::Close]);
         assert!(exit_requested(&ctx), "a real exit, not hide-to-tray");

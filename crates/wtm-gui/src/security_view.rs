@@ -62,16 +62,26 @@ fn report_view(ui: &mut Ui, t: &TokenReport) {
         "Groups ({0})",
         &[groups.len().to_string()],
     ));
-    egui::ScrollArea::horizontal()
-        .id_salt("security_groups_scroll")
-        .show(ui, |ui| groups_grid(ui, groups));
+    let fill = ui.visuals().panel_fill;
+    crate::theme::sideways(
+        ui,
+        "security_groups_scroll",
+        egui::ScrollArea::horizontal().id_salt("security_groups_scroll"),
+        fill,
+        |ui| groups_grid(ui, groups),
+    );
     ui.label(crate::i18n::format(
         "Privileges ({0})",
         &[privileges.len().to_string()],
     ));
-    egui::ScrollArea::horizontal()
-        .id_salt("security_privileges_scroll")
-        .show(ui, |ui| privileges_grid(ui, privileges));
+    let fill = ui.visuals().panel_fill;
+    crate::theme::sideways(
+        ui,
+        "security_privileges_scroll",
+        egui::ScrollArea::horizontal().id_salt("security_privileges_scroll"),
+        fill,
+        |ui| privileges_grid(ui, privileges),
+    );
 }
 
 fn groups_grid(ui: &mut Ui, groups: Vec<&TokenGroup>) {

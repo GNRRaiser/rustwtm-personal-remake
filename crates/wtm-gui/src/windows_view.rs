@@ -151,9 +151,13 @@ fn list_view(ui: &mut Ui, sel: &ProcessRef, list: &WindowList, intents: &mut Vec
             &[SHOWN_WINDOWS.to_string(), matching.len().to_string()],
         ));
     }
-    egui::ScrollArea::horizontal()
-        .id_salt("windows_scroll")
-        .show(ui, |ui| {
+    let fill = ui.visuals().panel_fill;
+    crate::theme::sideways(
+        ui,
+        "windows_scroll",
+        egui::ScrollArea::horizontal().id_salt("windows_scroll"),
+        fill,
+        |ui| {
             egui::Grid::new("windows_grid")
                 .num_columns(3)
                 .striped(true)
@@ -217,7 +221,8 @@ fn list_view(ui: &mut Ui, sel: &ProcessRef, list: &WindowList, intents: &mut Vec
                         ui.end_row();
                     }
                 });
-        });
+        },
+    );
 }
 
 #[cfg(test)]

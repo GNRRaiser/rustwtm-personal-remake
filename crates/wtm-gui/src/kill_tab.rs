@@ -362,10 +362,14 @@ pub fn kill_tab(ui: &mut Ui, data: &Data, view: &mut KillView, panic: &mut bool)
         crate::theme::panel(ui, |ui| {
             ui.spacing_mut().scroll = crate::theme::solid_scroll();
             let width = ui.available_width();
-            egui::ScrollArea::horizontal()
-                .id_salt("kill_list_columns")
-                .auto_shrink([false, true])
-                .show(ui, |ui| {
+            crate::theme::sideways(
+                ui,
+                "kill_list_columns",
+                egui::ScrollArea::horizontal()
+                    .id_salt("kill_list_columns")
+                    .auto_shrink([false, true]),
+                crate::theme::card_fill(ui),
+                |ui| {
                     // As wide as the panel; it scrolls only when the rows need more.
                     ui.set_min_width(width);
                     egui::Grid::new("kill_list")
@@ -453,7 +457,8 @@ pub fn kill_tab(ui: &mut Ui, data: &Data, view: &mut KillView, panic: &mut bool)
                                 crate::theme::end_row(ui);
                             }
                         });
-                });
+                },
+            );
         });
     } else {
         ui.weak(crate::i18n::tr("The kill list is empty. Add a program below, or right-click a process → Add to kill list…"));

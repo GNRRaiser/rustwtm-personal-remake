@@ -172,9 +172,13 @@ fn list_view(ui: &mut Ui, sel: &ProcessRef, list: &HandleList) {
             &[SHOWN_HANDLES.to_string(), matching.len().to_string()],
         ));
     }
-    egui::ScrollArea::horizontal()
-        .id_salt("handles_scroll")
-        .show(ui, |ui| {
+    let fill = ui.visuals().panel_fill;
+    crate::theme::sideways(
+        ui,
+        "handles_scroll",
+        egui::ScrollArea::horizontal().id_salt("handles_scroll"),
+        fill,
+        |ui| {
             egui::Grid::new("handles_grid")
                 .num_columns(3)
                 .striped(true)
@@ -209,7 +213,8 @@ fn list_view(ui: &mut Ui, sel: &ProcessRef, list: &HandleList) {
                         ui.end_row();
                     }
                 });
-        });
+        },
+    );
 }
 
 #[cfg(test)]

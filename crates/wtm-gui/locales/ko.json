@@ -2177,5 +2177,13 @@
   "Current-user Microsoft Store packages. Right-click any row to copy ID, version or install path.": "Current-user Microsoft Store packages. Right-click any row to copy ID, version or install path.",
   "Security, Cleanup, Memory & Windows Maintenance": "Security, Cleanup, Memory & Windows Maintenance",
   "Ready to scan processes, startup, services, tasks and policies.": "Ready to scan processes, startup, services, tasks and policies.",
-  "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies.": "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies."
+  "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies.": "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies.",
+  "More columns": "추가 열",
+  "{0} more columns": "{0}개 열 더 있음",
+  "Click to scroll right. Shift + mouse wheel also scrolls sideways.": "클릭하면 오른쪽으로 스크롤합니다. Shift + 마우스 휠로도 가로 스크롤할 수 있습니다.",
+  "Freed {0} of memory from {1} apps": "앱 {1}개에서 메모리 {0}을(를) 확보했습니다",
+  "Cannot free memory: {0}": "메모리를 확보할 수 없음: {0}",
+  "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "실행 중인 앱의 작업 집합을 줄여 RAM을 확보합니다. 마우스 오른쪽 단추를 클릭하면 RAM Cleaner가 열립니다.",
+  "Open RAM Cleaner": "RAM Cleaner 열기",
+  "Release to close": "놓으면 닫힙니다"
 }

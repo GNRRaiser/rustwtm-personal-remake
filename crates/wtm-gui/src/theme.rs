@@ -903,15 +903,19 @@ pub fn table_panel<R>(ui: &mut Ui, id: &str, min_width: f32, add: impl FnOnce(&m
     panel(ui, |ui| {
         let scroll = ui.spacing().scroll;
         ui.spacing_mut().scroll = solid_scroll();
-        let out = egui::ScrollArea::horizontal()
+        let key = format!("table_panel_{id}");
+        let mut area = egui::ScrollArea::horizontal()
             .id_salt(("table_panel", id))
-            .auto_shrink([false, true])
-            .show(ui, |ui| {
-                ui.spacing_mut().scroll = scroll;
-                ui.set_min_width(min_width);
-                add(ui)
-            });
-        side_fades(ui, &out, card_fill(ui));
+            .auto_shrink([false, true]);
+        if let Some(x) = take_sideways_scroll(ui, &key) {
+            area = area.horizontal_scroll_offset(x);
+        }
+        let out = area.show(ui, |ui| {
+            ui.spacing_mut().scroll = scroll;
+            ui.set_min_width(min_width);
+            add(ui)
+        });
+        more_right(ui, &key, &out, card_fill(ui), &[]);
         out.inner
     })
 }
@@ -924,11 +928,8 @@ fn hidden_sides(view: f32, content: f32, offset: f32) -> (bool, bool) {
 
 /// Fades the sides of a sideways scroll area that have columns beyond
 /// them into `fill`, so a column cut at the edge reads as going on.
-fn side_fades<R>(ui: &Ui, out: &egui::scroll_area::ScrollAreaOutput<R>, fill: Color32) {
+fn side_fades<R>(ui: &Ui, out: &egui::scroll_area::ScrollAreaOutput<R>, view: Rect, fill: Color32) {
     const WIDTH: f32 = 28.0;
-    // The view can reach below a short table: fade only beside its rows.
-    let mut view = out.inner_rect;
-    view.max.y = view.max.y.min(view.min.y + out.content_size.y);
     let (left, right) = hidden_sides(
         view.width(),
         out.content_size.x,
@@ -1386,6 +1387,194 @@ pub fn more_below<R>(
     if response.clicked() {
         let target = (offset + view.height() * 0.85).min(max_offset);
         ui.data_mut(|d| d.insert_temp(scroll_key(key), target));
+        ui.ctx().request_repaint();
+    }
+}
+
+/// Height a sideways view needs for [`more_right`] to label its button:
+/// about a header and three rows.
+const MORE_RIGHT_LABEL_FROM: f32 = 110.0;
+/// Most of a sideways view's width [`more_right`]'s labelled button may
+/// cover.
+const MORE_RIGHT_LABEL_SHARE: f32 = 0.3;
+/// Size of [`more_right`]'s round button when it shows only the chevron:
+/// a view of a single row still has room for it.
+const MORE_RIGHT_CHEVRON: f32 = 22.0;
+
+fn sideways_key(key: &str) -> egui::Id {
+    egui::Id::unique(("more_right", key))
+}
+
+/// The sideways offset a click on [`more_right`] asked for, for the next
+/// `horizontal_scroll_offset` of the scroll area with the same `key`.
+pub fn take_sideways_scroll(ui: &Ui, key: &str) -> Option<f32> {
+    ui.data_mut(|d| d.remove_temp::<f32>(sideways_key(key)))
+}
+
+/// Shows `area`, a scroll area that goes sideways, and marks the columns
+/// beyond its edges with fades and a *More columns* button (see
+/// [`more_right`]); `fill` is the background the fades go into.
+pub fn sideways<R>(
+    ui: &mut Ui,
+    key: &str,
+    mut area: egui::ScrollArea,
+    fill: Color32,
+    add: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    if let Some(x) = take_sideways_scroll(ui, key) {
+        area = area.horizontal_scroll_offset(x);
+    }
+    // Its rect as drawn: a list that only scrolls sideways is as tall as
+    // its rows, which its output does not say. Only beside the rows, as
+    // the view can reach below a short table.
+    let shown = ui.scope(|ui| area.show(ui, add));
+    let out = shown.inner;
+    let drawn = shown.response.rect;
+    let bottom = drawn.bottom().min(drawn.top() + out.content_size.y);
+    let view = Rect::from_x_y_ranges(out.inner_rect.x_range(), drawn.top()..=bottom);
+    more_right_in(ui, key, &out, view, fill, &[]);
+    out.inner
+}
+
+/// The part of a scroll area that shows its content: the view can reach
+/// below a short table.
+fn content_view<R>(out: &egui::scroll_area::ScrollAreaOutput<R>) -> Rect {
+    let mut view = out.inner_rect;
+    view.max.y = view.max.y.min(view.min.y + out.content_size.y);
+    view
+}
+
+/// The columns of `columns` (name, right edge on screen) that a view ending
+/// at `view_right` cuts or hides.
+fn columns_beyond(view_right: f32, columns: &[(String, f32)]) -> Vec<&str> {
+    columns
+        .iter()
+        .filter(|(_, right)| *right > view_right + 2.0)
+        .map(|(name, _)| name.as_str())
+        .collect()
+}
+
+/// While a sideways scroll area has columns beyond its edges: fades those
+/// edges into `fill` and, while columns go on to the right, shows a *More
+/// columns* button at the bottom right that names them and scrolls most of
+/// a view further (see [`take_sideways_scroll`]). `columns` are the shown
+/// columns' names and right edges, when known.
+pub fn more_right<R>(
+    ui: &Ui,
+    key: &str,
+    out: &egui::scroll_area::ScrollAreaOutput<R>,
+    fill: Color32,
+    columns: &[(String, f32)],
+) {
+    more_right_in(ui, key, out, content_view(out), fill, columns);
+}
+
+/// [`more_right`] for a scroll area that shows its content in `view`.
+fn more_right_in<R>(
+    ui: &Ui,
+    key: &str,
+    out: &egui::scroll_area::ScrollAreaOutput<R>,
+    view: Rect,
+    fill: Color32,
+    columns: &[(String, f32)],
+) {
+    side_fades(ui, out, view, fill);
+    let offset = out.state.clamped_offset().x;
+    let max_offset = out.content_size.x - view.width();
+    let (_, right) = hidden_sides(view.width(), out.content_size.x, offset);
+    // A table inside a page or panel that scrolls is partly out of sight:
+    // the button goes in the part that shows.
+    let view = view.intersect(ui.clip_rect());
+    if !right || view.width() < 160.0 || view.height() < MORE_RIGHT_CHEVRON {
+        return;
+    }
+    let hidden = columns_beyond(view.right(), columns);
+    // One column out of view is named; more are counted.
+    let label = match hidden.as_slice() {
+        [] => crate::i18n::tr("More columns").to_owned(),
+        [one] => (*one).to_owned(),
+        _ => crate::i18n::format("{0} more columns", &[hidden.len().to_string()]),
+    };
+    let painter = ui.painter().with_clip_rect(view);
+    let galley = painter.layout_no_wrap(
+        label.clone(),
+        egui::FontId::proportional(13.0),
+        Color32::WHITE,
+    );
+    const PAD: f32 = 10.0;
+    const CHEVRON: f32 = 6.0;
+    const GAP: f32 = 6.0;
+    let size = egui::vec2(
+        PAD + galley.size().x + GAP + CHEVRON + PAD,
+        galley.size().y + 6.0,
+    );
+    // A table of a row or two, or a narrow one, has no room to spare for
+    // the label: only the chevron then, at the middle of the edge, and the
+    // label on hover.
+    let compact =
+        view.height() < MORE_RIGHT_LABEL_FROM || size.x > view.width() * MORE_RIGHT_LABEL_SHARE;
+    let rect = if compact {
+        Rect::from_center_size(
+            egui::pos2(view.right() - 17.0, view.center().y),
+            egui::vec2(MORE_RIGHT_CHEVRON, MORE_RIGHT_CHEVRON),
+        )
+    } else {
+        Rect::from_min_size(
+            egui::pos2(view.right() - 8.0 - size.x, view.bottom() - 6.0 - size.y),
+            size,
+        )
+    };
+    let response = ui
+        .interact(rect, sideways_key(key).with("button"), egui::Sense::click())
+        .on_hover_cursor(egui::CursorIcon::PointingHand);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
+    let hint = crate::i18n::tr("Click to scroll right. Shift + mouse wheel also scrolls sideways.");
+    // The tooltip says what the button would: the label when it shows only
+    // the chevron, and the columns' names when they are known.
+    let mut tip = String::new();
+    if compact {
+        tip.push_str(&label);
+    }
+    if hidden.len() > 1 {
+        if !tip.is_empty() {
+            tip.push_str(": ");
+        }
+        tip.push_str(&hidden.join(", "));
+    }
+    if !tip.is_empty() {
+        tip.push_str("\n\n");
+    }
+    tip.push_str(hint);
+    let response = response.on_hover_text(tip);
+    let color = if response.hovered() {
+        ACCENT.gamma_multiply(0.85)
+    } else {
+        ACCENT
+    };
+    painter.rect_filled(rect, rect.height() / 2.0, color);
+    let c = if compact {
+        rect.center() + egui::vec2(1.0, 0.0)
+    } else {
+        painter.galley(
+            egui::pos2(rect.left() + PAD, rect.center().y - galley.size().y / 2.0),
+            galley,
+            Color32::WHITE,
+        );
+        // After the text.
+        egui::pos2(rect.right() - PAD - CHEVRON / 2.0, rect.center().y)
+    };
+    // A chevron pointing right.
+    painter.add(Shape::line(
+        vec![
+            c + egui::vec2(-2.0, -4.0),
+            c + egui::vec2(2.0, 0.0),
+            c + egui::vec2(-2.0, 4.0),
+        ],
+        Stroke::new(1.6, Color32::WHITE),
+    ));
+    if response.clicked() {
+        let target = (offset + view.width() * 0.85).min(max_offset);
+        ui.data_mut(|d| d.insert_temp(sideways_key(key), target));
         ui.ctx().request_repaint();
     }
 }
@@ -1964,6 +2153,94 @@ mod tests {
         assert_eq!(hidden_sides(500.0, 800.0, 0.0), (false, true), "start");
         assert_eq!(hidden_sides(500.0, 800.0, 150.0), (true, true), "middle");
         assert_eq!(hidden_sides(500.0, 800.0, 300.0), (true, false), "end");
+    }
+
+    #[test]
+    fn columns_beyond_the_view_are_named_once_cut() {
+        let columns = [
+            ("Name".to_owned(), 200.0),
+            ("CPU".to_owned(), 400.0),
+            ("Threads".to_owned(), 405.0),
+            ("Handles".to_owned(), 600.0),
+        ];
+        assert_eq!(columns_beyond(400.0, &columns), ["Threads", "Handles"]);
+        assert!(columns_beyond(600.0, &columns).is_empty());
+    }
+
+    #[test]
+    fn sideways_areas_offer_the_columns_beyond_and_scroll_to_them() {
+        use egui_kittest::kittest::Queryable;
+        // Content `extra` wider than the view: the button shows only while
+        // columns go on to the right, and a click brings them closer. A
+        // table of a row or two gets it too, as a chevron.
+        for (extra, height, shown) in [
+            (0.0, 120.0, false),
+            (600.0, 120.0, true),
+            (600.0, 40.0, true),
+        ] {
+            let mut h = egui_kittest::Harness::builder()
+                .allow_missing_glyphs()
+                .with_size([400.0, 300.0])
+                .build_ui(move |ui| {
+                    sideways(
+                        ui,
+                        "wide",
+                        egui::ScrollArea::horizontal().auto_shrink([false, true]),
+                        ui.visuals().panel_fill,
+                        |ui| {
+                            let width = ui.available_width() + extra;
+                            ui.allocate_space(egui::vec2(width, height));
+                            ui.label("first");
+                        },
+                    );
+                });
+            h.run();
+            assert_eq!(
+                h.query_by_label("More columns").is_some(),
+                shown,
+                "{extra} {height}"
+            );
+            if shown {
+                let before = h.get_by_label("first").rect().left();
+                h.get_by_label("More columns").click();
+                h.run();
+                let after = h.get_by_label("first").rect().left();
+                assert!(after < before - 100.0, "{before} -> {after}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_wide_table_taller_than_its_page_offers_its_columns_where_it_shows() {
+        use egui_kittest::kittest::Queryable;
+        // A long, wide list in a page that scrolls (as in the inspector),
+        // scrolled past the list's top: the button sits in the part of the
+        // list in view, not above the window.
+        let mut h = egui_kittest::Harness::builder()
+            .allow_missing_glyphs()
+            .with_size([400.0, 300.0])
+            .build_ui(|ui| {
+                egui::ScrollArea::vertical()
+                    .vertical_scroll_offset(400.0)
+                    .show(ui, |ui| {
+                        ui.add_space(120.0);
+                        sideways(
+                            ui,
+                            "long",
+                            egui::ScrollArea::horizontal().auto_shrink([false, true]),
+                            ui.visuals().panel_fill,
+                            |ui| {
+                                let width = ui.available_width() + 600.0;
+                                for _ in 0..60 {
+                                    ui.allocate_space(egui::vec2(width, 18.0));
+                                }
+                            },
+                        );
+                    });
+            });
+        h.run();
+        let rect = h.get_by_label("More columns").rect();
+        assert!(rect.min.y >= 0.0 && rect.max.y <= 300.0, "{rect:?}");
     }
 
     #[test]

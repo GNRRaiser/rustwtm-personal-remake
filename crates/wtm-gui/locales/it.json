@@ -2177,5 +2177,13 @@
   "Current-user Microsoft Store packages. Right-click any row to copy ID, version or install path.": "Current-user Microsoft Store packages. Right-click any row to copy ID, version or install path.",
   "Security, Cleanup, Memory & Windows Maintenance": "Security, Cleanup, Memory & Windows Maintenance",
   "Ready to scan processes, startup, services, tasks and policies.": "Ready to scan processes, startup, services, tasks and policies.",
-  "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies.": "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies."
+  "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies.": "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies.",
+  "More columns": "Altre colonne",
+  "{0} more columns": "Altre {0} colonne",
+  "Click to scroll right. Shift + mouse wheel also scrolls sideways.": "Fai clic per scorrere a destra. Anche Maiusc + rotellina del mouse scorre lateralmente.",
+  "Freed {0} of memory from {1} apps": "Liberati {0} di memoria da {1} app",
+  "Cannot free memory: {0}": "Impossibile liberare memoria: {0}",
+  "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "Riduce i working set delle app in esecuzione per liberare RAM. Fai clic con il pulsante destro per aprire RAM Cleaner.",
+  "Open RAM Cleaner": "Apri RAM Cleaner",
+  "Release to close": "Rilascia per chiudere"
 }

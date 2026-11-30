@@ -284,9 +284,13 @@ fn list_view(ui: &mut Ui, sel: &ProcessRef, list: &MemoryList) {
             &[SHOWN_ALLOCATIONS.to_string(), matching.len().to_string()],
         ));
     }
-    egui::ScrollArea::horizontal()
-        .id_salt("memory_map_scroll")
-        .show(ui, |ui| {
+    let fill = ui.visuals().panel_fill;
+    crate::theme::sideways(
+        ui,
+        "memory_map_scroll",
+        egui::ScrollArea::horizontal().id_salt("memory_map_scroll"),
+        fill,
+        |ui| {
             egui::Grid::new("memory_map_grid")
                 .num_columns(4)
                 .striped(true)
@@ -344,7 +348,8 @@ fn list_view(ui: &mut Ui, sel: &ProcessRef, list: &MemoryList) {
                         ui.end_row();
                     }
                 });
-        });
+        },
+    );
 }
 
 /// The protection it was reserved with, and "+X" when some committed part

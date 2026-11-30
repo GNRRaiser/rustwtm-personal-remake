@@ -142,6 +142,8 @@ fn quick_navigation(ctx: &egui::Context, state: &mut UiState) {
                 .filter(|(tab, _, key)| {
                     let text = format!("{} {} {}", tab.label(), tab.subtitle(), key).to_lowercase();
                     terms.iter().all(|term| text.contains(term))
+                        || *tab == Tab::Toolkit
+                            && crate::toolkit_view::View::subtab_matching(&terms).is_some()
                 })
                 .collect();
             if matches.is_empty() {
@@ -221,9 +223,62 @@ fn quick_navigation(ctx: &egui::Context, state: &mut UiState) {
         });
     if let Some(tab) = destination {
         state.tab = tab;
+        // "ram" opens the RAM Cleaner, not the Toolkit's last subtab.
+        let query = state.quick_navigation.query.to_lowercase();
+        let terms: Vec<_> = query.split_whitespace().collect();
+        if tab == Tab::Toolkit
+            && !terms.is_empty()
+            && let Some(subtab) = crate::toolkit_view::View::subtab_matching(&terms)
+        {
+            state.toolkit.open_subtab(subtab);
+        }
     }
     if destination.is_some() || modal.should_close() {
         state.quick_navigation.open = false;
+    }
+}
+
+/// Narrowest the process inspector can be made: its buttons and facts
+/// still read at this width.
+const INSPECTOR_MIN: f32 = 300.0;
+/// Widest the process inspector can be made.
+const INSPECTOR_MAX: f32 = 640.0;
+/// Dragged narrower than this, the inspector closes when released.
+const INSPECTOR_CLOSE: f32 = INSPECTOR_MIN / 2.0;
+/// Width the process table keeps beside the inspector: the name and the
+/// first few resource columns.
+const PROCESS_TABLE_MIN: f32 = 420.0;
+/// Width of the icon-only navigation rail.
+const NAV_RAIL: f32 = 56.0;
+
+/// How a window `window` points wide is shared.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct WorkspaceBudget {
+    /// The navigation shows only icons.
+    nav_collapsed: bool,
+    /// The width range the process inspector can be resized within.
+    inspector: egui::Rangef,
+}
+
+/// The process table keeps [`PROCESS_TABLE_MIN`] first, then the inspector
+/// [`INSPECTOR_MIN`], then the navigation its labels (`nav_labels` wide):
+/// `nav_choice` is the user's choice of icons only, if any; `inspector`
+/// whether the inspector is shown. The choice itself is left as it is.
+fn workspace_budget(
+    window: f32,
+    nav_choice: Option<bool>,
+    inspector: bool,
+    nav_labels: f32,
+) -> WorkspaceBudget {
+    let mut nav_collapsed = nav_choice.unwrap_or(window < NAV_AUTO_COLLAPSE);
+    if inspector && !nav_collapsed && window - nav_labels - INSPECTOR_MIN < PROCESS_TABLE_MIN {
+        nav_collapsed = true;
+    }
+    let nav = if nav_collapsed { NAV_RAIL } else { nav_labels };
+    let widest = (window - nav - PROCESS_TABLE_MIN).clamp(INSPECTOR_MIN, INSPECTOR_MAX);
+    WorkspaceBudget {
+        nav_collapsed,
+        inspector: egui::Rangef::new(INSPECTOR_MIN, widest),
     }
 }
 
@@ -449,6 +504,9 @@ struct UiState {
     confirm_session: Option<(u32, String, crate::backend::SessionOp)>,
     /// A message being written to a session: id, user, title, text.
     compose_message: Option<(u32, String, String, String)>,
+    /// The tray asked to free memory: its result is also a notification,
+    /// as the window may be hidden.
+    memory_from_tray: bool,
     /// Asking before the desktop's Explorer restarts.
     confirm_explorer: bool,
     /// A destructive command for every process of an app.
@@ -853,6 +911,7 @@ impl Default for UiState {
             confirm: None,
             confirm_session: None,
             compose_message: None,
+            memory_from_tray: false,
             confirm_explorer: false,
             confirm_many: None,
             confirm_change: None,
@@ -1062,6 +1121,38 @@ impl eframe::App for App {
         }
         data.alert_watch.settings = state.alerts;
         data.container_alerts.set_settings(state.container_alerts);
+        // Freeing memory may start from the status bar on any page, or from
+        // the tray while the window is hidden.
+        if let Some(result) = state.toolkit.poll_memory() {
+            let message = match result {
+                Ok((freed, apps)) => (
+                    EventLevel::Info,
+                    crate::i18n::format(
+                        "Freed {0} of memory from {1} apps",
+                        &[format_bytes(freed as f64), apps.to_string()],
+                    ),
+                ),
+                Err(error) => (
+                    EventLevel::Error,
+                    crate::i18n::format("Cannot free memory: {0}", &[error]),
+                ),
+            };
+            if std::mem::take(&mut state.memory_from_tray)
+                && backend
+                    .notifications
+                    .load(std::sync::atomic::Ordering::Relaxed)
+            {
+                backend.send(UiCommand::Notify(message.0, message.1.clone()));
+            }
+            data.message = Some(message);
+        }
+        if crate::tray::take_free_memory_request(&ctx)
+            && !state.toolkit.freeing_memory()
+            && let Some(snap) = &data.snapshot
+        {
+            state.toolkit.free_memory(&ctx, &snap.processes);
+            state.memory_from_tray = true;
+        }
         if std::mem::take(&mut state.background_start) && data.alert_watch.active.is_none() {
             let window = backend.window.load(std::sync::atomic::Ordering::Relaxed);
             // Glow shows the window after the first paint, then applies this
@@ -1100,14 +1191,26 @@ impl eframe::App for App {
         shortcuts(&ctx, state);
         update_bar(ui, &data, state, &mut service_cmds);
 
-        // Narrow windows get the icon-only rail unless the user chose.
-        let collapsed = state
-            .nav_collapsed
-            .unwrap_or(ui.ctx().content_rect().width() < NAV_AUTO_COLLAPSE);
+        let window_width = ui.ctx().content_rect().width();
+        let inspector = state.tab == Tab::Processes
+            && data.snapshot.is_some()
+            && state
+                .inspector_mode
+                .visible(window_width, state.processes.selected.is_some());
+        // Narrow windows get the icon-only rail unless the user chose, and
+        // whenever the labels would leave the process table too little room
+        // beside the inspector.
+        let budget = workspace_budget(
+            window_width,
+            state.nav_collapsed,
+            inspector,
+            nav_width(&ctx),
+        );
+        let collapsed = budget.nav_collapsed;
         egui::Panel::left("nav")
             .frame(crate::theme::surface(ui))
             .resizable(false)
-            .exact_size(if collapsed { 56.0 } else { nav_width(&ctx) })
+            .exact_size(if collapsed { NAV_RAIL } else { nav_width(&ctx) })
             .show(ui, |ui| {
                 egui::ScrollArea::vertical()
                     .id_salt("nav_scroll")
@@ -1154,6 +1257,41 @@ impl eframe::App for App {
                         }
                         if state.tab == Tab::Processes {
                             state.inspector_mode.menu(ui);
+                        }
+                        // One click from any page; the RAM Cleaner shows
+                        // what it freed.
+                        let freeing = state.toolkit.freeing_memory();
+                        let label = crate::i18n::tr("Free memory now");
+                        let free = if narrow {
+                            crate::theme::icon_button(
+                                ui,
+                                !freeing && data.snapshot.is_some(),
+                                crate::theme::icon::MEMORY,
+                                label,
+                            )
+                        } else {
+                            ui.add_enabled(
+                                !freeing && data.snapshot.is_some(),
+                                egui::Button::new(label).small(),
+                            )
+                        }
+                        .on_hover_text(crate::i18n::tr(
+                            "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.",
+                        ));
+                        if free.clicked()
+                            && let Some(snap) = &data.snapshot
+                        {
+                            state.toolkit.free_memory(ui.ctx(), &snap.processes);
+                        }
+                        free.context_menu(|ui| {
+                            if ui.button(crate::i18n::tr("Open RAM Cleaner")).clicked() {
+                                state.toolkit.open_subtab(crate::toolkit_view::RAM_CLEANER);
+                                state.tab = Tab::Toolkit;
+                                ui.close();
+                            }
+                        });
+                        if freeing {
+                            ui.spinner();
                         }
                         if action(ui, crate::theme::icon::RUN, crate::i18n::tr("Run new task"))
                             .on_hover_text(crate::i18n::tr(
@@ -1322,18 +1460,38 @@ impl eframe::App for App {
                 });
         }
 
-        if state.tab == Tab::Processes
-            && state.inspector_mode.visible(
-                ui.ctx().content_rect().width(),
-                state.processes.selected.is_some(),
-            )
+        // Dragged far past its narrowest, the inspector closes when the
+        // drag ends, and stays at its narrowest until then.
+        let resize = ui
+            .ctx()
+            .read_response(ui.scope_id().with("details").with("__resize"))
+            .filter(|r| r.dragged() || r.drag_stopped());
+        let edge = ui.available_rect_before_wrap().right();
+        let closing = resize
+            .as_ref()
+            .and_then(egui::Response::interact_pointer_pos)
+            .is_some_and(|pointer| edge - pointer.x < INSPECTOR_CLOSE);
+        let closed = inspector && closing && resize.as_ref().is_some_and(|r| r.drag_stopped());
+        if closed {
+            state.inspector_mode = crate::workspace_inspector::Mode::Hidden;
+        }
+
+        // Re-checked: a page chosen in the navigation this frame has no
+        // inspector.
+        if inspector
+            && !closed
+            && state.tab == Tab::Processes
             && let Some(snap) = &data.snapshot
         {
             let selected = state.processes.selected.clone();
-            egui::Panel::right("details")
+            // Never so narrow that its facts wrap to a word a line, nor so
+            // wide that the table beside it loses its last columns.
+            let shown = egui::Panel::right("details")
                 .frame(crate::theme::surface(ui).inner_margin(crate::theme::CONTENT_PADDING))
                 .resizable(true)
-                .default_size(330.0)
+                // Room for its actions on one line.
+                .default_size(410.0)
+                .size_range(budget.inspector)
                 .show(ui, |ui| {
                     ui.add_space(0.0);
                     let close_label = crate::i18n::tr(if selected.is_some() {
@@ -1374,10 +1532,15 @@ impl eframe::App for App {
                             state.inspector_mode = crate::workspace_inspector::Mode::Hidden;
                         }
                     }
-                    let mut area = egui::ScrollArea::vertical().id_salt((
-                        "process_details",
-                        selected.as_ref().map(|p| (p.pid, p.create_time)),
-                    ));
+                    // Text wraps at the panel's width; anything that cannot
+                    // (a long path or service list) scrolls inside the panel
+                    // instead of widening it past its range over the table.
+                    let mut area = egui::ScrollArea::both()
+                        .auto_shrink([false, true])
+                        .id_salt((
+                            "process_details",
+                            selected.as_ref().map(|p| (p.pid, p.create_time)),
+                        ));
                     if let Some(y) = crate::theme::take_scroll(ui, "process_details") {
                         area = area.vertical_scroll_offset(y);
                     }
@@ -1393,6 +1556,18 @@ impl eframe::App for App {
                     let fill = ui.visuals().panel_fill;
                     crate::theme::more_below(ui, "process_details", &out, fill);
                 });
+            if closing {
+                let rect = shown.response.rect;
+                let painter = ui.painter().with_clip_rect(rect);
+                painter.rect_filled(rect, 0.0, ui.visuals().panel_fill.gamma_multiply(0.9));
+                painter.text(
+                    rect.center(),
+                    egui::Align2::CENTER_CENTER,
+                    crate::i18n::tr("Release to close"),
+                    egui::FontId::proportional(15.0),
+                    ui.visuals().strong_text_color(),
+                );
+            }
         }
 
         egui::CentralPanel::default()
@@ -3886,7 +4061,7 @@ fn details_panel(
             ui.add_space(0.0);
             ui.label(RichText::new(crate::i18n::tr("Listening on")).strong());
             for u in &uses {
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     ui.label(
                         RichText::new(format!(
                             "{} {}",
@@ -4891,10 +5066,14 @@ fn managed_table(ui: &mut Ui, status: &wtm_ipc::Status, intents: &mut Vec<Intent
         _ => text(&a.summary, &b.summary),
     });
     let row_height = ui.spacing().interact_size.y;
-    egui::ScrollArea::horizontal()
-        .id_salt("managed_columns")
-        .auto_shrink([false, true])
-        .show(ui, |ui| {
+    crate::theme::sideways(
+        ui,
+        "managed_columns",
+        egui::ScrollArea::horizontal()
+            .id_salt("managed_columns")
+            .auto_shrink([false, true]),
+        crate::theme::card_fill(ui),
+        |ui| {
             ui.set_min_width(680.0);
             crate::theme::table(ui)
                 .id_salt("managed_table")
@@ -4977,7 +5156,8 @@ fn managed_table(ui: &mut Ui, status: &wtm_ipc::Status, intents: &mut Vec<Intent
                         });
                     })
                 });
-        });
+        },
+    );
     sort.store(ui, "managed");
 }
 
@@ -6910,6 +7090,336 @@ mod tests {
         assert!(h.query_by_label("System overview").is_some());
         assert!(!crate::workspace_inspector::Mode::Auto.visible(820.0, false));
         assert!(crate::workspace_inspector::Mode::Always.visible(820.0, false));
+    }
+
+    #[test]
+    fn workspace_budget_keeps_the_table_then_the_inspector_then_nav_labels() {
+        // The narrowest window: icons only, and an inspector that still
+        // reads, with the table keeping its minimum.
+        let compact = workspace_budget(820.0, None, true, 216.0);
+        assert!(compact.nav_collapsed);
+        assert_eq!(compact.inspector.min, INSPECTOR_MIN);
+        assert_eq!(compact.inspector.max, 820.0 - NAV_RAIL - PROCESS_TABLE_MIN);
+        // Labels chosen on that window give way to the inspector only while
+        // it is shown; the choice itself is untouched by the budget.
+        assert!(workspace_budget(820.0, Some(false), true, 216.0).nav_collapsed);
+        assert!(!workspace_budget(820.0, Some(false), false, 216.0).nav_collapsed);
+        assert!(workspace_budget(1400.0, Some(true), true, 216.0).nav_collapsed);
+        // Wide windows: labels stay and the inspector has its widest.
+        let wide = workspace_budget(1440.0, None, true, 216.0);
+        assert!(!wide.nav_collapsed);
+        assert_eq!(wide.inspector.max, INSPECTOR_MAX);
+        // Never an empty range, however little room there is.
+        for window in [0.0, 300.0, 600.0, 760.0] {
+            let budget = workspace_budget(window, None, true, 216.0);
+            assert!(budget.inspector.min <= budget.inspector.max, "{window}");
+        }
+    }
+
+    fn processes_at(width: f32, selected: bool) -> Harness<'static, App> {
+        let (backend, _rx) = Backend::offline(data());
+        let mut h = Harness::builder()
+            .allow_missing_glyphs()
+            .with_size([width, 700.0])
+            .build_eframe(|cc| {
+                crate::theme::apply(&cc.egui_ctx);
+                App {
+                    backend,
+                    state: UiState {
+                        tab: Tab::Processes,
+                        inspector_mode: crate::workspace_inspector::Mode::Always,
+                        autostart: Some(false),
+                        check_updates: false,
+                        ..Default::default()
+                    },
+                    tray: None,
+                    frames: Default::default(),
+                }
+            });
+        h.run_steps(3);
+        if selected {
+            h.get_by_label("alpha.exe").click();
+            h.run_steps(3);
+        }
+        h
+    }
+
+    /// The inspector's outer width: from its frame's left edge, just
+    /// before its title, to the window's right.
+    fn inspector_width(h: &Harness<'_, App>) -> f32 {
+        let title = h.get_by_label("Process inspector").rect();
+        h.ctx.content_rect().right() - title.left() + crate::theme::CONTENT_PADDING.leftf() + 1.0
+    }
+
+    fn drag_inspector_edge_to(h: &mut Harness<'_, App>, x: f32) {
+        let edge = h.get_by_label("Resize panel").rect().center();
+        h.hover_at(edge);
+        h.step();
+        h.drag_at(edge);
+        h.step();
+        for step in 1..=8 {
+            let t = step as f32 / 8.0;
+            h.hover_at(egui::pos2(edge.x + (x - edge.x) * t, edge.y));
+            h.step();
+        }
+        h.drop_at(egui::pos2(x, edge.y));
+        h.run_steps(3);
+    }
+
+    /// The inspector's actions that reach past the window's right edge.
+    fn inspector_overflow(h: &Harness<'_, App>) -> Vec<String> {
+        let right = h.ctx.content_rect().right();
+        [
+            "Close details",
+            "End task",
+            "More actions",
+            "Open file location",
+            "Refresh",
+        ]
+        .into_iter()
+        .filter_map(|label| {
+            let rect = h.get_by_label(label).rect();
+            (rect.right() > right + 1.0).then(|| format!("{label} {rect:?}"))
+        })
+        .collect()
+    }
+
+    #[test]
+    fn inspector_cannot_be_dragged_narrower_than_it_reads_or_wider_than_the_table_allows() {
+        let mut h = processes_at(1400.0, true);
+        assert!(h.query_by_label("Process inspector").is_some());
+        // Well under its minimum, short of closing: never narrower.
+        drag_inspector_edge_to(&mut h, 1400.0 - (INSPECTOR_CLOSE + 40.0));
+        let narrowest = inspector_width(&h);
+        assert!(narrowest >= INSPECTOR_MIN - 4.0, "{narrowest}");
+        assert!(
+            h.state().state.processes.selected.is_some(),
+            "a narrowing drag never closes the selection"
+        );
+        // Wider by a drag, as far as the table keeps its room.
+        drag_inspector_edge_to(&mut h, 900.0);
+        let wider = inspector_width(&h);
+        assert!((wider - 500.0).abs() < 6.0, "{wider}");
+        drag_inspector_edge_to(&mut h, 40.0);
+        let widest = inspector_width(&h);
+        assert!(
+            (INSPECTOR_MAX - 6.0..=INSPECTOR_MAX + 6.0).contains(&widest),
+            "the inspector leaves the table its room: {widest}"
+        );
+
+        // The window shrinks to the narrowest: the labels make room, the
+        // table keeps its minimum and the inspector still fits its content.
+        h.set_size(egui::vec2(820.0, 700.0));
+        h.run_steps(4);
+        assert!(
+            h.query_by_label("»").is_some(),
+            "icon rail beside the inspector"
+        );
+        let width = inspector_width(&h);
+        let widest = 820.0 - NAV_RAIL - PROCESS_TABLE_MIN;
+        assert!(
+            (INSPECTOR_MIN - 4.0..=widest + 6.0).contains(&width),
+            "{width}"
+        );
+        assert_inspector_beside_the_table(&h);
+        drop(h);
+        assert_inspector_beside_the_table(&processes_at(820.0, true));
+    }
+
+    #[test]
+    fn inspector_dragged_to_the_window_edge_closes_on_release() {
+        let mut h = processes_at(1400.0, true);
+        let edge = h.get_by_label("Resize panel").rect().center();
+        h.hover_at(edge);
+        h.step();
+        h.drag_at(edge);
+        h.step();
+        for step in 1..=8 {
+            let t = step as f32 / 8.0;
+            h.hover_at(egui::pos2(edge.x + (1390.0 - edge.x) * t, edge.y));
+            h.step();
+        }
+        // Held there it still shows, at its narrowest, until let go.
+        assert!(h.query_by_label("Process inspector").is_some());
+        assert!(inspector_width(&h) >= INSPECTOR_MIN - 4.0);
+        // Flung past the window's edge and let go out there.
+        h.hover_at(egui::pos2(1430.0, edge.y));
+        h.step();
+        h.drop_at(egui::pos2(1430.0, edge.y));
+        h.run_steps(3);
+        assert!(h.query_by_label("Process inspector").is_none(), "closed");
+        assert_eq!(
+            h.state().state.inspector_mode,
+            crate::workspace_inspector::Mode::Hidden
+        );
+        assert!(
+            h.state().state.processes.selected.is_some(),
+            "closing the panel keeps the table's selection"
+        );
+        // Back from the status bar.
+        h.get_by_label("Inspector").click();
+        h.run_steps(2);
+        h.get_by_label("Adaptive inspector").click();
+        h.run_steps(3);
+        assert!(h.query_by_label("Process inspector").is_some(), "reopened");
+    }
+
+    /// The inspector's actions are in the window, the panel reserves the
+    /// width it draws, and the table's toolbar stays out from under it.
+    fn assert_inspector_beside_the_table(h: &Harness<'_, App>) {
+        let overflow = inspector_overflow(h);
+        assert!(overflow.is_empty(), "{overflow:?}");
+        let right = h.ctx.content_rect().right();
+        let drawn = inspector_width(h);
+        let reserved = right - h.get_by_label("Resize panel").rect().center().x;
+        assert!(
+            (drawn - reserved).abs() < 6.0,
+            "drawn {drawn} wide but reserves {reserved}"
+        );
+        let toolbar = h.get_by_label("Columns").rect();
+        assert!(
+            toolbar.right() <= right - drawn + 1.0,
+            "the table's toolbar ends before the inspector: {toolbar:?}, inspector {drawn}"
+        );
+    }
+
+    #[test]
+    fn columns_beyond_the_table_edge_are_named_and_one_click_away() {
+        use egui_kittest::kittest::NodeT;
+        let mut h = processes_at(820.0, true);
+        let more = h.get_by_label_contains("more columns");
+        let count: usize = more
+            .accesskit_node()
+            .label()
+            .unwrap_or_default()
+            .split_whitespace()
+            .next()
+            .and_then(|n| n.parse().ok())
+            .unwrap_or(0);
+        assert!(
+            count > 0,
+            "the button says how many columns are out of view"
+        );
+        let name = |h: &Harness<'_, App>| {
+            h.query_all_by_role(egui::accesskit::Role::Button)
+                .find(|n| {
+                    n.accesskit_node()
+                        .label()
+                        .is_some_and(|l| l.starts_with("Name"))
+                })
+                .map(|n| n.rect().left())
+        };
+        let before = name(&h).expect("the Name header is in view");
+        more.click();
+        h.run_steps(3);
+        assert!(
+            name(&h).is_none_or(|after| after < before - 50.0),
+            "a click scrolls the columns to the right"
+        );
+        drop(h);
+
+        // A window wide enough for every default column has no button.
+        let h = processes_at(2600.0, false);
+        assert!(h.query_by_label_contains("more columns").is_none());
+    }
+
+    #[test]
+    fn memory_can_be_freed_from_the_status_bar_on_any_page() {
+        use egui_kittest::kittest::NodeT;
+        let (mut h, _rx) = overview_app(data());
+        h.run_steps(2);
+        assert_eq!(h.state().state.tab, Tab::Overview);
+        // Tests never run the real trim: the task answers with a fixture.
+        let reply = h.state_mut().state.toolkit.hold_ram_reply();
+        h.run_steps(2);
+        assert!(
+            h.get_by_label("Free memory now")
+                .accesskit_node()
+                .is_disabled(),
+            "one trim at a time"
+        );
+        reply
+            .send(Ok(wtm_core::cleanup::MemoryTrimReport {
+                total_bytes: 16 << 30,
+                before_used_bytes: 8 << 30,
+                after_used_bytes: 7 << 30,
+                freed_bytes: 1 << 30,
+                trimmed_processes: 12,
+                skipped_processes: 3,
+                details: Vec::new(),
+            }))
+            .unwrap();
+        h.run_steps(3);
+        let message = h.state().backend.data().message.clone();
+        assert!(
+            matches!(&message, Some((EventLevel::Info, text)) if text.contains("1.0 GiB") && text.contains("12")),
+            "{message:?}"
+        );
+        assert!(
+            !h.get_by_label("Free memory now")
+                .accesskit_node()
+                .is_disabled()
+        );
+        assert_eq!(
+            h.state().state.tab,
+            Tab::Overview,
+            "freeing stays on the page"
+        );
+
+        h.get_by_label("Free memory now").click_secondary();
+        h.run_steps(2);
+        h.get_by_label("Open RAM Cleaner").click();
+        h.run_steps(3);
+        assert_eq!(h.state().state.tab, Tab::Toolkit);
+        assert!(
+            h.query_by_label("System Memory").is_some(),
+            "the RAM Cleaner is open"
+        );
+    }
+
+    #[test]
+    fn the_tray_frees_memory_and_says_so_while_the_window_is_hidden() {
+        let (mut h, rx) = overview_app(data());
+        for notifications in [true, false] {
+            h.state()
+                .backend
+                .notifications
+                .store(notifications, std::sync::atomic::Ordering::Relaxed);
+            crate::tray::request_free_memory(&h.ctx);
+            // Tests never trim: the task answers at once with an error.
+            h.run_steps(3);
+            assert_eq!(h.state().state.tab, Tab::Overview, "the page stays");
+            let message = h.state().backend.data().message.clone();
+            assert!(
+                matches!(&message, Some((EventLevel::Error, text)) if text.starts_with("Cannot free memory")),
+                "{message:?}"
+            );
+            let notified = rx
+                .try_iter()
+                .filter(|c| matches!(c, UiCommand::Notify(EventLevel::Error, text) if text.starts_with("Cannot free memory")))
+                .count();
+            assert_eq!(
+                notified,
+                usize::from(notifications),
+                "notifications {notifications}"
+            );
+        }
+        // A click in the window is seen in the window: no notification.
+        h.get_by_label("Free memory now").click();
+        h.run_steps(3);
+        assert!(!rx.try_iter().any(|c| matches!(c, UiCommand::Notify(..))));
+    }
+
+    #[test]
+    fn quick_navigation_finds_the_ram_cleaner() {
+        let (mut h, _rx) = overview_app(data());
+        h.state_mut().state.quick_navigation.open = true;
+        h.state_mut().state.quick_navigation.query = "ram".into();
+        h.run_steps(2);
+        h.key_press(egui::Key::Enter);
+        h.run_steps(3);
+        assert_eq!(h.state().state.tab, Tab::Toolkit);
+        assert!(h.query_by_label("System Memory").is_some());
     }
 
     #[test]
@@ -8876,6 +9386,7 @@ mod tests {
             UiCommand::OpenLocation(t) => format!("open {}", t.pid),
             UiCommand::Run { line, elevated } => format!("run {line} {elevated}"),
             UiCommand::RestartElevated => "restart elevated".into(),
+            UiCommand::Notify(level, text) => format!("notify {level:?} {text}"),
             UiCommand::ConfigureGuiStartup(change) => format!("gui startup {change:?}"),
             UiCommand::TaskManager(enabled) => format!("task manager {enabled:?}"),
             UiCommand::CloseAlert(_, quiet) => format!("close alert {}", quiet.as_secs()),
@@ -9713,6 +10224,385 @@ o-such-folder",
                 .map(describe_command)
                 .any(|c| c == "threads Some(100)")
         );
+    }
+
+    #[test]
+    fn inspector_lists_wider_than_the_panel_offer_their_hidden_columns() {
+        use crate::threads_view::{ThreadRow, ThreadsPanel};
+        let row = |tid: u32| ThreadRow {
+            tid,
+            create_time: 1,
+            cpu_percent: 1.0,
+            cpu_time: 12_345_000_000,
+            context_switches: 1_500,
+            switch_delta: 7,
+            priority: 10,
+            base_priority: 8,
+            state: 5,
+            wait_reason: 15,
+            start: Some("ntdll.dll+0x2a3c0".into()),
+        };
+        let mut d = data();
+        let alpha = ProcessRef::from(&crate::ui_tests::proc(100, 0, "alpha.exe", 20.0));
+        let mut panel = ThreadsPanel::new(alpha.clone());
+        panel.read = true;
+        panel.rows = (11..15).map(row).collect();
+        d.threads = Some(panel);
+        let (backend, _rx) = Backend::offline(d);
+        // The narrowest window: the inspector at its narrowest beside the
+        // table, and tall enough to show the threads.
+        let mut h = Harness::builder()
+            .allow_missing_glyphs()
+            .with_size([820.0, 1600.0])
+            .build_eframe(|_| App {
+                backend,
+                state: UiState {
+                    tab: Tab::Processes,
+                    check_updates: false,
+                    ..Default::default()
+                },
+                tray: None,
+                frames: Default::default(),
+            });
+        h.state_mut().state.processes.selected = Some(alpha);
+        h.run_steps(3);
+        let inspector_left = h.get_by_label("Resize panel").rect().center().x;
+        let more = h
+            .get_all_by_label("More columns")
+            .find(|n| n.rect().min.x > inspector_left)
+            .expect("the threads list offers its hidden columns");
+        let state = |h: &Harness<'_, App>| {
+            h.get_all_by_label("Waiting")
+                .map(|n| n.rect().min.x)
+                .fold(f32::MAX, f32::min)
+        };
+        let before = state(&h);
+        more.click();
+        h.run_steps(3);
+        assert!(state(&h) < before - 20.0, "{before} -> {}", state(&h));
+        assert!(
+            h.query_all_by_label("More columns")
+                .all(|n| n.rect().min.x <= inspector_left),
+            "scrolled to its last column"
+        );
+    }
+
+    /// How many lists in the inspector, right of its resize handle, offer
+    /// columns they hide.
+    fn inspector_more_columns(h: &Harness<'_, App>) -> usize {
+        let left = h.get_by_label("Resize panel").rect().center().x;
+        h.query_all_by_label("More columns")
+            .filter(|n| n.rect().min.x > left)
+            .count()
+    }
+
+    /// The narrowest window, with `alpha` (PID 100) selected so the inspector
+    /// sits at its narrowest beside the table, tall enough for its lists.
+    fn narrow_inspector(d: Data) -> Harness<'static, App> {
+        let alpha = ProcessRef::from(&crate::ui_tests::proc(100, 0, "alpha.exe", 20.0));
+        let (backend, _rx) = Backend::offline(d);
+        let mut h = Harness::builder()
+            .allow_missing_glyphs()
+            .with_size([820.0, 1600.0])
+            .build_eframe(|_| App {
+                backend,
+                state: UiState {
+                    tab: Tab::Processes,
+                    check_updates: false,
+                    ..Default::default()
+                },
+                tray: None,
+                frames: Default::default(),
+            });
+        h.state_mut().state.processes.selected = Some(alpha);
+        h.run_steps(3);
+        h
+    }
+
+    #[test]
+    fn inspector_lists_of_a_single_row_still_offer_their_hidden_columns() {
+        use crate::threads_view::{ThreadRow, ThreadsPanel};
+        use wtm_core::control::{
+            Account, Allocation, HandleInfo, HandleReport, MemoryKind, MemoryMap, TokenGroup,
+            TokenPrivilege, TokenReport, Usage, WindowInfo,
+        };
+        // A list of one row is only as tall as the button that shows only its
+        // chevron: it still says the row goes on, and scrolls to it.
+        fn offers(mut h: Harness<'static, App>, list: &str, first: &str, by: f32) {
+            assert_eq!(
+                inspector_more_columns(&h),
+                1,
+                "{list} offers its hidden columns"
+            );
+            let left = h.get_by_label("Resize panel").rect().center().x;
+            let x = |h: &Harness<'_, App>| h.get_by_label(first).rect().min.x;
+            let before = x(&h);
+            h.get_all_by_label("More columns")
+                .find(|n| n.rect().min.x > left)
+                .unwrap()
+                .click();
+            h.run_steps(3);
+            assert!(x(&h) < before - by, "{list}: {before} -> {}", x(&h));
+        }
+        let alpha = ProcessRef::from(&crate::ui_tests::proc(100, 0, "alpha.exe", 20.0));
+        let long = r"C:\Program Files\Contoso Analytics\Enterprise Suite\Shared Components\telemetry-pipeline-cache.dat";
+
+        let mut d = data();
+        d.handles = Some((
+            alpha.clone(),
+            Some(Ok(crate::handles_view::HandleList::from(HandleReport {
+                total: 1,
+                handles: vec![HandleInfo {
+                    value: 0x1A4,
+                    kind: "File".into(),
+                    name: Some(long.into()),
+                    access: 0x0012_0089,
+                }],
+                can_name: true,
+                names_incomplete: false,
+            }))),
+        ));
+        offers(narrow_inspector(d), "Handles", "0x1A4", 100.0);
+
+        let mut d = data();
+        d.windows = Some((
+            alpha.clone(),
+            Some(Ok(crate::windows_view::WindowList::from(vec![
+                WindowInfo {
+                    handle: 0x20,
+                    tid: 900,
+                    title: long.into(),
+                    class: "AlphaMain".into(),
+                    visible: true,
+                    minimized: false,
+                    hung: false,
+                },
+            ]))),
+        ));
+        offers(narrow_inspector(d), "Windows", "Switch to", 100.0);
+
+        let group = r"CONTOSO-ENTERPRISE\Contractors of the northern region with read access to shared reports";
+        let mut d = data();
+        d.security = Some((
+            alpha.clone(),
+            Some(Ok(TokenReport {
+                user: Account {
+                    sid: "S-1-5-21-1-2-3-1001".into(),
+                    name: Some(r"PC\ada".into()),
+                },
+                session: 3,
+                app_container: false,
+                groups: vec![TokenGroup {
+                    account: Account {
+                        sid: "S-1-5-21-1-2-3-513".into(),
+                        name: Some(group.into()),
+                    },
+                    attributes: 0x7,
+                }],
+                privileges: Vec::new(),
+            })),
+        ));
+        offers(narrow_inspector(d), "Security groups", group, 100.0);
+
+        // The longest name Windows gives a privilege runs past the inspector
+        // on its own; the common ones fit.
+        let privileges = |names: &[&str]| {
+            let mut d = data();
+            d.security = Some((
+                alpha.clone(),
+                Some(Ok(TokenReport {
+                    user: Account {
+                        sid: "S-1-5-21-1-2-3-1001".into(),
+                        name: Some(r"PC\ada".into()),
+                    },
+                    session: 3,
+                    app_container: false,
+                    groups: Vec::new(),
+                    privileges: names
+                        .iter()
+                        .map(|&name| TokenPrivilege {
+                            name: name.into(),
+                            description: None,
+                            attributes: 0,
+                        })
+                        .collect(),
+                })),
+            ));
+            narrow_inspector(d)
+        };
+        let h = privileges(&["SeShutdownPrivilege", "SeChangeNotifyPrivilege"]);
+        assert!(h.query_by_label("SeShutdownPrivilege").is_some());
+        assert_eq!(inspector_more_columns(&h), 0, "common privileges fit");
+        let longest = "SeDelegateSessionUserImpersonatePrivilege";
+        offers(privileges(&[longest]), "Security privileges", longest, 20.0);
+
+        let mut d = data();
+        d.environment = Some((
+            alpha.clone(),
+            Some(Ok(crate::backend::Variables(vec![(
+                "Path".into(),
+                r"C:\Windows\system32;".repeat(8),
+            )]))),
+        ));
+        offers(narrow_inspector(d), "Environment", "Path", 100.0);
+
+        let mut d = data();
+        let mut panel = ThreadsPanel::new(alpha.clone());
+        panel.read = true;
+        panel.rows = vec![ThreadRow {
+            tid: 11,
+            create_time: 1,
+            cpu_percent: 1.0,
+            cpu_time: 12_345_000_000,
+            context_switches: 1_500,
+            switch_delta: 7,
+            priority: 10,
+            base_priority: 8,
+            state: 5,
+            wait_reason: 15,
+            start: Some("ntdll.dll+0x2a3c0".into()),
+        }];
+        d.threads = Some(panel);
+        offers(narrow_inspector(d), "Threads", "ntdll.dll+0x2a3c0", 20.0);
+
+        // A thread's stack high in the address space: its name is cut.
+        let mut d = data();
+        d.memory_map = Some((
+            alpha,
+            Some(Ok(crate::memory_map_view::MemoryList::from(MemoryMap {
+                allocations: vec![Allocation {
+                    base: 0x7FF6_0000_0000,
+                    kind: MemoryKind::Private,
+                    reserved: 4 << 20,
+                    committed: 1 << 20,
+                    regions: 2,
+                    protection: 0x04,
+                    executable: false,
+                    name: None,
+                    usage: vec![Usage::Stack {
+                        tid: 5120,
+                        wow64: false,
+                    }],
+                }],
+                ..MemoryMap::default()
+            }))),
+        ));
+        offers(narrow_inspector(d), "Memory map", "RW", 20.0);
+    }
+
+    #[test]
+    fn memory_map_wider_than_the_inspector_offers_its_hidden_columns() {
+        use wtm_core::control::{Allocation, MemoryKind, MemoryMap, Usage};
+        let allocation = |base: u64, name: &str| Allocation {
+            base,
+            kind: MemoryKind::Image,
+            reserved: 4 << 20,
+            committed: 1 << 20,
+            regions: 2,
+            protection: 0x20,
+            executable: true,
+            name: Some(name.into()),
+            usage: Vec::new(),
+        };
+        let mut d = data();
+        let alpha = ProcessRef::from(&crate::ui_tests::proc(100, 0, "alpha.exe", 20.0));
+        d.memory_map = Some((
+            alpha.clone(),
+            Some(Ok(crate::memory_map_view::MemoryList::from(MemoryMap {
+                allocations: (0..4u64)
+                    .map(|i| allocation(0x7FF6_0000_0000 + (i << 24), r"C:\Apps\alphacore.dll"))
+                    // A thread's stack is named in words, wider than a file.
+                    .chain([Allocation {
+                        kind: MemoryKind::Private,
+                        protection: 0x04,
+                        executable: false,
+                        name: None,
+                        usage: vec![Usage::Stack {
+                            tid: 5120,
+                            wow64: false,
+                        }],
+                        ..allocation(0x3_0000, "")
+                    }])
+                    .collect(),
+                ..MemoryMap::default()
+            }))),
+        ));
+        let (backend, _rx) = Backend::offline(d);
+        let mut h = Harness::builder()
+            .allow_missing_glyphs()
+            .with_size([820.0, 1600.0])
+            .build_eframe(|_| App {
+                backend,
+                state: UiState {
+                    tab: Tab::Processes,
+                    check_updates: false,
+                    ..Default::default()
+                },
+                tray: None,
+                frames: Default::default(),
+            });
+        h.state_mut().state.processes.selected = Some(alpha);
+        h.run_steps(3);
+        assert_eq!(
+            inspector_more_columns(&h),
+            1,
+            "the map offers its hidden columns"
+        );
+        let left = h.get_by_label("Resize panel").rect().center().x;
+        let protection = |h: &Harness<'_, App>| {
+            h.get_all_by_label("RX")
+                .map(|n| n.rect().min.x)
+                .fold(f32::MAX, f32::min)
+        };
+        let before = protection(&h);
+        h.get_all_by_label("More columns")
+            .find(|n| n.rect().min.x > left)
+            .unwrap()
+            .click();
+        h.run_steps(3);
+        assert!(
+            protection(&h) < before - 20.0,
+            "{before} -> {}",
+            protection(&h)
+        );
+        assert_eq!(inspector_more_columns(&h), 0, "scrolled to its last column");
+    }
+
+    #[test]
+    fn environment_list_offers_its_hidden_columns_only_when_a_value_runs_past_the_inspector() {
+        use crate::backend::Variables;
+        // The inspector at its narrowest, with these variables listed.
+        let offered = |variables: Vec<(String, String)>| {
+            let mut d = data();
+            let alpha = ProcessRef::from(&crate::ui_tests::proc(100, 0, "alpha.exe", 20.0));
+            d.environment = Some((alpha.clone(), Some(Ok(Variables(variables)))));
+            let (backend, _rx) = Backend::offline(d);
+            let mut h = Harness::builder()
+                .allow_missing_glyphs()
+                .with_size([820.0, 1600.0])
+                .build_eframe(|_| App {
+                    backend,
+                    state: UiState {
+                        tab: Tab::Processes,
+                        check_updates: false,
+                        ..Default::default()
+                    },
+                    tray: None,
+                    frames: Default::default(),
+                });
+            h.state_mut().state.processes.selected = Some(alpha);
+            h.run_steps(3);
+            assert!(h.query_by_label("windir").is_some());
+            inspector_more_columns(&h)
+        };
+        let short = vec![
+            ("windir".into(), r"C:\Windows".into()),
+            ("OS".into(), "Windows_NT".into()),
+        ];
+        assert_eq!(offered(short.clone()), 0, "short values fit");
+        let mut long = short;
+        long.push(("Path".into(), r"C:\Windows\system32;".repeat(8)));
+        assert_eq!(offered(long), 1, "a long Path runs past the inspector");
     }
 
     #[test]

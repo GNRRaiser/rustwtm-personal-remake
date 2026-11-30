@@ -165,11 +165,15 @@ fn results(ui: &mut egui::Ui, hits: &[FindHit]) -> Option<ProcessRef> {
     }
     let mut clicked = None;
     // The window has a fixed height, so the list scrolls inside it.
-    egui::ScrollArea::both()
-        .id_salt("find_results")
-        .max_height(360.0)
-        .auto_shrink([false, true])
-        .show(ui, |ui| {
+    crate::theme::sideways(
+        ui,
+        "find_results",
+        egui::ScrollArea::both()
+            .id_salt("find_results")
+            .max_height(360.0)
+            .auto_shrink([false, true]),
+        ui.visuals().window_fill,
+        |ui| {
             egui::Grid::new("find_grid")
                 .num_columns(3)
                 .striped(true)
@@ -203,7 +207,8 @@ fn results(ui: &mut egui::Ui, hits: &[FindHit]) -> Option<ProcessRef> {
                         ui.end_row();
                     }
                 });
-        });
+        },
+    );
     clicked
 }
 
