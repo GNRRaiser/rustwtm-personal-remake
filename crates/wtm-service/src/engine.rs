@@ -32,9 +32,6 @@ pub struct Paths {
     pub config: PathBuf,
     pub logs: PathBuf,
     pub history: PathBuf,
-    /// Telegram bot settings (holds the bot token).
-    #[cfg(feature = "telegram")]
-    pub telegram: PathBuf,
     /// The power plan in use before game mode or a `[[while_running]]`
     /// entry switched it, while it is switched.
     pub power_plan: PathBuf,
@@ -63,8 +60,6 @@ impl Paths {
             config: data_dir.join("config.toml"),
             logs: data_dir.join("logs"),
             history: data_dir.join("history.sqlite"),
-            #[cfg(feature = "telegram")]
-            telegram: data_dir.join("telegram.toml"),
             power_plan: data_dir.join("power-plan.txt"),
             placement: data_dir.join("placement.json"),
             pipe: wtm_ipc::PIPE_NAME.to_owned(),
@@ -281,20 +276,6 @@ pub fn run(paths: &Paths, tx: Sender<EngineMsg>, rx: &Receiver<EngineMsg>) -> an
         }
     };
 
-    #[cfg(feature = "telegram")]
-    let telegram_stop = Arc::new(AtomicBool::new(false));
-    #[cfg(feature = "telegram")]
-    if let Err(e) = crate::telegram::spawn(
-        paths.telegram.clone(),
-        shared.clone(),
-        #[cfg(feature = "telegram-control")]
-        tx.clone(),
-        telegram_stop.clone(),
-    ) {
-        shared
-            .events
-            .warn(None, format!("Telegram bot unavailable: {e}"));
-    }
     let mut sampler = Sampler::new();
     // Network bytes per process (ETW). The session name carries our PID so a
     // test run never stops the installed service's session.
@@ -706,9 +687,6 @@ pub fn run(paths: &Paths, tx: Sender<EngineMsg>, rx: &Receiver<EngineMsg>) -> an
         let _ = h.flush();
     }
     watcher_stop.store(true, Ordering::SeqCst);
-    // Not joined: it may be waiting on Telegram for a few seconds.
-    #[cfg(feature = "telegram")]
-    telegram_stop.store(true, Ordering::SeqCst);
     let _ = watcher.join();
     if let Some(s) = server {
         s.shutdown();

@@ -25,7 +25,6 @@ mod reserve;
 pub mod rule_editor;
 mod rules;
 mod swarm;
-mod telegram;
 
 pub use action::{Action, Decision, IoLevel, MemoryLevel, PriorityLevel, Source};
 pub use app_power::{
@@ -57,7 +56,6 @@ pub use presets::{Preset, set_preset};
 pub use reserve::{RescueCore, RescueStep, ReserveConfig};
 pub use rules::{Condition, Detail, Matcher, Rule, RuleEngine};
 pub use swarm::{Swarm, SwarmConfig, SwarmWatch, find_swarms, live_parent};
-pub use telegram::{TELEGRAM_SDDL, TelegramConfig, parse_chats, token_looks_valid};
 
 /// Identifies a process instance across PID reuse.
 pub(crate) type Key = (u32, i64);

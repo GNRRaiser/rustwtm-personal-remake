@@ -5476,19 +5476,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
-name = "wtm-ai"
-version = "0.41.3"
-dependencies = [
- "serde",
- "serde_json",
- "toml 1.1.8+spec-1.1.0",
- "wtm-core",
- "wtm-ipc",
- "wtm-policy",
- "wtm-sys",
-]
-
-[[package]]
 name = "wtm-cli"
 version = "0.41.3"
 dependencies = [
@@ -5498,7 +5485,6 @@ dependencies = [
  "ctrlc",
  "serde_json",
  "winresource",
- "wtm-ai",
  "wtm-core",
  "wtm-ipc",
  "wtm-policy",
@@ -5533,7 +5519,6 @@ dependencies = [
  "tray-icon",
  "winreg",
  "winresource",
- "wtm-ai",
  "wtm-core",
  "wtm-ipc",
  "wtm-policy",

@@ -25,7 +25,6 @@ pub mod gpu_perf;
 mod handle;
 pub mod handles;
 pub mod hotkey;
-pub mod http;
 pub mod icon;
 pub mod image_metadata;
 pub mod job;

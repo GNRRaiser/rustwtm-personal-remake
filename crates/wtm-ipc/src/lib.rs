@@ -88,13 +88,6 @@ pub enum Request {
     },
     /// The last few minutes of system-wide load, one point per sample.
     Recent,
-    /// The Telegram bot settings, token included (admin only).
-    GetTelegram,
-    /// Validates and replaces the Telegram bot settings (admin only).
-    SetTelegram(wtm_policy::TelegramConfig),
-    /// Sends a test message to every allowed chat with the saved settings
-    /// (admin only).
-    TestTelegram,
     /// The process owning the client's foreground window; the governor
     /// leaves that app alone. Accepted only for processes in the client's
     /// own session.
@@ -178,7 +171,6 @@ pub enum Response {
         toml: String,
         path: String,
     },
-    Telegram(wtm_policy::TelegramConfig),
     Recent(Vec<SystemPoint>),
     /// The request succeeded and has no payload.
     Done,

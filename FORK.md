@@ -1,0 +1,34 @@
+# About this copy
+
+This is a personal build of [RustWTM](https://github.com/rustwtm/rustwtm)
+(MIT, © OXOGNET OÜ; see LICENSE), changed to never talk to the internet on its own.
+
+Removed:
+
+- **AI assistant**: the `wtm-ai` crate, the `wtm ai` and `wtm mcp` CLI commands,
+  the "Ask AI" buttons and the AI settings page.
+- **Telegram bot**: the service's bot, its settings page and its IPC messages.
+- **Update checks and self-updating**: the GitHub release check, the update bar,
+  the MSI download and install.
+- **"Search online"**: the process menu item that opened a Bing search.
+- **The WinHTTP client** (`wtm_sys::http`) that all of the above used, along with
+  the `Win32_Networking_WinHttp` feature, so no HTTP client is compiled in.
+
+Kept, since they only act when you use them:
+
+- Links on the About page open in your browser when clicked.
+- The Packages page uses Microsoft's WinGet PowerShell module (if installed)
+  to list and apply package updates you review.
+- The Docker view talks to the local Docker Engine over its named pipe.
+
+The text redactor used by support bundles moved from `wtm-ai` to
+`crates/wtm-gui/src/redact.rs`.
+
+## Build (Windows)
+
+1. Install [Rust](https://rustup.rs) and the Visual Studio Build Tools
+   ("Desktop development with C++").
+2. In this folder: `cargo build --release -p wtm-gui`
+   (rustup fetches the pinned toolchain from `rust-toolchain.toml` by itself).
+3. Run `target\release\rustwtm.exe`. It runs without the background service;
+   don't install `wtm-service` unless you want the governor.

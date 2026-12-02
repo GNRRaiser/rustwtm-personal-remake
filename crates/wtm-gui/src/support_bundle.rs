@@ -148,7 +148,7 @@ pub struct Options {
 /// Who is hidden whatever was chosen: the account name and the profile
 /// folder, which can differ from it and can contain spaces.
 pub struct Account {
-    pub redactor: wtm_ai::Redactor,
+    pub redactor: crate::redact::Redactor,
     /// `%USERPROFILE%`, e.g. `C:\Users\John Smith`.
     pub profile: Option<String>,
 }
@@ -156,7 +156,7 @@ pub struct Account {
 impl Account {
     pub fn current() -> Self {
         Self {
-            redactor: wtm_ai::Redactor::for_current_user(),
+            redactor: crate::redact::Redactor::for_current_user(),
             profile: std::env::var("USERPROFILE").ok(),
         }
     }
@@ -805,7 +805,7 @@ mod tests {
 
     fn account() -> Account {
         Account {
-            redactor: wtm_ai::Redactor {
+            redactor: crate::redact::Redactor {
                 user_name: Some("kaanuser".into()),
             },
             profile: Some(r"C:\Users\Kaan Ersoy".into()),
@@ -1189,7 +1189,7 @@ mod tests {
     fn hides_non_ascii_process_names_case_insensitively() {
         let r = Redaction {
             account: Account {
-                redactor: wtm_ai::Redactor {
+                redactor: crate::redact::Redactor {
                     user_name: Some("alice".into()),
                 },
                 profile: None,

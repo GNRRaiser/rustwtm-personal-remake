@@ -528,9 +528,6 @@ struct UiState {
     history_session: Option<u64>,
     selected_service: Option<String>,
     config: crate::settings::ConfigView,
-    telegram: crate::telegram_settings::TelegramView,
-    ai_settings: crate::ai_assistant::AiSettingsView,
-    ai: crate::ai_assistant::AiChat,
     limits: crate::limits_tab::LimitsView,
     cores: crate::cores_view::CoresView,
     app_power: crate::app_power_view::AppPowerView,
@@ -563,15 +560,6 @@ struct UiState {
     startup_error: Option<String>,
     /// A background launch has yet to handle its initial visibility.
     background_start: bool,
-    check_updates: bool,
-    skip_version: Option<String>,
-    /// "Later" on the update bar: hidden until the next start.
-    update_later: bool,
-    /// "Update now" was clicked (its failure is shown).
-    update_started: bool,
-    /// Preserve the discovered location for manual recovery after an install error.
-    update_release_page: Option<String>,
-    last_update_check: Option<Instant>,
     last_load: HashMap<Panel, Instant>,
     /// When the Processes tab last asked for the service list (service host
     /// names); apart from `last_load`, so opening Services still loads it.
@@ -626,14 +614,6 @@ impl App {
             ));
         }
         state.onboarding.schedule(env!("CARGO_PKG_VERSION"));
-        // What became of an update the last RustWTM handed to the installer.
-        // Tests never read (or remove) the user's.
-        if !cfg!(test)
-            && let Some((version, outcome)) =
-                wtm_core::update::take_outcome(&std::env::temp_dir().join("RustWTM-update"))
-        {
-            crate::backend::tell_update(&mut backend.data(), version, outcome);
-        }
         if let Some(error) = &startup_error {
             backend.data().message = Some((
                 EventLevel::Warn,
@@ -703,9 +683,6 @@ struct Prefs {
     /// The tray menu's Notifications check, which reset to on at every start.
     notifications: bool,
     tray_on_close: bool,
-    check_updates: bool,
-    /// A release the user chose to skip.
-    skip_version: Option<String>,
     /// Ports always listed in the Ports tab.
     watched_ports: Vec<u16>,
     /// The Overview cards shown and their order.
@@ -731,7 +708,6 @@ impl UiState {
             lines: crate::theme::TableLines::load_context(ctx),
             numeric_tray: self.numeric_tray.clone(),
             tray_on_close: self.tray_on_close,
-            check_updates: self.check_updates,
             experience: self.experience.prefs,
         }
     }
@@ -761,7 +737,6 @@ impl UiState {
         self.resource_strip = draft.resource_strip;
         self.numeric_tray = draft.numeric_tray;
         self.tray_on_close = draft.tray_on_close;
-        self.check_updates = draft.check_updates;
         self.experience.prefs = draft.experience;
         self.onboarding.acknowledge();
         Ok(())
@@ -809,8 +784,6 @@ impl UiState {
             container_alerts: self.container_alerts,
             notifications: self.notifications,
             tray_on_close: self.tray_on_close,
-            check_updates: self.check_updates,
-            skip_version: self.skip_version.clone(),
             watched_ports: self.ports.watched.clone(),
             overview: self.overview_layout.clone(),
         }
@@ -867,8 +840,6 @@ impl UiState {
         self.alerts = prefs.alerts;
         self.container_alerts = prefs.container_alerts;
         self.tray_on_close = prefs.tray_on_close;
-        self.check_updates = prefs.check_updates;
-        self.skip_version = prefs.skip_version;
         self.ports.watched = prefs.watched_ports;
         self.overview_layout = prefs.overview;
         self.overview_layout.normalize();
@@ -926,9 +897,6 @@ impl Default for UiState {
             history_session: None,
             selected_service: None,
             config: crate::settings::ConfigView::default(),
-            telegram: crate::telegram_settings::TelegramView::default(),
-            ai_settings: Default::default(),
-            ai: Default::default(),
             limits: crate::limits_tab::LimitsView::default(),
             cores: crate::cores_view::CoresView::default(),
             app_power: crate::app_power_view::AppPowerView::default(),
@@ -952,12 +920,6 @@ impl Default for UiState {
             startup_serial: 0,
             startup_error: None,
             background_start: false,
-            check_updates: true,
-            skip_version: None,
-            update_later: false,
-            update_started: false,
-            update_release_page: None,
-            last_update_check: None,
             last_load: HashMap::new(),
             hosted_services_loaded: None,
             #[cfg(test)]
@@ -1179,17 +1141,8 @@ impl eframe::App for App {
             state.file_locks.dropped(&path, &ctx);
         }
 
-        if state.check_updates
-            && state
-                .last_update_check
-                .is_none_or(|t| t.elapsed() >= UPDATE_CHECK_EVERY)
-        {
-            state.last_update_check = Some(Instant::now());
-            service_cmds.push(UiCommand::CheckUpdate);
-        }
         // Before the pages: a text field that Esc just left keeps it.
         shortcuts(&ctx, state);
-        update_bar(ui, &data, state, &mut service_cmds);
 
         let window_width = ui.ctx().content_rect().width();
         let inspector = state.tab == Tab::Processes
@@ -1548,9 +1501,7 @@ impl eframe::App for App {
                         if let Some(sel) = &selected {
                             details_panel(ui, &data, snap, sel, &mut intents);
                         } else {
-                            if crate::workspace_inspector::show(ui, &data) {
-                                state.ai.open_system();
-                            }
+                            crate::workspace_inspector::show(ui, &data);
                         }
                     });
                     let fill = ui.visuals().panel_fill;
@@ -1845,27 +1796,7 @@ impl eframe::App for App {
                     Tab::About => {
                         let ctx = ui.ctx().clone();
                         let diagnostics = || crate::diagnostics::for_window(&data, &ctx);
-                        let bar_hidden = matches!(
-                            &data.update,
-                            crate::backend::UpdateState::Available(r)
-                                if state.update_later
-                                    || state.skip_version.as_deref() == Some(&r.tag)
-                        );
-                        match crate::about::about(
-                            ui,
-                            &data.update,
-                            bar_hidden,
-                            frames.summary(),
-                            &diagnostics,
-                        ) {
-                            crate::about::Asked::CheckForUpdates => {
-                                state.last_update_check = Some(Instant::now());
-                                service_cmds.push(UiCommand::CheckUpdate);
-                            }
-                            crate::about::Asked::ShowUpdate => {
-                                state.update_later = false;
-                                state.skip_version = None;
-                            }
+                        match crate::about::about(ui, frames.summary(), &diagnostics) {
                             crate::about::Asked::SupportBundle => {
                                 state.support_bundle = Some(Default::default());
                             }
@@ -1944,16 +1875,6 @@ impl eframe::App for App {
                             if crate::numeric_tray::settings(ui, &mut state.numeric_tray, &data) {
                                 state.tab = Tab::Sensors;
                             }
-                        }
-                        crate::settings::Page::Telegram => {
-                            service_cmds.extend(crate::telegram_settings::telegram(
-                                ui,
-                                &data,
-                                &mut state.telegram,
-                            ));
-                        }
-                        crate::settings::Page::Ai => {
-                            crate::ai_assistant::settings(ui, &mut state.ai_settings);
                         }
                         crate::settings::Page::Service | crate::settings::Page::File => {
                             service_cmds.extend(crate::settings::settings(
@@ -2058,10 +1979,6 @@ impl eframe::App for App {
         }
         quick_navigation(&ctx, state);
         state.installed_apps.dialog(&ctx);
-        if crate::ai_assistant::chat_window(&ctx, &mut state.ai) {
-            state.tab = Tab::Settings;
-            state.config.page = crate::settings::Page::Ai;
-        }
         match crate::find_view::window(&ctx, &mut state.processes.find, &data) {
             Some(crate::find_view::FindAction::Search(query)) => {
                 backend.send(UiCommand::Find(Some(query)));
@@ -2606,7 +2523,6 @@ impl eframe::App for App {
                 }
                 Intent::MemoryMap(target) => backend.send(UiCommand::MemoryMap(target)),
                 Intent::Threads(target) => backend.send(UiCommand::Threads(target)),
-                Intent::AskAi(target) => state.ai.open_process(target),
                 Intent::Network(target, block) => {
                     let path = backend
                         .data()
@@ -2654,87 +2570,6 @@ impl App {
             }
         }
     }
-}
-
-/// How often RustWTM asks GitHub for a newer release.
-const UPDATE_CHECK_EVERY: Duration = Duration::from_secs(12 * 3600);
-
-/// A bar above everything when a newer release is out (or being installed).
-fn update_bar(ui: &mut Ui, data: &Data, state: &mut UiState, commands: &mut Vec<UiCommand>) {
-    use crate::backend::UpdateState;
-    if let UpdateState::Available(release) | UpdateState::Installing(release) = &data.update {
-        state.update_release_page = Some(release.page.clone());
-    }
-    let release = match &data.update {
-        UpdateState::Available(r)
-            if !state.update_later && state.skip_version.as_deref() != Some(&r.tag) =>
-        {
-            r
-        }
-        UpdateState::Installing(r) => r,
-        // Only the failure of an install the user started is worth a bar.
-        UpdateState::Failed(e) if state.update_started => {
-            egui::Panel::top("update_bar")
-                .frame(crate::theme::surface(ui))
-                .show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        crate::theme::colored(ui, BAD, {
-                            crate::i18n::format("The update failed: {0}", std::slice::from_ref(e))
-                        });
-                        ui.hyperlink_to(
-                            crate::i18n::tr("Release page"),
-                            state
-                                .update_release_page
-                                .as_deref()
-                                .unwrap_or(wtm_core::update::RELEASES_PAGE),
-                        );
-                        if ui.button(crate::i18n::tr("Dismiss")).clicked() {
-                            state.update_started = false;
-                        }
-                    });
-                });
-            return;
-        }
-        _ => return,
-    };
-    egui::Panel::top("update_bar").frame(crate::theme::surface(ui)).show(ui, |ui| {
-        ui.horizontal(|ui| {
-            if matches!(data.update, UpdateState::Installing(_)) {
-                ui.spinner();
-                ui.label({ let __wtm_i18n_0 = &(release.version_text()); crate::i18n::format("Downloading and verifying RustWTM {0}; the installer starts next and RustWTM restarts by itself.", std::slice::from_ref(__wtm_i18n_0)) });
-                return;
-            }
-            ui.label(
-                RichText::new({ let __wtm_i18n_0 = &(release.version_text()); let __wtm_i18n_1 = &(env!("CARGO_PKG_VERSION")); crate::i18n::format("⬆ RustWTM {0} is available (you have {1}).", &[__wtm_i18n_0.to_string(), __wtm_i18n_1.to_string()]) })
-                .strong()
-                .color(crate::theme::text_color(ui, GOOD)),
-            );
-            if data.installable && release.msi.is_some() {
-                if ui
-                    .button(RichText::new(crate::i18n::tr("Update now")).strong())
-                    .on_hover_text(
-                        crate::i18n::tr("Downloads the installer, checks it against its published SHA-256 \
-                         and, when this RustWTM is signed, that the same publisher signed it, \
-                         installs it (Windows asks for administrator rights) and restarts RustWTM"),
-                    )
-                    .clicked()
-                {
-                    commands.push(UiCommand::InstallUpdate(release.clone()));
-                    state.update_started = true;
-                }
-            } else {
-                ui.hyperlink_to(crate::i18n::tr("Download"), &release.page)
-                    .on_hover_text(crate::i18n::tr("This copy was not installed with the installer"));
-            }
-            ui.hyperlink_to(crate::i18n::tr("What's new"), &release.page);
-            if ui.button(crate::i18n::tr("Later")).clicked() {
-                state.update_later = true;
-            }
-            if ui.button(crate::i18n::tr("Skip this version")).clicked() {
-                state.skip_version = Some(release.tag.clone());
-            }
-        });
-    });
 }
 
 fn language_settings(
@@ -2909,13 +2744,6 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
                     .response
                     .labelled_by(id);
             },
-        );
-        crate::theme::option_switch(
-            ui,
-            crate::theme::icon::SYNC,
-            crate::i18n::tr("Check for updates automatically"),
-            crate::i18n::tr("Asks GitHub for a newer release at start and twice a day"),
-            &mut state.check_updates,
         );
         let mut on = *state
             .autostart
@@ -3401,15 +3229,6 @@ fn diagnostics(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Int
             .clicked()
         {
             intents.push(Intent::Threads(Some(sel.clone())));
-        }
-        if ui
-            .button(crate::i18n::tr("Ask AI about it"))
-            .on_hover_text(crate::i18n::tr(
-                "What it is, whether it is safe and whether to end it, from your AI provider",
-            ))
-            .clicked()
-        {
-            intents.push(Intent::AskAi(sel.clone()));
         }
     });
     match data
@@ -5623,43 +5442,6 @@ fn service_bar(ui: &mut Ui, data: &Data, selected: Option<&str>) -> Option<UiCom
 #[cfg(test)]
 mod tests {
     #[test]
-    fn failed_update_keeps_the_release_page_from_discovery_across_transfer() {
-        for repository in ["ersinkoc/RustWTM", "rustwtm/rustwtm"] {
-            let page = format!("https://github.com/{repository}/releases/tag/v0.28.0");
-            let mut d = data();
-            d.update = crate::backend::UpdateState::Available(wtm_core::update::Release {
-                version: (0, 28, 0),
-                tag: "v0.28.0".into(),
-                page: page.clone(),
-                msi: None,
-            });
-            let mut h = Harness::builder()
-                .allow_missing_glyphs()
-                .with_size([1000.0, 500.0])
-                .build_ui_state(
-                    |ui, s: &mut (Data, UiState)| {
-                        update_bar(ui, &s.0, &mut s.1, &mut Vec::new());
-                    },
-                    (d, UiState::default()),
-                );
-            h.run_steps(2);
-            h.state_mut().1.update_started = true;
-            h.state_mut().0.update = crate::backend::UpdateState::Failed("injected failure".into());
-            h.run_steps(2);
-            h.get_by_label("Release page").click();
-            h.step();
-            assert!(
-                h.output()
-                    .platform_output
-                    .commands
-                    .iter()
-                    .any(|command| matches!(command,
-                egui::OutputCommand::OpenUrl(url) if url.url == page)),
-                "manual recovery must keep the resolved release source"
-            );
-        }
-    }
-    #[test]
     fn quick_navigation_localized_results_fit_and_open_by_click() {
         for language in crate::i18n::Language::TRANSLATED {
             let _language = crate::i18n::scope(language);
@@ -5949,7 +5731,6 @@ mod tests {
                 backend,
                 state: UiState {
                     tab: Tab::Processes,
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -6200,7 +5981,6 @@ mod tests {
         let state = UiState {
             background_start: background,
             tray_available_for_test: tray_available,
-            check_updates: false,
             ..Default::default()
         };
         (
@@ -6272,7 +6052,6 @@ mod tests {
                 .build_eframe(|_| App {
                     backend,
                     state: UiState {
-                        check_updates: false,
                         ..Default::default()
                     },
                     tray: None,
@@ -6300,7 +6079,6 @@ mod tests {
             backend,
             state: UiState {
                 tray_available_for_test: tray_available,
-                check_updates: false,
                 ..Default::default()
             },
             tray: None,
@@ -6348,7 +6126,6 @@ mod tests {
                             tab: Tab::Disks,
                             disks: crate::disks_tab::review_fixture(),
                             autostart: Some(false),
-                            check_updates: false,
                             ..Default::default()
                         },
                         tray: None,
@@ -6630,7 +6407,6 @@ mod tests {
                         state: UiState {
                             tab: Tab::Containers,
                             autostart: Some(false),
-                            check_updates: false,
                             ..Default::default()
                         },
                         tray: None,
@@ -6713,7 +6489,6 @@ mod tests {
                         App {
                             backend,
                             state: UiState {
-                                check_updates: false,
                                 ..Default::default()
                             },
                             tray: None,
@@ -6771,7 +6546,6 @@ mod tests {
                     state: UiState {
                         language,
                         tab,
-                        check_updates: false,
                         ..Default::default()
                     },
                     tray: None,
@@ -7129,7 +6903,6 @@ mod tests {
                         tab: Tab::Processes,
                         inspector_mode: crate::workspace_inspector::Mode::Always,
                         autostart: Some(false),
-                        check_updates: false,
                         ..Default::default()
                     },
                     tray: None,
@@ -8120,7 +7893,6 @@ mod tests {
                                 state: UiState {
                                     tab: Tab::Performance,
                                     language,
-                                    check_updates: false,
                                     ..UiState::default()
                                 },
                                 tray: None,
@@ -8480,7 +8252,6 @@ mod tests {
                 backend,
                 state: UiState {
                     tab: Tab::Performance,
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -8840,7 +8611,6 @@ mod tests {
                             tab: Tab::Settings,
                             autostart: Some(false),
                             prefer_administrator: Some(false),
-                            check_updates: false,
                             ..UiState::default()
                         };
                         state.config.page = page;
@@ -9370,8 +9140,6 @@ mod tests {
             }
             UiCommand::Service { name, op } => format!("service {name} {op:?}"),
             UiCommand::SaveConfig { toml, .. } => format!("save config {}", toml.len()),
-            UiCommand::SaveTelegram { config, .. } => format!("save telegram {}", config.enabled),
-            UiCommand::TestTelegram { .. } => "test telegram".into(),
             UiCommand::SetCooling { channel, .. } => format!("cooling {channel}"),
             UiCommand::SetFrequency(request) => {
                 format!("frequency {} {}", request.class, request.mhz)
@@ -9391,8 +9159,6 @@ mod tests {
             UiCommand::TaskManager(enabled) => format!("task manager {enabled:?}"),
             UiCommand::CloseAlert(_, quiet) => format!("close alert {}", quiet.as_secs()),
             UiCommand::HoldAlert(_) => "hold alert".into(),
-            UiCommand::CheckUpdate => "check update".into(),
-            UiCommand::InstallUpdate(r) => format!("install update {}", r.tag),
         }
     }
 
@@ -9843,108 +9609,6 @@ o-such-folder",
     }
 
     #[test]
-    fn update_bar_offers_the_new_version() {
-        use crate::backend::UpdateState;
-        let release = |tag: &str, msi: bool| wtm_core::update::Release {
-            version: (99, 1, 0),
-            tag: tag.into(),
-            page: "https://example.invalid/r".into(),
-            msi: msi.then(|| ("https://x/a.msi".into(), "https://x/a.sha256".into())),
-        };
-        let mut d = data();
-        d.update = UpdateState::Available(release("v99.1.0", true));
-        d.installable = true;
-        let (backend, rx) = Backend::offline(d);
-        let mut h = Harness::builder()
-            .allow_missing_glyphs()
-            .with_size([1400.0, 900.0])
-            .build_eframe(|_| App {
-                backend,
-                state: UiState::default(),
-                tray: None,
-                frames: Default::default(),
-            });
-        let sent = |h: &mut Harness<'_, App>| {
-            h.run_steps(2);
-            rx.try_iter().map(describe_command).collect::<Vec<_>>()
-        };
-        let s = sent(&mut h);
-        assert!(
-            s.contains(&"check update".to_owned()),
-            "checked at start: {s:?}"
-        );
-        assert!(
-            h.query_by_label_contains("RustWTM 99.1.0 is available (you have")
-                .is_some()
-        );
-        h.get_by_label("Update now").click();
-        assert_eq!(sent(&mut h), ["install update v99.1.0"]);
-        assert!(h.state().state.update_started);
-
-        // Installing shows progress, a failure says why.
-        h.state().backend.data().update = UpdateState::Installing(release("v99.1.0", true));
-        h.run_steps(2);
-        assert!(
-            h.query_by_label_contains("Downloading and verifying RustWTM 99.1.0")
-                .is_some()
-        );
-        h.state().backend.data().update = UpdateState::Failed("checksum mismatch".into());
-        h.run_steps(2);
-        assert!(
-            h.query_by_label("The update failed: checksum mismatch")
-                .is_some()
-        );
-        h.get_by_label("Dismiss").click();
-        h.run_steps(2);
-        assert!(h.query_by_label_contains("The update failed").is_none());
-
-        // Not installed with the installer: a download link instead.
-        h.state().backend.data().installable = false;
-        h.state().backend.data().update = UpdateState::Available(release("v99.1.0", true));
-        h.run_steps(2);
-        assert!(h.query_by_label("Update now").is_none());
-        assert!(h.query_by_label("Download").is_some());
-        // Skip remembers the version; Later hides it for this run.
-        h.get_by_label("Skip this version").click();
-        h.run_steps(2);
-        assert_eq!(h.state().state.skip_version.as_deref(), Some("v99.1.0"));
-        assert!(h.query_by_label_contains("is available").is_none());
-        h.state().backend.data().update = UpdateState::Available(release("v99.2.0", false));
-        h.run_steps(2);
-        assert!(h.query_by_label_contains("is available").is_some());
-        h.get_by_label("Later").click();
-        h.run_steps(2);
-        assert!(h.query_by_label_contains("is available").is_none());
-
-        // About does not point at a bar that is not there, and brings it
-        // back on request.
-        h.state_mut().state.tab = Tab::About;
-        h.run_steps(2);
-        assert!(
-            h.query_by_label_contains("see the bar at the top")
-                .is_none()
-        );
-        assert!(h.query_by_label("Version 99.1.0 is available.").is_some());
-        h.get_by_label("Show the update").click();
-        h.run_steps(2);
-        assert!(!h.state().state.update_later);
-        assert!(
-            h.query_by_label_contains("is available (you have")
-                .is_some()
-        );
-
-        // About checks on request.
-        h.state_mut().state.tab = Tab::About;
-        h.run_steps(2);
-        sent(&mut h);
-        h.get_by_label("Check for updates").click();
-        assert_eq!(sent(&mut h), ["check update"]);
-        h.state().backend.data().update = UpdateState::Checking;
-        h.run_steps(2);
-        assert!(h.query_by_label("Checking for updates…").is_some());
-    }
-
-    #[test]
     fn about_opens_the_support_bundle_and_closes_it() {
         let (backend, _rx) = Backend::offline(data());
         let mut h = Harness::builder()
@@ -10112,7 +9776,6 @@ o-such-folder",
                 backend,
                 state: UiState {
                     tab: Tab::Network,
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -10168,7 +9831,6 @@ o-such-folder",
                 backend,
                 state: UiState {
                     tab: Tab::Processes,
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -10258,7 +9920,6 @@ o-such-folder",
                 backend,
                 state: UiState {
                     tab: Tab::Processes,
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -10308,7 +9969,6 @@ o-such-folder",
                 backend,
                 state: UiState {
                     tab: Tab::Processes,
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -10535,7 +10195,6 @@ o-such-folder",
                 backend,
                 state: UiState {
                     tab: Tab::Processes,
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -10584,7 +10243,6 @@ o-such-folder",
                     backend,
                     state: UiState {
                         tab: Tab::Processes,
-                        check_updates: false,
                         ..Default::default()
                     },
                     tray: None,
@@ -10638,7 +10296,6 @@ o-such-folder",
                 backend,
                 state: UiState {
                     tab: Tab::Processes,
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -10720,7 +10377,6 @@ o-such-folder",
                 backend,
                 state: UiState {
                     tab: Tab::Processes,
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -10811,7 +10467,6 @@ o-such-folder",
                 backend,
                 state: UiState {
                     tab: Tab::Processes,
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -10898,7 +10553,6 @@ o-such-folder",
                 backend,
                 state: UiState {
                     tab: Tab::Processes,
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -11038,7 +10692,6 @@ o-such-folder",
                 backend,
                 state: UiState {
                     tab: Tab::Processes,
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -11102,7 +10755,6 @@ o-such-folder",
                 backend,
                 state: UiState {
                     tab: Tab::Processes,
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -11170,7 +10822,6 @@ o-such-folder",
                 backend,
                 state: UiState {
                     tab: Tab::Processes,
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -11239,7 +10890,6 @@ o-such-folder",
                 backend,
                 state: UiState {
                     tab: Tab::Processes,
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -11344,7 +10994,6 @@ o-such-folder",
                 backend,
                 state: UiState {
                     tab: Tab::Processes,
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -11448,7 +11097,6 @@ o-such-folder",
             .build_eframe(|_| App {
                 backend,
                 state: UiState {
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -11480,7 +11128,6 @@ o-such-folder",
                 backend,
                 state: UiState {
                     tab: Tab::Processes,
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -11528,7 +11175,6 @@ o-such-folder",
                 backend,
                 state: UiState {
                     tab: Tab::Network,
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -11660,7 +11306,6 @@ o-such-folder",
             .build_eframe(|_| App {
                 backend,
                 state: UiState {
-                    check_updates: false,
                     ..Default::default()
                 },
                 tray: None,
@@ -11784,7 +11429,6 @@ o-such-folder",
                 state: UiState {
                     tab: Tab::Processes,
                     // Its command list is compared exactly.
-                    check_updates: false,
                     frozen_now: Some(Instant::now()),
                     ..Default::default()
                 },
@@ -11964,7 +11608,6 @@ o-such-folder",
                 backend,
                 state: UiState {
                     tab: Tab::Services,
-                    check_updates: false,
                     frozen_now: Some(start),
                     ..Default::default()
                 },
@@ -12912,7 +12555,6 @@ o-such-folder",
         let selected = ProcessRef::from(&crate::ui_tests::snapshot().processes[2]);
         let mut state = UiState {
             tab: Tab::Processes,
-            check_updates: false,
             ..Default::default()
         };
         state.processes.selected = Some(selected.clone());
@@ -13057,7 +12699,6 @@ o-such-folder",
                         state: UiState {
                             language,
                             autostart: Some(false),
-                            check_updates: false,
                             ..UiState::default()
                         },
                         tray: None,
@@ -13127,7 +12768,6 @@ o-such-folder",
                         backend,
                         state: UiState {
                             tab: Tab::Processes,
-                            check_updates: false,
                             ..Default::default()
                         },
                         tray: None,
@@ -13255,7 +12895,6 @@ o-such-folder",
                         tab,
                         autostart: Some(false),
                         prefer_administrator: Some(false),
-                        check_updates: false,
                         ..Default::default()
                     };
                     state.config.page = page;
@@ -13347,7 +12986,6 @@ o-such-folder",
                         installed_apps: crate::installed_apps::fixture(),
                         autostart: Some(false),
                         prefer_administrator: Some(false),
-                        check_updates: false,
                         ..Default::default()
                     };
                     state.display.density = density;
@@ -13474,7 +13112,6 @@ o-such-folder",
                         let (backend, _commands) = Backend::offline(d);
                         let mut state = UiState {
                             language,
-                            check_updates: false,
                             ..Default::default()
                         };
                         match page {
@@ -13579,7 +13216,6 @@ o-such-folder",
                         tab: Tab::Settings,
                         autostart: Some(false),
                         prefer_administrator: Some(false),
-                        check_updates: false,
                         ..Default::default()
                     },
                     tray: None,
@@ -13712,7 +13348,6 @@ o-such-folder",
                                 *s.power = crate::app_power_view::fixture();
                             }
                         }
-                        d.telegram = Some(Ok(wtm_policy::TelegramConfig::default()));
                         d.task_manager = Some(Ok(wtm_core::task_manager::State::Windows));
                         let mut snap = d.snapshot.as_deref().unwrap().clone();
                         if tab == Tab::Processes {
@@ -13870,7 +13505,6 @@ o-such-folder",
                                         installed_apps: crate::installed_apps::fixture(),
                                         autostart: Some(false),
                                         prefer_administrator: Some(false),
-                                        check_updates: false,
                                         disks: crate::disks_tab::review_fixture(),
                                         app_power: crate::app_power_view::review_view(),
                                         ..UiState::default()
@@ -14518,12 +14152,6 @@ o-such-folder",
                                     "Timeline preferences",
                                 ),
                                 (crate::settings::Page::Service, "Service", "Mode"),
-                                (
-                                    crate::settings::Page::Telegram,
-                                    "Telegram",
-                                    "🔔 Telegram bot",
-                                ),
-                                (crate::settings::Page::Ai, "Ai", "Provider"),
                             ] {
                                 h.state_mut().state.config.page = page;
                                 h.run_steps(3);

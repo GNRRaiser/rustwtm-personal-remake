@@ -3,7 +3,6 @@
 #![forbid(unsafe_code)]
 
 mod about;
-mod ai_assistant;
 mod alert;
 mod app;
 mod app_power_view;
@@ -54,6 +53,7 @@ mod power_controls;
 mod preferences;
 mod process_columns;
 mod processes;
+mod redact;
 mod release_notes;
 mod resource_strip;
 mod rules;
@@ -63,7 +63,6 @@ mod sensors;
 mod settings;
 mod sort;
 mod support_bundle;
-mod telegram_settings;
 mod theme;
 mod threads_view;
 mod toolkit_view;

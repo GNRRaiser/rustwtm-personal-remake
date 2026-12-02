@@ -1127,7 +1127,6 @@ mod tests {
     fn literal_ui_lookups_have_catalog_entries() {
         let sources = [
             include_str!("context_actions.rs"),
-            include_str!("ai_assistant.rs"),
             include_str!("disk_details.rs"),
             include_str!("numeric_tray.rs"),
             include_str!("devices.rs"),
@@ -1171,7 +1170,6 @@ mod tests {
             include_str!("preferences.rs"),
             include_str!("inventory.rs"),
             include_str!("sort.rs"),
-            include_str!("telegram_settings.rs"),
             include_str!("theme.rs"),
             include_str!("tray.rs"),
             include_str!("views.rs"),

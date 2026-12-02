@@ -198,10 +198,8 @@ pub mod icon {
     pub const ZOOM_OUT: char = '\u{E71F}';
     pub const RESET: char = '\u{E72C}';
     pub const KEY: char = '\u{E8D7}';
-    pub const CHAT: char = '\u{E8BD}';
     pub const BELL: char = '\u{EA8F}';
     pub const POWER: char = '\u{E7E8}';
-    pub const CODE: char = '\u{E943}';
     pub const LINK: char = '\u{E71B}';
     pub const SPEED: char = '\u{EC4A}';
     pub const MEMORY: char = '\u{EEA0}';

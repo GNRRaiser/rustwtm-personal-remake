@@ -68,7 +68,6 @@ pub type AppHistory = (Vec<AppStats>, Vec<Finding>);
 
 const NO_SERVICE: &str = "Usage history is recorded by the RustWTM service";
 const NO_CONFIG: &str = "The configuration belongs to the RustWTM service";
-pub(crate) const NO_TELEGRAM: &str = "The Telegram bot runs in the RustWTM service";
 
 /// Why `what` (one of the constants above) is unavailable: the service is not
 /// running, or it is another version that this window cannot talk to.
@@ -444,8 +443,6 @@ pub struct Data {
     /// Processes to announce with a notification when they exit, and since
     /// when.
     pub exit_watches: Vec<(ProcessRef, Instant)>,
-    /// The service's Telegram bot settings (admins only).
-    pub telegram: Option<Result<wtm_policy::TelegramConfig, String>>,
     pub message: Option<(EventLevel, String)>,
     /// The GUI runs with administrator rights.
     pub elevated: bool,
@@ -460,9 +457,6 @@ pub struct Data {
     /// When many copies of one program count as a swarm (the service's
     /// setting once its configuration is loaded).
     pub swarm: wtm_policy::SwarmConfig,
-    pub update: UpdateState,
-    /// This copy was installed by the MSI, so an installer can update it.
-    pub installable: bool,
     /// Why the last attempt to reach the service failed.
     pub service_error: Option<String>,
     /// Changes on each accepted main connection, even if no frame drew the gap.
@@ -470,15 +464,10 @@ pub struct Data {
 }
 
 impl Data {
-    fn has_service_session(&self, session: u64) -> bool {
-        self.service_session == session && matches!(self.mode, Mode::Service { .. })
-    }
-
     fn clear_service_cache(&mut self) {
         self.config = None;
         self.kill_list.clear();
         self.swarm = wtm_policy::SwarmConfig::default();
-        self.telegram = None;
         self.app_history = None;
         self.series = None;
         self.device_history = None;
@@ -617,15 +606,6 @@ pub enum UiCommand {
         toml: String,
         base: Option<String>,
     },
-    /// Replace the Telegram bot settings (admin only).
-    SaveTelegram {
-        config: wtm_policy::TelegramConfig,
-        session: u64,
-    },
-    /// Have the service send a test message to the allowed chats.
-    TestTelegram {
-        session: u64,
-    },
     /// Write a full memory dump of the process to the Temp folder.
     CreateDump(ProcessRef),
     /// Notify when the process exits; again to stop watching.
@@ -663,10 +643,6 @@ pub enum UiCommand {
     CloseAlert(Instant, Duration),
     /// Stop the alert's countdown: it stays until closed.
     HoldAlert(Instant),
-    /// Ask GitHub for the latest release.
-    CheckUpdate,
-    /// Download, verify and install this release, then restart.
-    InstallUpdate(wtm_core::update::Release),
 }
 
 impl UiCommand {
@@ -676,44 +652,6 @@ impl UiCommand {
         Self::SaveConfig {
             toml,
             base: Some(base.to_owned()),
-        }
-    }
-}
-
-/// Where the update check stands.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub enum UpdateState {
-    #[default]
-    Unknown,
-    Checking,
-    UpToDate,
-    Available(wtm_core::update::Release),
-    /// Downloading and verifying, then the installer takes over.
-    Installing(wtm_core::update::Release),
-    Failed(String),
-}
-
-/// The steps of an update, replaceable in tests.
-#[derive(Clone, Copy)]
-pub struct Updater {
-    pub latest: fn() -> Result<wtm_core::update::Release, String>,
-    pub download: fn(
-        &wtm_core::update::Release,
-        &std::path::Path,
-    ) -> Result<wtm_core::update::Download, String>,
-    pub install: fn(
-        &wtm_core::update::Download,
-        &std::path::Path,
-        wtm_core::update::Version,
-    ) -> Result<(), String>,
-}
-
-impl Default for Updater {
-    fn default() -> Self {
-        Self {
-            latest: wtm_core::update::latest,
-            download: wtm_core::update::download,
-            install: wtm_core::update::install,
         }
     }
 }
@@ -729,8 +667,6 @@ pub enum Panel {
     History,
     /// The service's configuration file.
     Config,
-    /// The Telegram bot settings.
-    Telegram,
     /// Which files are read and written right now (Disks tab).
     DiskActivity,
 }
@@ -787,8 +723,6 @@ impl Backend {
         let data = Arc::new(Mutex::new(Data {
             task_manager: Some(wtm_core::task_manager::status()),
             elevated: wtm_core::launch::is_elevated(),
-            installable: std::env::current_exe()
-                .is_ok_and(|exe| wtm_core::update::installed_by_msi(&exe)),
             ..Data::default()
         }));
         let (tx, rx) = mpsc::channel();
@@ -811,7 +745,6 @@ impl Backend {
             raise: raise_window,
             calm: calm_window,
             last_cpu_observation: None,
-            updater: Updater::default(),
             client: None,
             pipe: wtm_ipc::PIPE_NAME.to_owned(),
             next_connect: Instant::now(),
@@ -903,7 +836,6 @@ struct Worker {
     /// Undoes `raise` once the alert is closed.
     calm: fn(isize),
     last_cpu_observation: Option<CpuObservation>,
-    updater: Updater,
     client: Option<Client>,
     /// Pipe of the service to connect to.
     pipe: String,
@@ -1357,14 +1289,6 @@ impl Worker {
         let _ = controls.send((target, command));
     }
 
-    fn aside(&self, job: impl FnOnce(io::Result<Client>, &Mutex<Data>) + Send + 'static) {
-        let (pipe, data, ctx) = (self.pipe.clone(), self.data.clone(), self.ctx.clone());
-        std::thread::spawn(move || {
-            job(Client::connect_to(&pipe), &data);
-            ctx.request_repaint();
-        });
-    }
-
     fn handle(&mut self, cmd: UiCommand) {
         match cmd {
             UiCommand::SetFrequency(request) => {
@@ -1753,56 +1677,6 @@ impl Worker {
                     ctx.request_repaint();
                 }
             }
-            UiCommand::CheckUpdate => {
-                let (data, ctx, latest) =
-                    (self.data.clone(), self.ctx.clone(), self.updater.latest);
-                if updating(&data) {
-                    return;
-                }
-                // A release already found stays offered if this check fails:
-                // being offline for the twice-daily recheck must not hide it.
-                let known = match &data.lock().unwrap_or_else(PoisonError::into_inner).update {
-                    UpdateState::Available(r) => Some(r.clone()),
-                    _ => None,
-                };
-                set_update(&data, UpdateState::Checking);
-                std::thread::spawn(move || {
-                    let state = match latest() {
-                        Ok(r) if r.is_newer_than(wtm_core::update::current()) => {
-                            UpdateState::Available(r)
-                        }
-                        Ok(_) => UpdateState::UpToDate,
-                        Err(e) => known.map_or(UpdateState::Failed(e), UpdateState::Available),
-                    };
-                    finish_check(&data, state);
-                    ctx.request_repaint();
-                });
-            }
-            UiCommand::InstallUpdate(release) => {
-                let (data, ctx, updater) = (self.data.clone(), self.ctx.clone(), self.updater);
-                if matches!(
-                    data.lock().unwrap_or_else(PoisonError::into_inner).update,
-                    UpdateState::Installing(_)
-                ) {
-                    return;
-                }
-                set_update(&data, UpdateState::Installing(release.clone()));
-                std::thread::spawn(move || {
-                    let dir = std::env::temp_dir().join("RustWTM-update");
-                    let result = (updater.download)(&release, &dir).and_then(|msi| {
-                        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-                        (updater.install)(&msi, &exe, release.version)
-                    });
-                    match result {
-                        // The installer replaces our files and starts us again.
-                        Ok(()) => crate::tray::request_exit(&ctx),
-                        Err(e) => {
-                            set_update(&data, UpdateState::Failed(e));
-                            ctx.request_repaint();
-                        }
-                    }
-                });
-            }
             UiCommand::CloseAlert(started, quiet) => {
                 let closed = self
                     .data()
@@ -1857,81 +1731,6 @@ impl Worker {
                     }),
                 });
                 self.load(Panel::Config);
-            }
-            UiCommand::SaveTelegram { config, session } => {
-                let current_session = self.data().service_session;
-                let result = if session != current_session {
-                    Err(crate::i18n::tr(
-                        "the configuration changed since this page read it; nothing was saved, try again",
-                    )
-                    .to_owned())
-                } else {
-                    match self.client.as_mut() {
-                        None => Err(without_service(&self.data, NO_TELEGRAM)),
-                        Some(c) => match c.call(&Request::SetTelegram(config)) {
-                            Ok(Response::Done) => Ok(()),
-                            Ok(other) => Err(unexpected(other).to_string()),
-                            Err(e) => Err(e.to_string()),
-                        },
-                    }
-                };
-                self.data().message = Some(match result {
-                    Ok(()) => (
-                        EventLevel::Info,
-                        crate::i18n::tr(
-                            "Telegram settings saved; the bot follows them within seconds.",
-                        )
-                        .into(),
-                    ),
-                    Err(e) => (EventLevel::Error, {
-                        crate::i18n::format(
-                            "Saving the Telegram settings failed: {0}",
-                            std::slice::from_ref(&e),
-                        )
-                    }),
-                });
-                self.load(Panel::Telegram);
-            }
-            UiCommand::TestTelegram { session } => {
-                let tested = |result: Result<String, String>| match result {
-                    Ok(t) => (EventLevel::Info, t),
-                    Err(e) => (EventLevel::Error, {
-                        crate::i18n::format("Telegram test failed: {0}", std::slice::from_ref(&e))
-                    }),
-                };
-                if self.client.is_none() {
-                    self.data().message =
-                        Some(tested(Err(without_service(&self.data, NO_TELEGRAM))));
-                    return;
-                }
-                if !self.data().has_service_session(session) {
-                    self.data().message = Some(tested(Err(crate::i18n::tr(
-                        "The service connection changed. Run the test again.",
-                    )
-                    .to_owned())));
-                    return;
-                }
-                // Telegram may take half a minute to answer.
-                self.aside(move |client, data| {
-                    if !data
-                        .lock()
-                        .unwrap_or_else(PoisonError::into_inner)
-                        .has_service_session(session)
-                    {
-                        return;
-                    }
-                    let result = client.map_err(|e| e.to_string()).and_then(|mut c| {
-                        match c.call(&Request::TestTelegram) {
-                            Ok(Response::Text(t)) => Ok(t),
-                            Ok(other) => Err(unexpected(other).to_string()),
-                            Err(e) => Err(e.to_string()),
-                        }
-                    });
-                    let mut data = data.lock().unwrap_or_else(PoisonError::into_inner);
-                    if data.has_service_session(session) {
-                        data.message = Some(tested(result));
-                    }
-                });
             }
             UiCommand::WaitChain(target) => {
                 self.data().wait_report = Some((target.clone(), None));
@@ -2324,17 +2123,6 @@ impl Worker {
                 data.kill_list = parsed.as_ref().map(|c| c.kill.clone()).unwrap_or_default();
                 data.swarm = parsed.map(|c| c.swarm).unwrap_or_default();
                 data.config = Some(r);
-            }
-            Panel::Telegram => {
-                let r = match self.client.as_mut() {
-                    None => Err(without_service(&self.data, NO_TELEGRAM)),
-                    Some(c) => match c.call(&Request::GetTelegram) {
-                        Ok(Response::Telegram(cfg)) => Ok(cfg),
-                        Ok(other) => Err(unexpected(other).to_string()),
-                        Err(e) => Err(e.to_string()),
-                    },
-                };
-                self.data().telegram = Some(r);
             }
             Panel::Startup => {
                 let list = wtm_core::startup::list_startup();
@@ -2852,26 +2640,6 @@ fn measured_at(now: Instant, unix_now: u64, taken_at_ms: u64) -> Instant {
         .unwrap_or(now)
 }
 
-fn set_update(data: &Mutex<Data>, state: UpdateState) {
-    data.lock().unwrap_or_else(PoisonError::into_inner).update = state;
-}
-
-/// An update is being checked for or installed.
-fn updating(data: &Mutex<Data>) -> bool {
-    matches!(
-        data.lock().unwrap_or_else(PoisonError::into_inner).update,
-        UpdateState::Checking | UpdateState::Installing(_)
-    )
-}
-
-/// Shows the outcome of a check, unless an install began while it ran.
-fn finish_check(data: &Mutex<Data>, state: UpdateState) {
-    let mut data = data.lock().unwrap_or_else(PoisonError::into_inner);
-    if data.update == UpdateState::Checking {
-        data.update = state;
-    }
-}
-
 /// Shows the window above everything and keeps RustWTM responsive while
 /// the machine is overloaded.
 fn raise_window(window: isize) {
@@ -3186,65 +2954,6 @@ fn notify(e: &Event) {
     let _ = notification(e).show();
 }
 
-/// Tells what became of the update the last RustWTM started: in the status
-/// bar and, from this window, in Events. The text is English, translated
-/// when shown, as the service's events are.
-pub fn tell_update(
-    data: &mut Data,
-    version: wtm_core::update::Version,
-    outcome: wtm_core::update::Outcome,
-) {
-    use wtm_core::update::Outcome;
-    let (a, b, c) = version;
-    let v = format!("{a}.{b}.{c}");
-    let (level, message) = match outcome {
-        Outcome::Installed => (
-            EventLevel::Info,
-            format!("The update to {v} was installed."),
-        ),
-        Outcome::RestartNeeded => (
-            EventLevel::Info,
-            format!("The update to {v} was installed; restart Windows to finish it."),
-        ),
-        Outcome::Cancelled => (EventLevel::Warn, format!("The update to {v} was canceled.")),
-        Outcome::ChecksumChanged => (
-            EventLevel::Error,
-            format!(
-                "The update to {v} was stopped: the installer changed after it was checked. \
-                 Nothing was installed."
-            ),
-        ),
-        Outcome::WrongPublisher => (
-            EventLevel::Error,
-            format!(
-                "The update to {v} was stopped: the installer is not signed by this RustWTM's \
-                 publisher. Nothing was installed; download it from the release page instead."
-            ),
-        ),
-        Outcome::InstallerFailed(code) => (
-            EventLevel::Error,
-            format!("The installer of {v} failed with code {code}."),
-        ),
-        Outcome::NotStarted(code) => (
-            EventLevel::Error,
-            format!("The update to {v} could not start (Windows error {code})."),
-        ),
-    };
-    data.events.push_back(Event {
-        id: 0,
-        unix_ms: SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.as_millis() as u64),
-        level,
-        pid: None,
-        name: None,
-        message: message.clone(),
-        notify: false,
-    });
-    trim(&mut data.events, EVENTS_KEPT);
-    data.message = Some((level, message));
-}
-
 /// Shows container notices while the tray menu's Notifications is checked.
 fn container_toast(
     notifications: Arc<AtomicBool>,
@@ -3418,11 +3127,6 @@ mod tests {
             raise: |_| {},
             calm: |_| {},
             last_cpu_observation: None,
-            updater: Updater {
-                latest: || Err("offline".into()),
-                download: |_, _| Err("offline".into()),
-                install: |_, _, _| Err("offline".into()),
-            },
             client: None,
             pipe: String::new(),
             // Never try the real service pipe from tests.
@@ -4011,160 +3715,6 @@ mod tests {
         calm_window(0);
     }
 
-    fn release(major: u32) -> wtm_core::update::Release {
-        wtm_core::update::Release {
-            version: (major, 0, 0),
-            tag: format!("v{major}.0.0"),
-            page: "https://example.invalid/r".into(),
-            msi: Some((
-                "https://example.invalid/a.msi".into(),
-                "https://example.invalid/a.sha256".into(),
-            )),
-        }
-    }
-
-    /// Waits until the update state leaves `Checking` / `Installing`.
-    fn settled(w: &Worker) -> UpdateState {
-        let deadline = Instant::now() + Duration::from_secs(5);
-        loop {
-            let s = w.data().update.clone();
-            if !matches!(s, UpdateState::Checking | UpdateState::Installing(_)) {
-                return s;
-            }
-            assert!(Instant::now() < deadline, "update never settled");
-            std::thread::sleep(Duration::from_millis(10));
-        }
-    }
-
-    #[test]
-    fn a_check_never_disturbs_an_install_under_way() {
-        let mut w = worker();
-        w.updater.latest = || panic!("no check while installing");
-        w.updater.download = |_, _| panic!("no second install");
-        set_update(&w.data, UpdateState::Installing(release(99)));
-        w.handle(UiCommand::CheckUpdate);
-        w.handle(UiCommand::InstallUpdate(release(98)));
-        assert_eq!(w.data().update, UpdateState::Installing(release(99)));
-
-        // A check that was already running when the install began.
-        finish_check(&w.data, UpdateState::Available(release(99)));
-        assert_eq!(w.data().update, UpdateState::Installing(release(99)));
-        set_update(&w.data, UpdateState::Checking);
-        finish_check(&w.data, UpdateState::UpToDate);
-        assert_eq!(w.data().update, UpdateState::UpToDate);
-    }
-
-    #[test]
-    fn what_became_of_an_update_is_told_in_the_status_bar_and_in_events() {
-        use wtm_core::update::Outcome;
-        let _language = crate::i18n::scope(crate::i18n::Language::Turkish);
-        for (outcome, level, english) in [
-            (
-                Outcome::Installed,
-                EventLevel::Info,
-                "The update to 0.36.0 was installed.",
-            ),
-            (
-                Outcome::RestartNeeded,
-                EventLevel::Info,
-                "The update to 0.36.0 was installed; restart Windows to finish it.",
-            ),
-            (
-                Outcome::Cancelled,
-                EventLevel::Warn,
-                "The update to 0.36.0 was canceled.",
-            ),
-            (
-                Outcome::ChecksumChanged,
-                EventLevel::Error,
-                "The update to 0.36.0 was stopped: the installer changed after it was checked. \
-                 Nothing was installed.",
-            ),
-            (
-                Outcome::WrongPublisher,
-                EventLevel::Error,
-                "The update to 0.36.0 was stopped: the installer is not signed by this \
-                 RustWTM's publisher. Nothing was installed; download it from the release page \
-                 instead.",
-            ),
-            (
-                Outcome::InstallerFailed(1603),
-                EventLevel::Error,
-                "The installer of 0.36.0 failed with code 1603.",
-            ),
-            (
-                Outcome::NotStarted(2),
-                EventLevel::Error,
-                "The update to 0.36.0 could not start (Windows error 2).",
-            ),
-        ] {
-            let mut d = Data::default();
-            tell_update(&mut d, (0, 36, 0), outcome);
-            assert_eq!(d.message, Some((level, english.to_owned())), "{outcome:?}");
-            let event = d.events.back().unwrap();
-            assert_eq!(
-                (event.id, event.level, event.message.as_str()),
-                (0, level, english)
-            );
-            // Kept in English, shown in the window's language.
-            let shown = crate::i18n::message(english);
-            assert_ne!(shown, english, "{english}");
-            assert!(shown.contains("0.36.0"), "{shown}");
-        }
-    }
-
-    #[test]
-    fn checks_for_and_installs_updates_in_the_background() {
-        let mut w = worker();
-        w.updater.latest = || Ok(release(99));
-        w.handle(UiCommand::CheckUpdate);
-        assert_eq!(settled(&w), UpdateState::Available(release(99)));
-        w.updater.latest = || Ok(release(0));
-        w.handle(UiCommand::CheckUpdate);
-        assert_eq!(settled(&w), UpdateState::UpToDate);
-        w.updater.latest = || Err("offline".into());
-        w.handle(UiCommand::CheckUpdate);
-        assert_eq!(settled(&w), UpdateState::Failed("offline".into()));
-        // A release already found stays offered when a later check fails:
-        // the twice-daily recheck must not hide it for being offline.
-        w.updater.latest = || Ok(release(99));
-        w.handle(UiCommand::CheckUpdate);
-        assert_eq!(settled(&w), UpdateState::Available(release(99)));
-        w.updater.latest = || Err("offline".into());
-        w.handle(UiCommand::CheckUpdate);
-        assert_eq!(settled(&w), UpdateState::Available(release(99)));
-
-        // A failed download is shown and nothing is installed.
-        w.updater.download = |_, _| Err("checksum mismatch".into());
-        w.updater.install = |_, _, _| panic!("must not install");
-        w.handle(UiCommand::InstallUpdate(release(99)));
-        assert_eq!(settled(&w), UpdateState::Failed("checksum mismatch".into()));
-
-        // Success hands over to the installer and exits.
-        let ctx = egui::Context::default();
-        w.ctx = ctx.clone();
-        w.updater.download = |_, dir| {
-            Ok(wtm_core::update::Download {
-                path: dir.join("a.msi"),
-                sha256: [7; 32],
-            })
-        };
-        w.updater.install = |msi, exe, version| {
-            assert!(msi.path.ends_with("RustWTM-update\\a.msi"));
-            assert_eq!(version, (99, 0, 0), "the outcome names the release");
-            assert_eq!(msi.sha256, [7; 32]);
-            assert_eq!(exe, std::env::current_exe().unwrap());
-            Ok(())
-        };
-        w.handle(UiCommand::InstallUpdate(release(99)));
-        let deadline = Instant::now() + Duration::from_secs(5);
-        while !crate::tray::exit_requested(&ctx) {
-            assert!(Instant::now() < deadline, "did not exit for the installer");
-            std::thread::sleep(Duration::from_millis(10));
-        }
-        assert!(Updater::default().latest as usize != 0);
-    }
-
     #[test]
     fn another_process_does_not_inherit_old_panel_results() {
         let mut w = worker();
@@ -4217,11 +3767,6 @@ mod tests {
             assert!(Instant::now() < deadline, "no message from the job");
             std::thread::sleep(Duration::from_millis(10));
         }
-    }
-
-    fn test_telegram(w: &mut Worker) {
-        let session = w.data().service_session;
-        w.handle(UiCommand::TestTelegram { session });
     }
 
     #[test]
@@ -4347,10 +3892,6 @@ mod tests {
             base: None,
         });
         assert!(message(&w).1.ends_with(&no_config));
-        test_telegram(&mut w);
-        assert!(message(&w).1.contains(NO_TELEGRAM));
-        w.handle(UiCommand::Load(Panel::Telegram));
-        assert!(matches!(&w.data().telegram, Some(Err(e)) if e.starts_with(NO_TELEGRAM)));
         assert!(matches!(&w.data().config, Some(Err(e)) if *e == no_config));
         // Another version of the service is named as the reason.
         w.data().service_error = Some("service speaks protocol 6, client 7".into());
@@ -4561,9 +4102,6 @@ mod tests {
                     })
                     .collect(),
             ),
-            Request::GetTelegram => Response::Telegram(wtm_policy::TelegramConfig::default()),
-            Request::SetTelegram(_) => Response::Done,
-            Request::TestTelegram => Response::Text("sent".into()),
             Request::Hardware => Response::Hardware(wtm_core::hardware::HardwareReport::default()),
             Request::SetCooling { .. } => Response::Done,
             Request::CloseConnection { .. } => Response::Done,
@@ -4683,8 +4221,8 @@ mod tests {
     fn service_mode_fetches_controls_and_falls_back_when_lost() {
         let pipe = test_pipe("service");
         let snapshot = Sampler::new().sample().unwrap();
-        // The main connection, then one each for Control and TestTelegram.
-        let server = fake_server(pipe.clone(), 3, snapshot);
+        // The main connection, then one for Control.
+        let server = fake_server(pipe.clone(), 2, snapshot);
 
         let mut w = worker();
         w.pipe = pipe.clone();
@@ -4756,19 +4294,6 @@ mod tests {
             hours: 24,
         });
         assert!(matches!(&w.data().series, Some((_, 24, Ok(_)))));
-        let session = w.data().service_session;
-        w.handle(UiCommand::SaveTelegram {
-            config: wtm_policy::TelegramConfig::default(),
-            session,
-        });
-        assert_eq!(message(&w).0, EventLevel::Info);
-        assert!(matches!(w.data().telegram, Some(Ok(_))));
-        test_telegram(&mut w);
-        assert_eq!(
-            background_message(&w),
-            (EventLevel::Info, "sent".to_owned())
-        );
-
         drop(w.client.take());
         server.join().unwrap();
 
@@ -4783,7 +4308,7 @@ mod tests {
     }
 
     #[test]
-    fn reconnect_scopes_cached_settings_and_saves_to_the_current_service() {
+    fn reconnect_drops_the_old_services_cached_settings() {
         let pipe = test_pipe("settings-disconnected");
         let server = serve(&pipe, 1, |request| match request {
             Request::Hello { .. } => hello(),
@@ -4795,7 +4320,6 @@ mod tests {
                 toml: "[[kill]]\nname = \"fixture.exe\"\n".into(),
                 path: "fixture.toml".into(),
             },
-            Request::GetTelegram => Response::Telegram(wtm_policy::TelegramConfig::default()),
             other => panic!("unexpected fixture request: {other:?}"),
         });
         let mut w = worker();
@@ -4803,13 +4327,11 @@ mod tests {
         w.next_connect = Instant::now();
         w.tick();
         w.handle(UiCommand::Load(Panel::Config));
-        w.handle(UiCommand::Load(Panel::Telegram));
         let old_session = {
             let d = w.data();
             assert!(matches!(d.mode, Mode::Service { .. }));
             assert!(matches!(d.config, Some(Ok(_))));
             assert_eq!(d.kill_list.len(), 1);
-            assert!(matches!(d.telegram, Some(Ok(_))));
             d.service_session
         };
         drop(w.client.take());
@@ -4821,16 +4343,13 @@ mod tests {
             let d = w.data();
             assert_eq!(d.mode, Mode::Local);
             assert!(
-                d.config.is_none() && d.kill_list.is_empty() && d.telegram.is_none(),
-                "old configuration retained={}, kill entries={}, Telegram settings retained={}",
+                d.config.is_none() && d.kill_list.is_empty(),
+                "old configuration retained={}, kill entries={}",
                 d.config.is_some(),
                 d.kill_list.len(),
-                d.telegram.is_some(),
             );
         }
 
-        let saves = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-        let received = saves.clone();
         let replacement = serve(&pipe, 1, move |request| match request {
             Request::Hello { .. } => hello(),
             Request::Snapshot => Response::Error("waiting for fixture sample".into()),
@@ -4841,36 +4360,17 @@ mod tests {
                 toml: "dry_run = true\n".into(),
                 path: "replacement.toml".into(),
             },
-            Request::GetTelegram => Response::Telegram(wtm_policy::TelegramConfig::default()),
-            Request::SetTelegram(_) => {
-                received.fetch_add(1, Ordering::Relaxed);
-                Response::Done
-            }
             other => panic!("unexpected fixture request: {other:?}"),
         });
         w.next_connect = Instant::now();
         w.tick();
-        let current_session = {
+        {
             let d = w.data();
             assert!(matches!(d.mode, Mode::Service { .. }));
             assert!(matches!(&d.config, Some(Ok((path, _))) if path == "replacement.toml"));
             assert!(d.kill_list.is_empty());
-            assert!(d.telegram.is_none());
             assert_ne!(d.service_session, old_session);
-            d.service_session
-        };
-        w.handle(UiCommand::SaveTelegram {
-            config: Default::default(),
-            session: old_session,
-        });
-        assert_eq!(saves.load(Ordering::Relaxed), 0);
-        assert!(message(&w).1.contains("configuration changed"));
-        w.handle(UiCommand::SaveTelegram {
-            config: Default::default(),
-            session: current_session,
-        });
-        assert_eq!(saves.load(Ordering::Relaxed), 1);
-        assert_eq!(message(&w).0, EventLevel::Info);
+        }
         drop(w.client.take());
         replacement.join().unwrap();
     }
@@ -5063,8 +4563,7 @@ mod tests {
             Request::AppSeries { .. } => Response::Error("unknown app".into()),
             Request::GetConfig => Response::Done,
             Request::SetConfig { .. } => Response::Error("invalid configuration: x".into()),
-            Request::Recent | Request::GetTelegram | Request::SetTelegram(_) => Response::Done,
-            Request::TestTelegram => Response::Error("chat 1: chat not found".into()),
+            Request::Recent => Response::Done,
             Request::Hardware => Response::Hardware(wtm_core::hardware::HardwareReport::default()),
             Request::SetCooling { .. } => Response::Done,
             Request::CloseConnection { .. } => Response::Done,
@@ -5125,10 +4624,6 @@ mod tests {
         assert_eq!(level, EventLevel::Error);
         assert!(text.ends_with("invalid configuration: x"), "{text}");
         assert!(matches!(&w.data().config, Some(Err(e)) if e.starts_with("unexpected response")));
-        test_telegram(&mut w);
-        assert!(background_message(&w).1.ends_with("chat not found"));
-        w.handle(UiCommand::Load(Panel::Telegram));
-        assert!(matches!(&w.data().telegram, Some(Err(e)) if e.starts_with("unexpected response")));
 
         drop(w.client.take());
         server.join().unwrap();
@@ -5281,173 +4776,6 @@ mod tests {
         assert_eq!(
             lost_connection(&odd),
             "Lost connection to service: unexpected response: Done"
-        );
-    }
-
-    #[test]
-    fn slow_requests_do_not_hold_up_the_worker() {
-        let pipe = test_pipe("slow");
-        let snapshot = Sampler::new().sample().unwrap();
-        let (started, entered) = mpsc::channel();
-        let (release, resume) = mpsc::channel();
-        let wait = Duration::from_secs(10);
-        // The Telegram reply stays blocked until the command handler returns.
-        let server = serve(&pipe, 2, move |request| match request {
-            Request::Hello { .. } => hello(),
-            Request::Snapshot => Response::Snapshot(snapshot.clone()),
-            Request::Status => Response::Status(Status::default()),
-            Request::Events { .. } => Response::Events(Vec::new()),
-            Request::TestTelegram => {
-                started.send(()).unwrap();
-                resume.recv_timeout(wait).unwrap();
-                Response::Text("sent".into())
-            }
-            _ => Response::Done,
-        });
-        let mut w = worker();
-        w.pipe = pipe.clone();
-        w.next_connect = Instant::now();
-        w.tick();
-        test_telegram(&mut w);
-        entered.recv_timeout(wait).unwrap();
-        release.send(()).unwrap();
-        assert_eq!(background_message(&w).1, "sent");
-        drop(w.client.take());
-        server.join().unwrap();
-    }
-
-    fn telegram_test_service_reply(request: Request) -> Response {
-        match request {
-            Request::Hello { .. } => hello(),
-            Request::Snapshot => Response::Error("waiting for fixture sample".into()),
-            Request::Status => Response::Status(Status::default()),
-            Request::Events { .. } => Response::Events(Vec::new()),
-            Request::Recent => Response::Recent(Vec::new()),
-            Request::GetConfig => Response::Config {
-                toml: "dry_run = true\n".into(),
-                path: "fixture.toml".into(),
-            },
-            other => panic!("unexpected fixture request: {other:?}"),
-        }
-    }
-
-    #[test]
-    fn a_late_telegram_reply_preserves_the_connection_message() {
-        let wait = Duration::from_secs(10);
-        let mut failures = Vec::new();
-        for reconnect in [false, true] {
-            let pipe = test_pipe(&format!("late-telegram-{reconnect}"));
-            let (started, entered) = mpsc::channel();
-            let (release, resume) = mpsc::channel();
-            let server = serve(&pipe, 2, move |request| match request {
-                Request::TestTelegram => {
-                    started.send(()).unwrap();
-                    resume.recv_timeout(wait).unwrap();
-                    Response::Text("old test result".into())
-                }
-                other => telegram_test_service_reply(other),
-            });
-            let mut w = worker();
-            w.pipe = pipe;
-            w.next_connect = Instant::now();
-            w.tick();
-            let original = w.data().service_session;
-            test_telegram(&mut w);
-            entered.recv_timeout(wait).unwrap();
-
-            drop(w.client.take());
-            let closed = test_pipe(&format!("closed-telegram-{reconnect}"));
-            w.client = Some(hang_up_after_hello(&closed, true));
-            w.tick();
-            assert_eq!(w.data().mode, Mode::Local);
-            let replacement = reconnect.then(|| {
-                w.pipe = test_pipe("replacement-telegram");
-                let server = serve(&w.pipe, 1, telegram_test_service_reply);
-                w.next_connect = Instant::now();
-                w.tick();
-                assert!(matches!(w.data().mode, Mode::Service { .. }));
-                assert_ne!(w.data().service_session, original);
-                server
-            });
-            let expected = (EventLevel::Warn, "current connection message".to_owned());
-            w.data().message = Some(expected.clone());
-            let (repaint, finished) = mpsc::channel();
-            w.ctx.set_repaint_observer(move |_| {
-                let _ = repaint.send(());
-            });
-            release.send(()).unwrap();
-            finished.recv_timeout(wait).unwrap();
-            let actual = message(&w);
-            if actual != expected {
-                failures.push(format!("reconnect={reconnect}: {actual:?}"));
-            }
-
-            drop(w.client.take());
-            server.join().unwrap();
-            if let Some(server) = replacement {
-                server.join().unwrap();
-            }
-        }
-        assert!(
-            failures.is_empty(),
-            "expected the current connection message, got {failures:?}"
-        );
-    }
-
-    #[test]
-    fn an_old_telegram_test_command_is_not_sent_to_a_replacement_service() {
-        let mut w = worker();
-        w.pipe = test_pipe("queued-telegram-old");
-        let original = serve(&w.pipe, 1, telegram_test_service_reply);
-        w.next_connect = Instant::now();
-        w.tick();
-        let original_session = w.data().service_session;
-        let old_click = UiCommand::TestTelegram {
-            session: original_session,
-        };
-        drop(w.client.take());
-        original.join().unwrap();
-
-        let closed = test_pipe("queued-telegram-closed");
-        w.client = Some(hang_up_after_hello(&closed, true));
-        w.tick();
-        assert_eq!(w.data().mode, Mode::Local);
-        w.pipe = test_pipe("queued-telegram-new");
-        let sends = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-        let seen = sends.clone();
-        let replacement = serve(&w.pipe, 2, move |request| match request {
-            Request::TestTelegram => {
-                seen.fetch_add(1, Ordering::Relaxed);
-                Response::Text("replacement handled the test".into())
-            }
-            other => telegram_test_service_reply(other),
-        });
-        w.next_connect = Instant::now();
-        w.tick();
-        assert!(matches!(w.data().mode, Mode::Service { .. }));
-        assert_ne!(w.data().service_session, original_session);
-        w.data().message = None;
-        w.handle(old_click);
-        let denial = background_message(&w);
-        let stale_sends = sends.load(Ordering::Relaxed);
-        if stale_sends == 0 {
-            test_telegram(&mut w);
-            assert_eq!(
-                background_message(&w),
-                (EventLevel::Info, "replacement handled the test".into())
-            );
-            assert_eq!(sends.load(Ordering::Relaxed), 1);
-        }
-        drop(w.client.take());
-        replacement.join().unwrap();
-        assert_eq!(
-            stale_sends, 0,
-            "the old click reached the replacement service: {denial:?}"
-        );
-        assert_eq!(denial.0, EventLevel::Error);
-        assert!(
-            denial.1.contains("service connection changed"),
-            "{denial:?}"
         );
     }
 

@@ -658,7 +658,6 @@ fn describe_intent(i: &Intent) -> String {
         Intent::MemoryMap(t) => format!("memory map {:?}", t.as_ref().map(|t| t.pid)),
         Intent::Threads(t) => format!("threads {:?}", t.as_ref().map(|t| t.pid)),
         Intent::Network(t, block) => format!("network {} {block}", t.pid),
-        Intent::AskAi(t) => format!("ask ai {}", t.pid),
         Intent::ManageAccounts => "manage accounts".into(),
         Intent::SignOut(session, user) => format!("sign out {session} {user}"),
         Intent::Details(t) => format!("details {}", t.pid),

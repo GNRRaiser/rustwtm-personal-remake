@@ -1,11 +1,9 @@
 #![forbid(unsafe_code)]
 
 mod actions;
-mod ai;
 mod config;
 mod cores;
 mod kill;
-mod mcp;
 mod parse;
 mod ports;
 mod power;
@@ -108,19 +106,6 @@ enum Command {
         /// Print the sample as JSON (network rates are null when unmeasured)
         #[arg(long)]
         json: bool,
-    },
-    /// Model Context Protocol server on stdin/stdout, for AI assistants
-    /// (Claude Desktop, Claude Code). Read-only unless --allow-control.
-    Mcp {
-        /// Also offer tools that end, suspend or deprioritize processes
-        #[arg(long)]
-        allow_control: bool,
-    },
-    /// Ask an AI provider (Claude, OpenAI, Gemini, local models...) to
-    /// explain a process or advise on this PC, with your own API key
-    Ai {
-        #[command(subcommand)]
-        action: ai::AiCommand,
     },
     /// Live, auto-refreshing process monitor
     Top {
@@ -444,11 +429,6 @@ fn main() -> anyhow::Result<ExitCode> {
             cmdline,
             json,
         } => list(sort.into(), limit, sample_ms, cmdline, json).map(|()| ExitCode::SUCCESS),
-        Command::Mcp { allow_control } => {
-            mcp::run(io::stdin().lock(), io::stdout().lock(), allow_control)?;
-            Ok(ExitCode::SUCCESS)
-        }
-        Command::Ai { action } => ai::run(action),
         Command::Top { sort, interval_ms } => {
             top::run(sort.into(), Duration::from_millis(interval_ms.max(100)))
                 .map(|()| ExitCode::SUCCESS)

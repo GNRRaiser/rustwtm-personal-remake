@@ -17,6 +17,7 @@ pub mod launch;
 mod model;
 pub mod packages;
 pub mod ports;
+mod powershell;
 pub mod power;
 mod probe;
 pub mod project;
@@ -30,7 +31,6 @@ pub mod task_manager;
 pub mod tasks;
 mod tree;
 pub mod tweaks;
-pub mod update;
 
 pub use model::{
     GpuDetail, GpuEngineUse, IoTotals, MemoryCounters, NetAdapterUsage, ProcessInfo, Snapshot,

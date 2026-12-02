@@ -102,7 +102,7 @@ fn run(script: &str) -> Result<(), String> {
             "-OutputFormat",
             "Text",
             "-EncodedCommand",
-            &crate::update::encode_command(script),
+            &crate::powershell::encode_command(script),
         ])
         .creation_flags(0x0800_0000)
         .stdin(Stdio::null())
@@ -186,7 +186,7 @@ function SetTask($kind,$arguments,$enabled,$logon) {{
 }}
 {operation}
 "#,
-        exe = crate::update::ps_quote(&exe.to_string_lossy())
+        exe = crate::powershell::ps_quote(&exe.to_string_lossy())
     )
 }
 
@@ -355,8 +355,8 @@ foreach($value in @($identity.User.Value,$identity.Name)) {{
     if((UserSid $value) -cne $identity.User.Value) {{throw 'Task principal account name and SID did not resolve to the same user'}}
 }}
 "#,
-            source = crate::update::encode_command(&s),
-            path = crate::update::encode_command(&path.to_string_lossy())
+            source = crate::powershell::encode_command(&s),
+            path = crate::powershell::encode_command(&path.to_string_lossy())
         );
         run(&proof).unwrap();
     }

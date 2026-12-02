@@ -16,8 +16,6 @@ pub enum Page {
     Charts,
     Service,
     File,
-    Telegram,
-    Ai,
 }
 
 impl Page {
@@ -63,12 +61,6 @@ pub fn page_bar(ui: &mut Ui, page: &mut Page) {
                     crate::i18n::tr("Service"),
                 ),
                 (Page::File, "config.toml", crate::i18n::tr("File")),
-                (Page::Telegram, "Telegram", "Telegram"),
-                (
-                    Page::Ai,
-                    crate::i18n::tr("AI assistant"),
-                    crate::i18n::tr("AI"),
-                ),
             ];
             let mut render = |ui: &mut Ui, p, label: &str, short: &str| {
                 let response = crate::theme::choice(
@@ -913,8 +905,6 @@ mod tests {
                     "Charts and history",
                     "Service settings",
                     "config.toml",
-                    "Telegram",
-                    "AI assistant",
                 ]
                 .into_iter()
                 .enumerate()
@@ -930,9 +920,9 @@ mod tests {
                         "{language:?}/{width}: {label} {rect:?}, first {first:?}"
                     );
                 }
-                h.get_by_label("Telegram").click();
+                h.get_by_label("config.toml").click();
                 h.run();
-                assert_eq!(*h.state(), Page::Telegram);
+                assert_eq!(*h.state(), Page::File);
             }
         }
     }

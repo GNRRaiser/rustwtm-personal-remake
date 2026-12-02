@@ -17,7 +17,6 @@ wtm-sys = { path = "crates/wtm-sys" }
 wtm-core = { path = "crates/wtm-core" }
 wtm-policy = { path = "crates/wtm-policy" }
 wtm-ipc = { path = "crates/wtm-ipc" }
-wtm-ai = { path = "crates/wtm-ai" }
 
 anyhow = "1.0.104"
 chrono = "0.4.45"

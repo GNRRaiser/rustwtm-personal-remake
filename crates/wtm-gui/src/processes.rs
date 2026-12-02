@@ -583,8 +583,6 @@ pub enum Intent {
     Threads(Option<ProcessRef>),
     /// Block (`true`) or unblock the program's network access with Windows Firewall.
     Network(ProcessRef, bool),
-    /// Ask the AI assistant what the process is and what to do about it.
-    AskAi(ProcessRef),
     /// Select the process and make sure its details are on screen (Enter).
     Details(ProcessRef),
     /// Ask before restarting the desktop's Explorer.
@@ -3137,19 +3135,6 @@ fn app_menu(ui: &mut Ui, g: &AppGroup, procs: &[ProcessInfo], intents: &mut Vec<
     }
 }
 
-/// A web search for an image name, as Task Manager does it.
-pub fn search_url(name: &str) -> String {
-    let query: String = name
-        .bytes()
-        .map(|b| match b {
-            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'.' | b'-' | b'_' => (b as char).to_string(),
-            b' ' => "+".into(),
-            _ => format!("%{b:02X}"),
-        })
-        .collect();
-    format!("https://www.bing.com/search?q={query}")
-}
-
 /// The process showing this desktop; a test names one.
 fn desktop_pid() -> Option<u32> {
     #[cfg(test)]
@@ -3403,21 +3388,6 @@ pub fn context_menu(
             intents.push(Intent::Dump(t.clone()));
             ui.close();
         }
-        if ui
-            .button(crate::i18n::tr("Ask AI about it"))
-            .on_hover_text(crate::i18n::tr(
-                "What it is, whether it is safe and whether to end it, from your AI provider",
-            ))
-            .clicked()
-        {
-            intents.push(Intent::AskAi(t.clone()));
-            ui.close();
-        }
-        if ui.button(crate::i18n::tr("Search online")).clicked() {
-            ui.ctx()
-                .open_url(egui::OpenUrl::new_tab(search_url(&t.name)));
-            ui.close();
-        }
         if ui.button(crate::i18n::tr("Properties")).clicked() {
             intents.push(Intent::Details(t.clone()));
             ui.close();
@@ -3481,18 +3451,6 @@ mod tests {
         assert!(services.matches(&fresh, now) && !users.matches(&fresh, now));
         fresh.session_id = 1;
         assert!(!services.matches(&fresh, now) && users.matches(&fresh, now));
-    }
-
-    #[test]
-    fn searches_are_url_encoded() {
-        assert_eq!(
-            search_url("chrome.exe"),
-            "https://www.bing.com/search?q=chrome.exe"
-        );
-        assert_eq!(
-            search_url("My App & Co.exe"),
-            "https://www.bing.com/search?q=My+App+%26+Co.exe"
-        );
     }
 
     fn p(pid: u32, parent_pid: u32, cpu: f32, create_time: i64) -> ProcessInfo {

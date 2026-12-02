@@ -1,10 +1,10 @@
-//! Removes secrets from text before it leaves the machine. Command lines
+//! Removes secrets from text written to a support bundle. Command lines
 //! carry passwords, tokens and keys more often than they should
 //! (`--password=…`, `https://user:pass@host`, `Authorization: Bearer …`),
 //! and paths carry the Windows account name.
 //!
-//! Best effort, by shape: it cannot know every secret, so the consent text
-//! says command lines are sent and offers to leave them out entirely.
+//! Best effort, by shape: it cannot know every secret.
+//! (Moved here from the removed `wtm-ai` crate.)
 
 const MASK: &str = "[redacted]";
 
@@ -116,11 +116,6 @@ impl Redactor {
         }
         text
     }
-}
-
-/// `redact` with the current account hidden.
-pub fn redact(text: &str) -> String {
-    Redactor::for_current_user().redact(text)
 }
 
 /// One whitespace-free token, masked; and whether the next token is the

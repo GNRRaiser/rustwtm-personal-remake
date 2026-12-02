@@ -23,7 +23,6 @@ pub struct Draft {
     pub lines: TableLines,
     pub numeric_tray: numeric_tray::Preferences,
     pub tray_on_close: bool,
-    pub check_updates: bool,
     pub experience: experience::Preferences,
 }
 
@@ -355,7 +354,6 @@ fn body(ui: &mut Ui, session: &mut Session) {
                 ),
                 (&mut d.numeric_tray.cpu, "CPU usage number"),
                 (&mut d.numeric_tray.memory, "Memory usage number"),
-                (&mut d.check_updates, "Check for updates automatically"),
             ] {
                 ui.checkbox(value, i18n::tr(label));
             }
@@ -439,7 +437,6 @@ fn body(ui: &mut Ui, session: &mut Session) {
                     ),
                     ("CPU usage number", d.numeric_tray.cpu),
                     ("Memory usage number", d.numeric_tray.memory),
-                    ("Check for updates automatically", d.check_updates),
                 ],
             ) {
                 edit = Some(3);

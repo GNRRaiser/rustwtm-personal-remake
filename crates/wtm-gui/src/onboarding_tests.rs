@@ -50,7 +50,6 @@ fn onboarding_app_scaled(
             crate::theme::apply(&cc.egui_ctx);
             let mut state = UiState {
                 language,
-                check_updates: false,
                 autostart: Some(false),
                 prefer_administrator: Some(false),
                 ..Default::default()
@@ -127,7 +126,6 @@ fn onboarding_language_failure_preserves_choices_and_allows_retry() {
     draft.numeric_tray.cpu = true;
     draft.numeric_tray.memory = true;
     draft.tray_on_close = false;
-    draft.check_updates = false;
     draft.experience.active_seconds = 3;
     let error = state
         .apply_setup(&ctx, draft.clone(), |_| {

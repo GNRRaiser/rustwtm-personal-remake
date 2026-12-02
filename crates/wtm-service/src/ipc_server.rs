@@ -415,32 +415,6 @@ fn serve(mut conn: PipeConnection, shared: &Shared, engine: &Sender<EngineMsg>) 
                 Response::Error("administrator rights required (run the client elevated)".into())
             }
             Request::SetConfig { toml } => set_config(shared, &toml),
-            Request::GetTelegram | Request::SetTelegram(_) | Request::TestTelegram if !admin => {
-                Response::Error("administrator rights required (run the client elevated)".into())
-            }
-            #[cfg(not(feature = "telegram"))]
-            Request::GetTelegram | Request::SetTelegram(_) | Request::TestTelegram => {
-                Response::Error("Telegram support is disabled in this service build".into())
-            }
-            #[cfg(feature = "telegram")]
-            Request::GetTelegram => match telegram_path(shared) {
-                Some(path) => match wtm_policy::TelegramConfig::load(&path) {
-                    Ok(c) => Response::Telegram(crate::telegram::effective_config(c)),
-                    Err(e) => Response::Error(e),
-                },
-                None => Response::Error("configuration is not available yet".into()),
-            },
-            #[cfg(feature = "telegram")]
-            Request::SetTelegram(cfg) => set_telegram(shared, &cfg),
-            #[cfg(feature = "telegram")]
-            Request::TestTelegram => match telegram_path(shared)
-                .ok_or_else(|| "configuration is not available yet".to_owned())
-                .and_then(|p| wtm_policy::TelegramConfig::load(&p))
-                .and_then(|c| crate::telegram::test(&c))
-            {
-                Ok(text) => Response::Text(text),
-                Err(e) => Response::Error(e),
-            },
             Request::DiskActivity => disk_activity(shared, admin, conn.client_session_id()),
             Request::FirewallBlocked => match wtm_core::firewall::blocked() {
                 Ok(list) => Response::Blocked(list),
@@ -598,45 +572,6 @@ fn set_config(shared: &Shared, toml: &str) -> Response {
     match written {
         Ok(()) => {
             shared.events.info(None, "configuration replaced via IPC");
-            Response::Done
-        }
-        Err(e) => {
-            let _ = std::fs::remove_file(&tmp);
-            Response::Error(format!("writing {}: {e}", path.display()))
-        }
-    }
-}
-
-/// `telegram.toml` next to the configuration file.
-#[cfg(feature = "telegram")]
-fn telegram_path(shared: &Shared) -> Option<std::path::PathBuf> {
-    config_path(shared).map(|p| p.with_file_name("telegram.toml"))
-}
-
-/// Validates `cfg` and replaces `telegram.toml`, readable only by SYSTEM
-/// and administrators before it gets its name.
-#[cfg(feature = "telegram")]
-fn set_telegram(shared: &Shared, cfg: &wtm_policy::TelegramConfig) -> Response {
-    if cfg.control && !cfg!(feature = "telegram-control") {
-        return Response::Error("Telegram control is disabled in this service build".into());
-    }
-    if let Err(e) = cfg.validate() {
-        return Response::Error(e);
-    }
-    let Some(path) = telegram_path(shared) else {
-        return Response::Error("configuration is not available yet".into());
-    };
-    let tmp = path.with_extension("toml.new");
-    // Private from its creation: the token is never readable by others.
-    let written = wtm_sys::security::create_private(&tmp, wtm_policy::TELEGRAM_SDDL)
-        .map_err(|e| io::Error::other(e.to_string()))
-        .and_then(|mut f| f.write_all(cfg.to_toml().as_bytes()))
-        .and_then(|()| std::fs::rename(&tmp, &path));
-    match written {
-        Ok(()) => {
-            shared
-                .events
-                .info(None, "Telegram settings replaced via IPC");
             Response::Done
         }
         Err(e) => {
@@ -823,18 +758,6 @@ mod tests {
         let refusal = error(call(&mut f, &control).unwrap());
         let expected = if admin { "stopping" } else { "administrator" };
         assert!(refusal.contains(expected), "{refusal}");
-        let expected = if !admin {
-            "administrator"
-        } else if cfg!(feature = "telegram") {
-            no_config
-        } else {
-            "Telegram support is disabled"
-        };
-        let set = Request::SetTelegram(wtm_policy::TelegramConfig::default());
-        for request in [Request::GetTelegram, set, Request::TestTelegram] {
-            let refusal = error(call(&mut f, &request).unwrap());
-            assert!(refusal.contains(expected), "{request:?}: {refusal}");
-        }
         let profile = wtm_policy::CoolingProfile {
             mode: wtm_policy::CoolingMode::Manual(50.0),
             sensor_id: "temp".into(),
@@ -1092,16 +1015,6 @@ mod tests {
         assert!(error(set_config(&shared, DEFAULT_CONFIG_TOML)).starts_with("writing"));
         assert!(!path.with_extension("toml.new").exists());
         std::fs::remove_dir_all(&dir).unwrap();
-    }
-
-    #[cfg(all(feature = "telegram", not(feature = "telegram-control")))]
-    #[test]
-    fn reporting_build_rejects_enabling_telegram_control_over_ipc() {
-        let shared = Shared::default();
-        let mut cfg = wtm_policy::TelegramConfig::default();
-        assert!(error(set_telegram(&shared, &cfg)).contains("configuration is not available"));
-        cfg.control = true;
-        assert!(error(set_telegram(&shared, &cfg)).contains("Telegram control is disabled"));
     }
 
     #[test]
