@@ -13186,5 +13186,17 @@
     "de": "Namen stammen nur aus Modulexporten und lokalen Symboldateien; es wird nichts heruntergeladen.",
     "fr": "Les noms viennent uniquement des exportations des modules et des fichiers de symboles locaux ; rien n'est téléchargé.",
     "es": "Los nombres provienen solo de las exportaciones de módulos y de archivos de símbolos locales; no se descarga nada."
+  },
+  "Background processes": {
+    "tr": "Arka plan işlemleri",
+    "de": "Hintergrundprozesse",
+    "fr": "Processus en arrière-plan",
+    "es": "Procesos en segundo plano"
+  },
+  "Windows processes": {
+    "tr": "Windows işlemleri",
+    "de": "Windows-Prozesse",
+    "fr": "Processus Windows",
+    "es": "Procesos de Windows"
   }
 }

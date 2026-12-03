@@ -278,6 +278,8 @@ pub struct Extra<'a> {
     pub icons: &'a HashMap<String, Option<std::sync::Arc<wtm_core::IconImage>>>,
     /// Processes whose window does not respond.
     pub hung: &'a crate::backend::HungMap,
+    /// Processes with a window on the taskbar.
+    pub app_windows: &'a HashSet<u32>,
     pub facts: &'a crate::backend::FactsMap,
     /// File version per image path.
     pub versions: &'a HashMap<String, Option<String>>,
@@ -604,6 +606,9 @@ pub enum ViewMode {
     Tree,
     /// One row per app (image name), expandable to its processes.
     Apps,
+    /// Apps, background processes and Windows processes, each under its
+    /// own heading, as Windows' Task Manager lists them.
+    Sections,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -1769,6 +1774,7 @@ impl ProcessView {
                         (ViewMode::List, crate::i18n::tr("List")),
                         (ViewMode::Tree, crate::i18n::tr("Tree")),
                         (ViewMode::Apps, crate::i18n::tr("Apps")),
+                        (ViewMode::Sections, crate::i18n::tr("Sections")),
                     ] {
                         crate::theme::choice(ui, &mut self.mode, mode, label);
                     }
@@ -2192,10 +2198,13 @@ impl ProcessView {
                                             let open = !self.collapsed_users.contains(&g.key);
                                             ui.label(if open { "⏷" } else { "⏵" });
                                             let account = g.members.first().and_then(|&i| extra.user(&snap.processes[i]));
-                                            let name = account.map_or_else(
+                                            let account = account.filter(|_| Section::of_key(&g.key).is_none());
+                                            let name = if let Some(section) = Section::of_key(&g.key) {
+                                                crate::i18n::tr(section.title()).to_owned()
+                                            } else { account.map_or_else(
                                                 || crate::i18n::tr("Unknown account").to_owned(),
                                                 |a| short_user(a).to_owned(),
-                                            );
+                                            ) };
                                             let response = ui.add(
                                                 egui::Label::new(
                                                     RichText::new(format!("{name} ({})", g.members.len())).strong(),
@@ -2537,9 +2546,11 @@ impl ProcessView {
                                 if response.clicked() && !self.collapsed_users.remove(&g.key) {
                                     self.collapsed_users.insert(g.key.clone());
                                 }
-                                crate::context_actions::menu(&response, (menu_id, "user", &g.key), |ui| {
-                                    user_menu(ui, g, &snap.processes, extra, &mut intents);
-                                });
+                                if Section::of_key(&g.key).is_none() {
+                                    crate::context_actions::menu(&response, (menu_id, "user", &g.key), |ui| {
+                                        user_menu(ui, g, &snap.processes, extra, &mut intents);
+                                    });
+                                }
                             } else if let Some(g) = group {
                                 if response.clicked() && !self.expanded.remove(&g.key) {
                                     self.expanded.insert(g.key.clone());
@@ -2775,6 +2786,20 @@ impl ProcessView {
                 }
                 (rows, members.len())
             }
+            ViewMode::Sections => {
+                let members: Vec<usize> = matching().collect();
+                groups = section_groups(procs, &members, extra, &self.system);
+                let mut rows = Vec::with_capacity(members.len() + groups.len());
+                for (i, g) in groups.iter().enumerate() {
+                    rows.push(Row::User(i));
+                    if !self.collapsed_users.contains(&g.key) {
+                        let mut members = g.members.clone();
+                        members.sort_by(|&a, &b| order(&procs[a], &procs[b]));
+                        rows.extend(members.into_iter().map(|i| Row::Process(i, 1)));
+                    }
+                }
+                (rows, members.len())
+            }
             ViewMode::Apps => {
                 let members: Vec<usize> = matching().collect();
                 groups = app_groups(procs, &members);
@@ -2944,37 +2969,128 @@ fn user_groups(procs: &[ProcessInfo], members: &[usize], extra: &Extra<'_>) -> V
     }
     by_user
         .into_iter()
-        .map(|(key, members)| {
-            let mut group = app_groups(procs, &members)
-                .into_iter()
-                .reduce(|mut a, b| {
-                    let t = &mut a.total;
-                    let o = &b.total;
-                    t.cpu_percent += o.cpu_percent;
-                    t.cpu_time += o.cpu_time;
-                    t.working_set += o.working_set;
-                    t.private_working_set += o.private_working_set;
-                    t.private_bytes += o.private_bytes;
-                    t.thread_count += o.thread_count;
-                    t.handle_count += o.handle_count;
-                    t.gpu_percent += o.gpu_percent;
-                    t.gpu_memory += o.gpu_memory;
-                    t.io_read_rate += o.io_read_rate;
-                    t.io_write_rate += o.io_write_rate;
-                    t.net_rx_rate += o.net_rx_rate;
-                    t.net_tx_rate += o.net_tx_rate;
-                    t.memory.add(&o.memory);
-                    t.io.add(&o.io);
-                    t.cycle_percent += o.cycle_percent;
-                    t.gpu_detail.shared_memory += o.gpu_detail.shared_memory;
-                    a.members.extend(b.members);
-                    a
-                })
-                .expect("every group has a member");
-            group.total.gpu_detail.engine = busiest_engine(procs, &group.members);
-            group.key = key;
-            group
+        .map(|(key, members)| merged(procs, &members, key))
+        .collect()
+}
+
+/// One group of all of `members` (not empty), with their sums.
+fn merged(procs: &[ProcessInfo], members: &[usize], key: String) -> AppGroup {
+    let mut group = app_groups(procs, members)
+        .into_iter()
+        .reduce(|mut a, b| {
+            let t = &mut a.total;
+            let o = &b.total;
+            t.cpu_percent += o.cpu_percent;
+            t.cpu_time += o.cpu_time;
+            t.working_set += o.working_set;
+            t.private_working_set += o.private_working_set;
+            t.private_bytes += o.private_bytes;
+            t.thread_count += o.thread_count;
+            t.handle_count += o.handle_count;
+            t.gpu_percent += o.gpu_percent;
+            t.gpu_memory += o.gpu_memory;
+            t.io_read_rate += o.io_read_rate;
+            t.io_write_rate += o.io_write_rate;
+            t.net_rx_rate += o.net_rx_rate;
+            t.net_tx_rate += o.net_tx_rate;
+            t.memory.add(&o.memory);
+            t.io.add(&o.io);
+            t.cycle_percent += o.cycle_percent;
+            t.gpu_detail.shared_memory += o.gpu_detail.shared_memory;
+            a.members.extend(b.members);
+            a
         })
+        .expect("every group has a member");
+    group.total.gpu_detail.engine = busiest_engine(procs, &group.members);
+    group.key = key;
+    group
+}
+
+/// The headings of the Sections view, in the order they are listed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Section {
+    /// Programs with a window on the taskbar, and their helpers.
+    Apps,
+    Background,
+    Windows,
+}
+
+impl Section {
+    const ALL: [Self; 3] = [Self::Apps, Self::Background, Self::Windows];
+
+    /// The group key; it cannot be an account name, which has no colon.
+    fn key(self) -> &'static str {
+        match self {
+            Self::Apps => "section:apps",
+            Self::Background => "section:background",
+            Self::Windows => "section:windows",
+        }
+    }
+
+    fn of_key(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|s| s.key() == key)
+    }
+
+    fn title(self) -> &'static str {
+        match self {
+            Self::Apps => "Apps",
+            Self::Background => "Background processes",
+            Self::Windows => "Windows processes",
+        }
+    }
+}
+
+/// Which section each process at `members` belongs to: an app when it has a
+/// taskbar window, or is started (directly or through others of the same
+/// name) by one of the same name, as a browser's helper processes are;
+/// otherwise a Windows process when `system` says so; otherwise background.
+fn section_groups(
+    procs: &[ProcessInfo],
+    members: &[usize],
+    extra: &Extra<'_>,
+    system: &SystemFilter,
+) -> Vec<AppGroup> {
+    let index: HashMap<u32, usize> = procs.iter().enumerate().map(|(i, p)| (p.pid, i)).collect();
+    let is_app = |start: usize| {
+        let mut current = start;
+        // Bounded: a PID cycle cannot loop forever.
+        for _ in 0..procs.len() {
+            let p = &procs[current];
+            if p.pid != 0 && extra.app_windows.contains(&p.pid) {
+                return true;
+            }
+            let Some(&parent) = index.get(&p.parent_pid) else {
+                return false;
+            };
+            let up = &procs[parent];
+            // A reused PID, or another program: the chain ends here.
+            if parent == current
+                || up.create_time > p.create_time
+                || !up.name.eq_ignore_ascii_case(&procs[start].name)
+            {
+                return false;
+            }
+            current = parent;
+        }
+        false
+    };
+    let mut sections: [Vec<usize>; 3] = Default::default();
+    for &i in members {
+        let p = &procs[i];
+        let section = if is_app(i) {
+            Section::Apps
+        } else if system.is_system(p, extra.image_path(p)) {
+            Section::Windows
+        } else {
+            Section::Background
+        };
+        sections[section as usize].push(i);
+    }
+    Section::ALL
+        .into_iter()
+        .zip(sections)
+        .filter(|(_, members)| !members.is_empty())
+        .map(|(section, members)| merged(procs, &members, section.key().to_owned()))
         .collect()
 }
 
@@ -3524,6 +3640,7 @@ mod tests {
             descriptions: Box::leak(Box::default()),
             icons: Box::leak(Box::default()),
             hung: Box::leak(Box::default()),
+            app_windows: Box::leak(Box::default()),
             facts: Box::leak(Box::default()),
             versions: Box::leak(Box::default()),
             services: Box::leak(Box::default()),
@@ -3715,6 +3832,52 @@ mod tests {
         };
         assert!(!lists.is_system(&helper, Some(&format!(r"{root}\System32\sihost.exe"))));
         assert!(lists.is_system(&app, Some(path)));
+    }
+
+    #[test]
+    fn sections_split_apps_their_helpers_background_and_windows_processes() {
+        let mut procs = vec![
+            p(10, 1, 1.0, 1),
+            p(11, 10, 1.0, 2),
+            p(12, 10, 1.0, 3),
+            p(13, 1, 1.0, 4),
+        ];
+        procs[0].name = "app.exe".into();
+        procs[1].name = "APP.exe".into();
+        procs[2].name = "tool.exe".into();
+        procs[3].name = "svchost.exe".into();
+        for q in &mut procs[..3] {
+            q.session_id = 1;
+        }
+        let windows: &'static HashSet<u32> = Box::leak(Box::new([10].into_iter().collect()));
+        let extra = Extra {
+            app_windows: windows,
+            ..no_extra()
+        };
+        let groups = section_groups(&procs, &[0, 1, 2, 3], &extra, &SystemFilter::default());
+        let names = |g: &AppGroup| -> Vec<&str> {
+            g.members.iter().map(|&i| procs[i].name.as_str()).collect()
+        };
+        assert_eq!(groups.len(), 3);
+        assert_eq!(Section::of_key(&groups[0].key), Some(Section::Apps));
+        let mut apps = names(&groups[0]);
+        apps.sort_unstable();
+        // The helper of the same name joins its app; another program it
+        // started does not.
+        assert_eq!(apps, ["APP.exe", "app.exe"]);
+        assert_eq!(Section::of_key(&groups[1].key), Some(Section::Background));
+        assert_eq!(names(&groups[1]), ["tool.exe"]);
+        assert_eq!(Section::of_key(&groups[2].key), Some(Section::Windows));
+        assert_eq!(names(&groups[2]), ["svchost.exe"]);
+        assert_eq!(Section::of_key("pc\\alice"), None);
+
+        // With no window anywhere the Apps heading is left out.
+        let groups = section_groups(&procs, &[0, 1, 2, 3], &no_extra(), &SystemFilter::default());
+        assert!(
+            groups
+                .iter()
+                .all(|g| Section::of_key(&g.key) != Some(Section::Apps))
+        );
     }
 
     #[test]

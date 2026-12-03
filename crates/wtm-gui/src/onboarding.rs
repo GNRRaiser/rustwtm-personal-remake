@@ -380,6 +380,7 @@ fn body(ui: &mut Ui, session: &mut Session) {
             });
             let mode = i18n::tr(match d.mode {
                 ViewMode::Apps => "Apps",
+                ViewMode::Sections => "Sections",
                 ViewMode::Tree => "Tree",
                 ViewMode::List => "List",
             });

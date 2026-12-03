@@ -56,3 +56,7 @@ an admin-only folder such as `C:\Program Files\Kestrel`.
 
 The GitHub Actions workflows were removed (2026-12-03) since this is only
 built locally; they are still in git history if wanted again.
+- **Sections view**: a fourth Processes layout next to List, Tree and Apps that
+  lists Apps (programs with a taskbar window, plus their same-named helpers),
+  Background processes and Windows processes under their own headings, like
+  Windows' Task Manager.

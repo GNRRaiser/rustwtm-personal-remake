@@ -168,6 +168,66 @@ unsafe extern "system" fn collect(hwnd: HWND, lparam: LPARAM) -> BOOL {
     true.into()
 }
 
+/// Processes that own a window you would see on the taskbar: visible,
+/// unowned, titled, not a tool window, and not hidden by the shell
+/// (`DWM_CLOAKED_SHELL`, as background Store app frames are).
+pub fn app_window_pids() -> std::collections::HashSet<u32> {
+    let mut found = std::collections::HashSet::new();
+    // SAFETY: `collect_app` only borrows the set behind the pointer we pass
+    // and runs synchronously for the duration of the call.
+    unsafe {
+        let _ = EnumWindows(Some(collect_app), LPARAM(&raw mut found as isize));
+    }
+    found
+}
+
+/// The enumeration callback of [`app_window_pids`].
+unsafe extern "system" fn collect_app(hwnd: HWND, lparam: LPARAM) -> BOOL {
+    use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
+    use windows::Win32::UI::WindowsAndMessaging::{GWL_EXSTYLE, WS_EX_TOOLWINDOW};
+    /// `DWM_CLOAKED_SHELL`: the shell hides the window (e.g. a background
+    /// UWP frame).
+    const CLOAKED_SHELL: u32 = 0x2;
+    // SAFETY: `lparam` carries the `&mut HashSet` set up by
+    // `app_window_pids`, which outlives the enumeration; the window handle
+    // is valid for query here.
+    unsafe {
+        if !IsWindowVisible(hwnd).as_bool()
+            || !GetWindow(hwnd, GW_OWNER).unwrap_or_default().is_invalid()
+        {
+            return true.into();
+        }
+        let style = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
+        let ex_style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
+        if style & WS_CAPTION.0 == 0 || ex_style & WS_EX_TOOLWINDOW.0 != 0 {
+            return true.into();
+        }
+        let mut cloaked = 0u32;
+        if DwmGetWindowAttribute(
+            hwnd,
+            DWMWA_CLOAKED,
+            (&raw mut cloaked).cast(),
+            size_of::<u32>() as u32,
+        )
+        .is_ok()
+            && cloaked & CLOAKED_SHELL != 0
+        {
+            return true.into();
+        }
+        let mut text = [0u16; 2];
+        if GetWindowTextW(hwnd, &mut text) == 0 {
+            return true.into();
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        if pid != 0 {
+            let out = &mut *(lparam.0 as *mut std::collections::HashSet<u32>);
+            out.insert(pid);
+        }
+    }
+    true.into()
+}
+
 /// What the blocked threads of `pid` wait for. Windows has no timeout for a
 /// chain that leads into a process that does not answer, so the analysis
 /// runs on its own thread and gives up after `budget`.

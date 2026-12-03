@@ -1631,6 +1631,7 @@ impl eframe::App for App {
                                 descriptions: &data.descriptions,
                                 icons: &data.icons,
                                 hung: &data.hung,
+                                app_windows: &data.app_windows,
                                 facts: &data.facts,
                                 versions: &data.versions,
                                 services: &data.hosted_services,

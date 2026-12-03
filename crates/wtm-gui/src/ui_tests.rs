@@ -2491,6 +2491,11 @@ fn extra_with<'a>(
         },
         icons: &icons().1,
         hung,
+        app_windows: {
+            static EMPTY: std::sync::LazyLock<std::collections::HashSet<u32>> =
+                std::sync::LazyLock::new(Default::default);
+            &EMPTY
+        },
         facts: {
             static EMPTY: std::sync::LazyLock<crate::backend::FactsMap> =
                 std::sync::LazyLock::new(Default::default);

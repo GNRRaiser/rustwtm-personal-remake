@@ -339,6 +339,8 @@ pub struct Data {
     pub details: Option<(ProcessRef, Result<ProcessDetails, String>)>,
     /// Processes whose window does not respond, refreshed every sample.
     pub hung: HungMap,
+    /// Processes with a window on the taskbar, refreshed every sample.
+    pub app_windows: std::collections::HashSet<u32>,
     /// Display names of the running services each process hosts, from the
     /// last service list (refreshed while Processes or Services is open).
     pub hosted_services: HostedServices,
@@ -1044,9 +1046,11 @@ impl Worker {
                         .map(|s| Lookups::fetch(&self.data, &s.processes))
                         .unwrap_or_default();
                     let hung = hung_map();
+                    let app_windows = wtm_core::app_window_pids();
                     let mut data = self.data();
                     lookups.apply(&mut data);
                     data.hung = hung;
+                    data.app_windows = app_windows;
                     data.revision = data.revision.wrapping_add(1);
                     let reload_config = fresh && data.mode == Mode::Local;
                     if let Some(points) = backfill
@@ -1093,9 +1097,11 @@ impl Worker {
             .map(|s| Lookups::fetch(&self.data, &s.processes))
             .unwrap_or_default();
         let hung = hung_map();
+        let app_windows = wtm_core::app_window_pids();
         let mut data = self.data();
         lookups.apply(&mut data);
         data.hung = hung;
+        data.app_windows = app_windows;
         data.revision = data.revision.wrapping_add(1);
         publish_local(&mut data, sample);
         drop(data);

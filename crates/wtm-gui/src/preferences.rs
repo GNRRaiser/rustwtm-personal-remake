@@ -190,6 +190,7 @@ pub fn processes(
             (crate::processes::ViewMode::List, "List"),
             (crate::processes::ViewMode::Tree, "Tree"),
             (crate::processes::ViewMode::Apps, "Apps"),
+            (crate::processes::ViewMode::Sections, "Sections"),
         ] {
             crate::theme::choice(ui, &mut view.mode, value, crate::i18n::tr(label));
         }
