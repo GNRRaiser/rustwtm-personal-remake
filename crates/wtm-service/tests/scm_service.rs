@@ -7,7 +7,7 @@ use std::process::{Command, Output};
 use std::time::{Duration, Instant};
 
 const EXE: &str = env!("CARGO_BIN_EXE_wtm-service");
-const SERVICE: &str = "RustWTM";
+const SERVICE: &str = "Kestrel";
 
 fn wtm(arg: &str) -> Output {
     Command::new(EXE).arg(arg).output().unwrap()
@@ -35,7 +35,7 @@ impl Drop for Cleanup {
 #[test]
 fn installed_binary_runs_as_a_service() {
     if std::env::var_os("RUSTWTM_SCM_TESTS").is_some() {
-        let data_dir = PathBuf::from(std::env::var_os("ProgramData").unwrap()).join("RustWTM");
+        let data_dir = PathBuf::from(std::env::var_os("ProgramData").unwrap()).join("Kestrel");
         let _cleanup = Cleanup {
             data_dir: (!data_dir.exists()).then(|| data_dir.clone()),
         };

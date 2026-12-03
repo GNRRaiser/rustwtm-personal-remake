@@ -324,7 +324,7 @@ mod tests {
                 .any(|(guid, _)| guid.eq_ignore_ascii_case(&active))
         );
         // A request is only created: nothing is held.
-        drop(PowerRequest::new("RustWTM test").unwrap());
+        drop(PowerRequest::new("Kestrel test").unwrap());
     }
 
     #[test]

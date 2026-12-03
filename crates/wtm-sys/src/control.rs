@@ -896,7 +896,7 @@ impl ProcessHandle {
     }
 
     /// Sets the I/O priority the process's I/O gets by default. Raising it
-    /// above normal needs a privilege RustWTM does not use. Requires
+    /// above normal needs a privilege Kestrel does not use. Requires
     /// `Access::SET_INFORMATION`.
     pub fn set_io_priority(&self, priority: IoPriority) -> Result<()> {
         let hint = priority.hint();

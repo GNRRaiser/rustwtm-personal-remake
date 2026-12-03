@@ -220,7 +220,7 @@ fn top_talkers(ui: &mut Ui, data: &Data) {
         ui.strong(crate::i18n::tr("Most traffic:"));
         if busy.is_empty() {
             ui.weak(crate::i18n::tr(
-                "none right now (per-program traffic needs the RustWTM service or administrator rights)",
+                "none right now (per-program traffic needs the Kestrel service or administrator rights)",
             ));
         }
         for p in busy.into_iter().take(6) {
@@ -285,7 +285,7 @@ fn blocked_programs(ui: &mut Ui, data: &Data, action: &mut Option<NetworkAction>
             if ui
                 .small_button(crate::i18n::tr("Unblock"))
                 .on_hover_text(crate::i18n::tr(
-                    "Remove RustWTM's Windows Firewall rules for it",
+                    "Remove Kestrel's Windows Firewall rules for it",
                 ))
                 .clicked()
             {

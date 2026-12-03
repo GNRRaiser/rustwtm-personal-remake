@@ -8,7 +8,7 @@ use winreg::{RegKey, enums::HKEY_CURRENT_USER};
 
 const KEY: &str = r"Software\RustWTM";
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-const MARKER: &str = "RustWTM administrator launch v1";
+const MARKER: &str = "Kestrel administrator launch v1";
 pub const SCHEDULED_OPEN: &str = "--scheduled-open";
 const SCHEDULED_BACKGROUND: &str = "--scheduled-open --background";
 /// How long Windows PowerShell gets to register or remove the tasks. Its
@@ -33,7 +33,7 @@ pub fn settings() -> Settings {
     let flag = |name| key.as_ref().and_then(|k| k.get_value::<u32, _>(name).ok()) == Some(1);
     let regular = RegKey::predef(HKEY_CURRENT_USER)
         .open_subkey(RUN)
-        .and_then(|k| k.get_value::<String, _>("RustWTM"))
+        .and_then(|k| k.get_value::<String, _>("Kestrel"))
         .is_ok();
     Settings {
         administrator: flag("PreferAdministrator"),
@@ -57,10 +57,10 @@ fn regular_start_in(registry_path: &str, exe: &Path, on: bool) -> Result<(), Str
         .create_subkey(registry_path)
         .map_err(|e| e.to_string())?;
     if on {
-        key.set_value("RustWTM", &format!("\"{}\" --background", exe.display()))
+        key.set_value("Kestrel", &format!("\"{}\" --background", exe.display()))
             .map_err(|e| e.to_string())
     } else {
-        match key.delete_value("RustWTM") {
+        match key.delete_value("Kestrel") {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
             r => r.map_err(|e| e.to_string()),
         }
@@ -72,7 +72,7 @@ fn gui_path() -> Result<PathBuf, String> {
     Ok(current
         .parent()
         .ok_or("Missing program directory")?
-        .join("rustwtm.exe"))
+        .join("kestrel.exe"))
 }
 
 fn protected_gui() -> Result<PathBuf, String> {
@@ -83,7 +83,7 @@ fn protected_gui() -> Result<PathBuf, String> {
 
 fn check_program(exe: &Path) -> Result<(), String> {
     if !wtm_sys::security::only_admins_control(exe).map_err(|e| e.to_string())? {
-        return Err("Automatic administrator startup requires RustWTM in an administrator-protected installation folder".into());
+        return Err("Automatic administrator startup requires Kestrel in an administrator-protected installation folder".into());
     }
     Ok(())
 }
@@ -157,7 +157,7 @@ function Owned($name,$arguments) {{
         return $null
     }}
     $d=$task.Definition
-    if($d.RegistrationInfo.Description -cne $marker -or (UserSid $d.Principal.UserId) -cne $sid -or $d.Principal.LogonType -ne 3 -or $d.Principal.RunLevel -ne 1 -or $d.Actions.Count -ne 1 -or $d.Actions.Item(1).Path -ine $exe -or $d.Actions.Item(1).Arguments -cne $arguments) {{throw 'Existing task is not this RustWTM launch task'}}
+    if($d.RegistrationInfo.Description -cne $marker -or (UserSid $d.Principal.UserId) -cne $sid -or $d.Principal.LogonType -ne 3 -or $d.Principal.RunLevel -ne 1 -or $d.Actions.Count -ne 1 -or $d.Actions.Item(1).Path -ine $exe -or $d.Actions.Item(1).Arguments -cne $arguments) {{throw 'Existing task is not this Kestrel launch task'}}
     $security=[System.Security.AccessControl.RawSecurityDescriptor]::new($task.GetSecurityDescriptor(7))
     if($security.Owner.Value -cnotin @('S-1-5-32-544','S-1-5-18') -or -not ($security.ControlFlags -band 4096)) {{throw 'Launch task is not administrator-owned and protected'}}
     foreach($ace in $security.DiscretionaryAcl) {{
@@ -174,7 +174,7 @@ function SetTask($kind,$arguments,$enabled,$logon) {{
     $existing=Owned $name $arguments
     if(-not $enabled) {{if($existing){{$folder.DeleteTask($name,0)}};return}}
     $d=$service.NewTask(0)
-    $d.RegistrationInfo.Author='RustWTM';$d.RegistrationInfo.Description=$marker
+    $d.RegistrationInfo.Author='Kestrel';$d.RegistrationInfo.Description=$marker
     $d.Principal.UserId=$sid;$d.Principal.LogonType=3;$d.Principal.RunLevel=1
     $d.Settings.Enabled=$true;$d.Settings.AllowDemandStart=$true
     $d.Settings.MultipleInstances=0;$d.Settings.ExecutionTimeLimit='PT0S'
@@ -207,7 +207,7 @@ pub fn configure(change: Change) -> Result<Settings, String> {
         return if matches!(change, Change::Initialize { .. }) {
             Ok(old)
         } else {
-            Err("Restart RustWTM as administrator to change administrator startup".into())
+            Err("Restart Kestrel as administrator to change administrator startup".into())
         };
     }
     // The remembered preference is safe even for a portable build: it can only
@@ -301,19 +301,19 @@ mod tests {
     fn autostart_entry_is_quoted_reversible_and_idempotent() {
         let path = format!(r"Software\RustWTM-test-gui-startup-{}", std::process::id());
         let root = RegKey::predef(HKEY_CURRENT_USER);
-        let exe = Path::new(r"C:\Program Files\RustWTM\rustwtm.exe");
+        let exe = Path::new(r"C:\Program Files\RustWTM\kestrel.exe");
         regular_start_in(&path, exe, true).unwrap();
         let value: String = root
             .open_subkey(&path)
             .unwrap()
-            .get_value("RustWTM")
+            .get_value("Kestrel")
             .unwrap();
         assert_eq!(value, format!("\"{}\" --background", exe.display()));
         regular_start_in(&path, exe, false).unwrap();
         assert!(
             root.open_subkey(&path)
                 .unwrap()
-                .get_value::<String, _>("RustWTM")
+                .get_value::<String, _>("Kestrel")
                 .is_err()
         );
         regular_start_in(&path, exe, false).unwrap();
@@ -335,7 +335,7 @@ mod tests {
     }
     #[test]
     fn generated_task_script_parses_and_keeps_the_path_literal() {
-        let path = Path::new("C:\\Program Files\\it's ’ tricky\\rustwtm.exe");
+        let path = Path::new("C:\\Program Files\\it's ’ tricky\\kestrel.exe");
         let s = script(path, "SetTask 'Open' '--scheduled-open' $true $false");
         let proof = format!(
             r#"

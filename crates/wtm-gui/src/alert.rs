@@ -391,7 +391,7 @@ pub fn dialog(
                                 egui::Button::new(crate::i18n::tr("Turn it on")),
                             )
                             .on_hover_text(crate::i18n::tr(
-                                "RustWTM then steps in by itself next time",
+                                "Kestrel then steps in by itself next time",
                             ))
                             .on_disabled_hover_text(if new.is_none() {
                                 crate::i18n::tr("Fix the errors in config.toml to use this form.")
@@ -407,7 +407,7 @@ pub fn dialog(
                 }
                 _ if !matches!(data.mode, Mode::Service { .. }) => {
                     ui.weak(crate::i18n::tr(
-                        "Install the RustWTM service and it steps in automatically next time.",
+                        "Install the Kestrel service and it steps in automatically next time.",
                     ));
                 }
                 _ => {}

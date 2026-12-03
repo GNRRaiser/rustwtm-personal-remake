@@ -327,7 +327,7 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
                     ui.label(state);
                 } else {
                     ui.weak(crate::i18n::tr(
-                        "Hardware automatic / no RustWTM profile applied",
+                        "Hardware automatic / no Kestrel profile applied",
                     ));
                 }
                 if !channel.writable {
@@ -517,7 +517,7 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
                     }
                 }
                 if !admin {
-                    ui.weak(crate::i18n::tr("Connect to the matching service from an elevated RustWTM window to apply controls."));
+                    ui.weak(crate::i18n::tr("Connect to the matching service from an elevated Kestrel window to apply controls."));
                 } else if !enforcing {
                     ui.weak(crate::i18n::tr(
                         "The service is monitoring only. Fan writes are disabled.",

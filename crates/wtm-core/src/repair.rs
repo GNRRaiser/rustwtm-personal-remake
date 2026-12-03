@@ -162,9 +162,9 @@ pub fn run_repair(action: RepairAction) -> Result<String, String> {
                 .map(|_| format!("DNS updated to {}.", provider.label()))
         }
         RepairAction::CreateRestorePoint => {
-            let script = "Enable-ComputerRestore -Drive \"$env:SystemDrive\\\"; Checkpoint-Computer -Description 'RustWTM Restore Point' -RestorePointType 'MODIFY_SETTINGS'";
+            let script = "Enable-ComputerRestore -Drive \"$env:SystemDrive\\\"; Checkpoint-Computer -Description 'Kestrel Restore Point' -RestorePointType 'MODIFY_SETTINGS'";
             run_cmd("powershell", &["-NoProfile", "-Command", script])
-                .map(|_| "System restore point 'RustWTM Restore Point' created.".to_owned())
+                .map(|_| "System restore point 'Kestrel Restore Point' created.".to_owned())
         }
     }
 }

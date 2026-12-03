@@ -27,7 +27,7 @@ pub fn wanted(data: &Data) -> Option<String> {
     match &status.power.awake {
         Some((KeepAwake::Display, who)) => {
             let names: Vec<String> = who.iter().map(|w| format!("'{w}'")).collect();
-            Some(format!("RustWTM: {}", names.join(", ")))
+            Some(format!("Kestrel: {}", names.join(", ")))
         }
         _ => None,
     }
@@ -65,7 +65,7 @@ mod tests {
         let status = data.status.as_mut().unwrap();
         status.dry_run = false;
         status.power.awake = Some((KeepAwake::Display, vec!["Movie".into(), "Talk".into()]));
-        assert_eq!(wanted(&data).as_deref(), Some("RustWTM: 'Movie', 'Talk'"));
+        assert_eq!(wanted(&data).as_deref(), Some("Kestrel: 'Movie', 'Talk'"));
         let status = data.status.as_mut().unwrap();
         status.power.awake = Some((KeepAwake::System, vec!["Render".into()]));
         assert_eq!(wanted(&data), None, "the service keeps the computer awake");

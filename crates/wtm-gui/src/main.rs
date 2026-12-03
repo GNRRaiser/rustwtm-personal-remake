@@ -102,7 +102,7 @@ fn options(visible: bool) -> eframe::NativeOptions {
         // driver libraries than wgpu's Direct3D/Vulkan back ends.
         renderer: eframe::Renderer::Glow,
         viewport: egui::ViewportBuilder::default()
-            .with_title("RustWTM")
+            .with_title("Kestrel")
             .with_visible(visible)
             .with_inner_size(DEFAULT_WINDOW_SIZE)
             .with_min_inner_size(MIN_WINDOW_SIZE)
@@ -116,7 +116,7 @@ fn options(visible: bool) -> eframe::NativeOptions {
     }
 }
 
-/// Windows runs `rustwtm.exe --blocked <program> [args]` instead of a program
+/// Windows runs `kestrel.exe --blocked <program> [args]` instead of a program
 /// the service blocks; returns that program's file name.
 fn blocked_program(mut args: impl Iterator<Item = String>) -> Option<String> {
     if args.next().as_deref() != Some("--blocked") {
@@ -168,7 +168,7 @@ fn main() -> eframe::Result {
     if let Some(pid) = replaced_pid(&args) {
         wtm_core::launch::wait_for_exit(pid, REPLACE_WAIT);
     }
-    // One RustWTM per session: a second start shows the first one's window
+    // One Kestrel per session: a second start shows the first one's window
     // (`--new-instance` starts another one anyway).
     let _instance = if args.iter().any(|a| a == "--new-instance") {
         None
@@ -199,11 +199,11 @@ fn main() -> eframe::Result {
         };
     harden();
     eframe::run_native(
-        "RustWTM",
+        "Kestrel",
         options(!background),
         Box::new(move |cc| {
             // Signing out, shutting down or an installer replacing our files
-            // closes RustWTM even while it waits in the tray.
+            // closes Kestrel even while it waits in the tray.
             let ctx = cc.egui_ctx.clone();
             wtm_core::window::watch_session_end(move || tray::request_exit(&ctx));
             Ok(Box::new(app::App::new(cc, background, startup_error)))
@@ -212,7 +212,7 @@ fn main() -> eframe::Result {
 }
 
 /// IFEO appends the original Task Manager executable and its arguments.
-/// They belong to Windows, never to RustWTM's startup/control switches.
+/// They belong to Windows, never to Kestrel's startup/control switches.
 fn launch_arguments(args: Vec<String>) -> Vec<String> {
     if args
         .first()
@@ -224,7 +224,7 @@ fn launch_arguments(args: Vec<String>) -> Vec<String> {
     }
 }
 
-/// Held by the running RustWTM window of this session.
+/// Held by the running Kestrel window of this session.
 const INSTANCE_MUTEX: &str = r"Local\RustWTM-GUI";
 
 /// How long a new copy waits for the one it replaces to exit.
@@ -242,7 +242,7 @@ fn replaced_pid(args: &[String]) -> Option<u32> {
 /// it is looked for a few times.
 fn show_other_instance() {
     for _ in 0..10 {
-        if let Some((window, _)) = wtm_core::window::find_other("RustWTM") {
+        if let Some((window, _)) = wtm_core::window::find_other("Kestrel") {
             wtm_core::window::bring_to_front(window);
             wtm_core::window::release_topmost(window);
             return;
@@ -313,7 +313,7 @@ mod tests {
         ));
         let viewport = super::options(true).viewport;
         assert_eq!(super::options(false).viewport.visible, Some(false));
-        assert_eq!(viewport.title.as_deref(), Some("RustWTM"));
+        assert_eq!(viewport.title.as_deref(), Some("Kestrel"));
         assert_eq!(viewport.inner_size, Some(eframe::egui::vec2(1240.0, 780.0)));
         assert_eq!(
             viewport.min_inner_size,

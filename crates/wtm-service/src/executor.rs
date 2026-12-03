@@ -330,7 +330,7 @@ impl Executor {
         }
     }
 
-    /// The sources holding actions on `t`; empty when RustWTM does not
+    /// The sources holding actions on `t`; empty when Kestrel does not
     /// manage it.
     pub fn sources(&self, t: &ProcessRef) -> Vec<Source> {
         let mut sources: Vec<Source> = self
@@ -398,7 +398,7 @@ fn reconcile(limiter: &mut Limiter, t: &mut Touched) -> Result<(), String> {
     let target = &t.target;
     let mut errors = Vec::new();
 
-    // What the process has when RustWTM takes a setting over is what a
+    // What the process has when Kestrel takes a setting over is what a
     // rollback returns to; an earlier touch for another reason (a cap) may
     // predate a change made outside RustWTM.
     let takes_priority = new.priority.is_some() && old.priority.is_none();

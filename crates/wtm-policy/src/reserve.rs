@@ -1,4 +1,4 @@
-//! Resources kept for RustWTM itself, so it stays usable on a machine that is
+//! Resources kept for Kestrel itself, so it stays usable on a machine that is
 //! pinned at 100% CPU or out of RAM: a working-set floor for the service, and
 //! a rescue core that every other program is moved off while overloaded.
 
@@ -9,13 +9,13 @@ use wtm_core::protection_reason;
 
 use crate::glob_match;
 
-/// RustWTM's own programs, never moved off the rescue core.
-const OWN_IMAGES: [&str; 3] = ["rustwtm.exe", "wtm.exe", "wtm-service.exe"];
+/// Kestrel's own programs, never moved off the rescue core.
+const OWN_IMAGES: [&str; 3] = ["kestrel.exe", "wtm.exe", "wtm-service.exe"];
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ReserveConfig {
-    /// Keep one core free for RustWTM and Windows while overloaded.
+    /// Keep one core free for Kestrel and Windows while overloaded.
     pub rescue_core: bool,
     /// System CPU at or above this level...
     pub trigger_cpu_percent: f32,
@@ -69,7 +69,7 @@ impl ReserveConfig {
         !Self::untouchable(pid, name) && !self.exempts(name)
     }
 
-    /// Protected processes and RustWTM itself: never placed on cores.
+    /// Protected processes and Kestrel itself: never placed on cores.
     pub fn untouchable(pid: u32, name: &str) -> bool {
         protection_reason(pid, name).is_some()
             || OWN_IMAGES.iter().any(|n| n.eq_ignore_ascii_case(name))
@@ -248,7 +248,7 @@ mod tests {
         };
         assert!(cfg.confines(9000, "chrome.exe"));
         assert!(!cfg.confines(9000, "obs64.exe"));
-        assert!(!cfg.confines(9000, "RustWTM.exe"));
+        assert!(!cfg.confines(9000, "Kestrel.exe"));
         assert!(!cfg.confines(9000, "csrss.exe"));
         assert!(!cfg.confines(4, "System"));
     }

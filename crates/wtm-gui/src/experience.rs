@@ -221,7 +221,7 @@ impl View {
             ui,
             icon::VIEW,
             crate::i18n::tr("Always on top"),
-            crate::i18n::tr("Keeps the RustWTM window above other windows."),
+            crate::i18n::tr("Keeps the Kestrel window above other windows."),
             &mut self.prefs.always_on_top,
         );
         option_switch(
@@ -287,7 +287,7 @@ impl View {
             let modal=egui::Modal::new(egui::Id::unique("welcome-guide"))
         .frame(crate::theme::dialog_frame(ctx))
         .show(ctx,|ui|{
-   ui.set_max_width(620.0);ui.heading(crate::i18n::tr("Welcome to RustWTM"));ui.label(crate::i18n::tr("Understand your PC, inspect changes and keep important work responsive."));
+   ui.set_max_width(620.0);ui.heading(crate::i18n::tr("Welcome to Kestrel"));ui.label(crate::i18n::tr("Understand your PC, inspect changes and keep important work responsive."));
    for (title,description,target) in [("Explore devices","Inspect device identity, health and recent readings.",Destination::Hardware),("Manage applications","Review installed apps and choose package updates.",Destination::Applications),("Build a protection rule","Preview the matching programs before saving a policy.",Destination::Rules),("Review recorded activity","Inspect resource history and recorded protection actions.",Destination::History)]{
     crate::theme::panel(ui,|ui|{if ui.button(crate::i18n::tr(title)).clicked(){destination=Some(target);close=true;}ui.weak(crate::i18n::tr(description));});
    }

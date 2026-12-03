@@ -1,15 +1,15 @@
-//! Embeds the RustWTM icon and version information in the executable.
+//! Embeds the Kestrel icon and version information in the executable.
 
 fn main() {
-    println!("cargo:rerun-if-changed=../../assets/rustwtm.ico");
+    println!("cargo:rerun-if-changed=../../assets/kestrel.ico");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
     let mut res = winresource::WindowsResource::new();
-    res.set_icon("../../assets/rustwtm.ico")
-        .set("ProductName", "RustWTM")
-        .set("FileDescription", "RustWTM task manager")
-        .set("CompanyName", "OXOGNET OÜ")
+    res.set_icon("../../assets/kestrel.ico")
+        .set("ProductName", "Kestrel")
+        .set("FileDescription", "Kestrel process explorer")
+        .set("CompanyName", "Personal build of RustWTM (OXOGNET OÜ)")
         .set(
             "LegalCopyright",
             "MIT licensed. See LICENSE for copyright notices. Maintained by OXOGNET OÜ, Estonia.",

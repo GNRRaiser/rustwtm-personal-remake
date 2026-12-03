@@ -311,7 +311,7 @@ mod tests {
     fn unreachable_service_is_reported() {
         let refused = || Err(io::Error::new(io::ErrorKind::NotFound, "no pipe"));
         let e = run(Action::Show, refused, &mut Vec::new()).unwrap_err();
-        assert_eq!(e.to_string(), "RustWTM service not reachable (no pipe)");
+        assert_eq!(e.to_string(), "Kestrel service not reachable (no pipe)");
     }
 
     fn limit_text(

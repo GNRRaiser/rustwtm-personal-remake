@@ -721,7 +721,7 @@ impl SystemFilter {
             return false;
         }
         if listed(&self.also_hide)
-            || wtm_core::protection_reason(p.pid, &p.name).is_some_and(|r| r != "RustWTM itself")
+            || wtm_core::protection_reason(p.pid, &p.name).is_some_and(|r| r != "Kestrel itself")
         {
             return true;
         }
@@ -1822,7 +1822,7 @@ impl ProcessView {
             }
             if picker.drag_stopped() {
                 // The mouse is captured while dragging, so the release is
-                // seen wherever it happens; released over RustWTM itself is
+                // seen wherever it happens; released over Kestrel itself is
                 // taken as a change of mind.
                 match (self.pointer_process)() {
                     Some(pid) if pid == std::process::id() => {}
@@ -2441,7 +2441,7 @@ impl ProcessView {
                                                 Layout::right_to_left(Align::Center),
                                                 |ui| {
                                                     ui.weak("—").on_hover_text(crate::i18n::tr(
-                                                        "Per-process network needs the RustWTM service or administrator rights",
+                                                        "Per-process network needs the Kestrel service or administrator rights",
                                                     ));
                                                 },
                                             );

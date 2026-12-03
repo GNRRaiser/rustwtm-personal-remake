@@ -114,7 +114,7 @@ fn backup_path() -> Option<PathBuf> {
     let local = std::env::var("LOCALAPPDATA").ok()?;
     Some(
         PathBuf::from(local)
-            .join("RustWTM")
+            .join("Kestrel")
             .join("tweak-backup.json"),
     )
 }

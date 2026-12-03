@@ -275,7 +275,7 @@ mod tests {
         let text = String::from_utf8(out).unwrap();
         assert!(text.contains("GROUP  CPU  CORE"), "{text}");
         assert!(
-            text.contains("Core placement unknown: RustWTM service not reachable (no pipe)."),
+            text.contains("Core placement unknown: Kestrel service not reachable (no pipe)."),
             "{text}"
         );
     }

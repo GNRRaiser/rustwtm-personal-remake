@@ -57,7 +57,7 @@ pub enum ControlError {
     Stale { pid: u32 },
     #[error("access denied to process {pid} (try an elevated prompt)")]
     AccessDenied { pid: u32 },
-    #[error("process {pid} is not limited by RustWTM in this session")]
+    #[error("process {pid} is not limited by Kestrel in this session")]
     NotLimited { pid: u32 },
     /// Windows quietly gives High instead of Realtime without the
     /// increase-scheduling-priority privilege (administrators have it).
@@ -975,7 +975,7 @@ mod tests {
         assert!(!limiter.is_limited(&t));
         let e = limiter.lift(&t).unwrap_err();
         assert!(matches!(e, ControlError::NotLimited { .. }));
-        assert!(e.to_string().contains("not limited by RustWTM"), "{e}");
+        assert!(e.to_string().contains("not limited by Kestrel"), "{e}");
         assert!(limiter.lift_all().is_empty());
     }
 

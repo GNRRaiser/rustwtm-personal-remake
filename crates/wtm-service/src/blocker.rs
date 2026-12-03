@@ -11,10 +11,10 @@ use winreg::RegKey;
 use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_ALL_ACCESS};
 
 pub const IFEO: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options";
-/// DWORD value identifying entries RustWTM created.
+/// DWORD value identifying entries Kestrel created.
 const MARKER: &str = "RustWTMBlock";
 const DEBUGGER: &str = "Debugger";
-/// How RustWTM's debugger command ends (see the service's `block_debugger`).
+/// How Kestrel's debugger command ends (see the service's `block_debugger`).
 const BLOCKED_ARG: &str = "--blocked";
 
 pub struct Blocker {
@@ -45,7 +45,7 @@ impl Blocker {
         Ok(Self { root, debugger })
     }
 
-    /// Image names currently blocked by RustWTM (lower case).
+    /// Image names currently blocked by Kestrel (lower case).
     pub fn blocked(&self) -> BTreeSet<String> {
         self.root
             .enum_keys()
@@ -60,7 +60,7 @@ impl Blocker {
             .collect()
     }
 
-    /// Makes the set of RustWTM entries equal to `names`.
+    /// Makes the set of Kestrel entries equal to `names`.
     pub fn sync(&self, names: &[String]) -> io::Result<SyncReport> {
         let wanted: BTreeSet<String> = names.iter().map(|n| n.to_lowercase()).collect();
         let current = self.blocked();
@@ -90,8 +90,8 @@ impl Blocker {
         Ok(true)
     }
 
-    /// Removes every entry RustWTM marked (on uninstall), carrying on past
-    /// failures. A debugger that is no longer RustWTM's (another program
+    /// Removes every entry Kestrel marked (on uninstall), carrying on past
+    /// failures. A debugger that is no longer Kestrel's (another program
     /// replaced it) is left in place; only the marker goes. Returns the
     /// names cleared and the failures.
     pub fn remove_all(&self) -> (Vec<String>, Vec<String>) {
@@ -105,8 +105,8 @@ impl Blocker {
         (removed, failed)
     }
 
-    /// Takes RustWTM's entry for `name` back out: its debugger only while it
-    /// is still RustWTM's (the one this blocker writes, or any RustWTM build
+    /// Takes Kestrel's entry for `name` back out: its debugger only while it
+    /// is still Kestrel's (the one this blocker writes, or any Kestrel build
     /// wrote), then the marker, then the key once it is empty.
     fn clear(&self, name: &str) -> io::Result<()> {
         let key = self.root.open_subkey_with_flags(name, KEY_ALL_ACCESS)?;
@@ -142,7 +142,7 @@ mod tests {
             let blocker = Blocker::at(
                 RegKey::predef(HKEY_CURRENT_USER),
                 &path,
-                r#""C:\RustWTM\rustwtm.exe" --blocked"#.into(),
+                r#""C:\RustWTM\kestrel.exe" --blocked"#.into(),
             )
             .unwrap();
             Self { path, blocker }
@@ -276,7 +276,7 @@ mod tests {
     fn unblocking_takes_back_the_debugger_this_blocker_wrote() {
         let path = format!(r"Software\RustWTM-test-ifeo-own-{}", std::process::id());
         let root = RegKey::predef(HKEY_CURRENT_USER);
-        // A debugger of another shape than RustWTM's `--blocked` one.
+        // A debugger of another shape than Kestrel's `--blocked` one.
         let b = Blocker::at(
             RegKey::predef(HKEY_CURRENT_USER),
             &path,

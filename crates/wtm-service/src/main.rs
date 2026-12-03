@@ -50,7 +50,7 @@ use clap::{Parser, Subcommand};
 use crate::ipc_server::EngineMsg;
 
 #[derive(Parser)]
-#[command(name = "wtm-service", version, about = "RustWTM governor service")]
+#[command(name = "wtm-service", version, about = "Kestrel governor service")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -62,7 +62,7 @@ enum Command {
     Install,
     /// Stop and remove the service, then clean up as `cleanup` does (elevated)
     Uninstall,
-    /// Remove RustWTM's blocked-program entries and firewall rules (elevated;
+    /// Remove Kestrel's blocked-program entries and firewall rules (elevated;
     /// run by the MSI on uninstall)
     Cleanup,
     /// Start the installed service

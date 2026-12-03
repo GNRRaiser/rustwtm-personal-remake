@@ -346,7 +346,7 @@ pub fn kill_tab(ui: &mut Ui, data: &Data, view: &mut KillView, panic: &mut bool)
     if !admin {
         ui.horizontal(|ui| {
             ui.weak(crate::i18n::tr(
-                "Run RustWTM as administrator to change the kill list.",
+                "Run Kestrel as administrator to change the kill list.",
             ));
             if !data.elevated
                 && ui

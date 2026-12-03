@@ -10,7 +10,7 @@ authors.workspace = true
 repository.workspace = true
 
 [[bin]]
-name = "rustwtm"
+name = "kestrel"
 path = "src/main.rs"
 
 [features]

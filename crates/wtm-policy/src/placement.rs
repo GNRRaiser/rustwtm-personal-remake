@@ -540,7 +540,7 @@ pub struct Inputs<'a> {
     pub own_choice: &'a HashSet<Key>,
     /// The rescue core's CPU Set ids while it is engaged.
     pub rescue: Option<&'a [u32]>,
-    /// Never placed: protected processes and RustWTM itself.
+    /// Never placed: protected processes and Kestrel itself.
     pub untouchable: &'a dyn Fn(&ProcessInfo) -> bool,
     /// Never kept off cores for others (the rescue core's exemptions);
     /// they may still be pinned or separated by name.

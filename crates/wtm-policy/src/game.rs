@@ -10,8 +10,8 @@ use wtm_core::{ProcessInfo, protection_reason};
 
 use crate::{Action, Decision, Key, PriorityLevel, Source, glob_match};
 
-/// RustWTM's own programs, never calmed.
-const OWN_IMAGES: [&str; 3] = ["rustwtm.exe", "wtm.exe", "wtm-service.exe"];
+/// Kestrel's own programs, never calmed.
+const OWN_IMAGES: [&str; 3] = ["kestrel.exe", "wtm.exe", "wtm-service.exe"];
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -234,7 +234,7 @@ mod tests {
             proc(30, "idle.exe", 0.5),
             proc(40, "obs64.exe", 9.0),
             proc(50, "csrss.exe", 5.0),
-            proc(60, "RustWTM.exe", 3.0),
+            proc(60, "Kestrel.exe", 3.0),
         ];
         let mut g = GameMode::new(GameModeConfig::default());
         let (d, change) = g.tick(game(&[10]), &procs);

@@ -291,7 +291,7 @@ mod tests {
             &mut out,
         )
         .unwrap_err();
-        assert_eq!(e.to_string(), "RustWTM service not reachable (no pipe)");
+        assert_eq!(e.to_string(), "Kestrel service not reachable (no pipe)");
     }
 
     fn proc(pid: u32, parent: u32, name: &str) -> ProcessInfo {

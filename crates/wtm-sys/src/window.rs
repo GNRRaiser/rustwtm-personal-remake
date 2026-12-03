@@ -614,7 +614,7 @@ mod tests {
                 CreateWindowExW(
                     WINDOW_EX_STYLE(0),
                     w!("STATIC"),
-                    w!("RustWTM window list test"),
+                    w!("Kestrel window list test"),
                     WS_OVERLAPPED,
                     0,
                     0,
@@ -639,14 +639,14 @@ mod tests {
         let windows = windows_of(std::process::id());
         assert!(start.elapsed() < std::time::Duration::from_secs(2));
         let w = windows.iter().find(|w| w.handle == handle).unwrap();
-        assert_eq!(w.title, "RustWTM window list test");
+        assert_eq!(w.title, "Kestrel window list test");
         assert!(w.class.eq_ignore_ascii_case("static"), "{}", w.class);
         assert_eq!(w.tid, tid);
         assert!(!w.visible && !w.minimized && !w.hung);
         assert_eq!(window_owner(handle), Some((std::process::id(), tid)));
         // Titles stay out of logs.
         let debug = format!("{w:?}");
-        assert!(!debug.contains("RustWTM window list test") && debug.contains("24 characters"));
+        assert!(!debug.contains("Kestrel window list test") && debug.contains("24 characters"));
 
         stop.send(()).unwrap();
         owner.join().unwrap();
@@ -796,11 +796,11 @@ mod tests {
     #[test]
     fn other_copies_are_recognized_by_their_executable() {
         assert!(same_file_name(
-            r"C:\Program Files\RustWTM\RustWTM.EXE",
-            "rustwtm.exe"
+            r"C:\Program Files\RustWTM\KESTREL.EXE",
+            "kestrel.exe"
         ));
-        assert!(!same_file_name(r"C:\Windows\explorer.exe", "rustwtm.exe"));
-        assert!(!same_file_name("", "rustwtm.exe"));
+        assert!(!same_file_name(r"C:\Windows\explorer.exe", "kestrel.exe"));
+        assert!(!same_file_name("", "kestrel.exe"));
     }
 
     #[test]

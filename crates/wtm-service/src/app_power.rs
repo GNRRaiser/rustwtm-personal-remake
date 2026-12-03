@@ -103,7 +103,7 @@ pub struct PowerKeeper {
     file: Option<PathBuf>,
     dry_run: bool,
     events: EventLog,
-    /// The plan before RustWTM switched, while it is switched.
+    /// The plan before Kestrel switched, while it is switched.
     original: Option<String>,
     /// The plan in use and the request it serves.
     applied: Option<AppliedPlan>,
@@ -272,7 +272,7 @@ impl PowerKeeper {
                     .info(None, format!("power plan {kept} chosen meanwhile is kept"));
                 let same_request = applied.request == request;
                 self.forget_original();
-                // Nothing of RustWTM's is in force any more: the next
+                // Nothing of Kestrel's is in force any more: the next
                 // request starts from the user's plan.
                 self.applied = None;
                 if same_request {
@@ -441,7 +441,7 @@ impl PowerKeeper {
 pub fn awake_reason(awake: Option<&(KeepAwake, Vec<String>)>) -> Option<String> {
     let (_, who) = awake?;
     let names: Vec<String> = who.iter().map(|w| format!("'{w}'")).collect();
-    Some(format!("RustWTM: {}", names.join(", ")))
+    Some(format!("Kestrel: {}", names.join(", ")))
 }
 
 #[cfg(test)]
@@ -794,7 +794,7 @@ mod tests {
     fn monitoring_only_switches_nothing_and_keeps_nothing_awake() {
         let (fake, path) = (Fake::new(), file("dry"));
         let (mut k, events) = keeper(&fake, &path, true);
-        let awake = Some("RustWTM: 'Render'".to_owned());
+        let awake = Some("Kestrel: 'Render'".to_owned());
         for _ in 0..2 {
             k.tick(ask(Some("Render"), HIGH), awake.clone());
         }
@@ -804,7 +804,7 @@ mod tests {
             log(&events),
             [
                 "power plan High performance for 'Render' (dry run)",
-                "RustWTM: 'Render' would keep the computer awake (dry run)",
+                "Kestrel: 'Render' would keep the computer awake (dry run)",
             ]
         );
         // Nothing is shown as in force.
@@ -842,7 +842,7 @@ mod tests {
             vec!["Render".to_owned(), "Movie".to_owned()],
         );
         let reason = awake_reason(Some(&who));
-        assert_eq!(reason.as_deref(), Some("RustWTM: 'Render', 'Movie'"));
+        assert_eq!(reason.as_deref(), Some("Kestrel: 'Render', 'Movie'"));
         k.tick(ask(Some("Render"), HIGH), reason.clone());
         k.tick(ask(Some("Render"), HIGH), reason.clone());
         assert_eq!(fake.0.lock().unwrap().awake, reason);
@@ -853,7 +853,7 @@ mod tests {
             log(&events),
             [
                 "power plan High performance for 'Render'",
-                "RustWTM: 'Render', 'Movie' keeps the computer awake",
+                "Kestrel: 'Render', 'Movie' keeps the computer awake",
                 "service stopping: power plan given back",
                 "power plan Balanced again",
             ]

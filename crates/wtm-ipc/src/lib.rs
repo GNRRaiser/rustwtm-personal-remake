@@ -1,4 +1,4 @@
-//! Protocol between the RustWTM service and its clients (GUI, CLI).
+//! Protocol between the Kestrel service and its clients (GUI, CLI).
 //!
 //! Transport: the local named pipe [`PIPE_NAME`]; every message is a
 //! little-endian `u32` length followed by a postcard-encoded body. The client
@@ -21,7 +21,7 @@ use wtm_sys::services::Presence;
 pub const PIPE_NAME: &str = r"\\.\pipe\RustWTM";
 
 /// Name of the Windows service that owns [`PIPE_NAME`].
-pub const SERVICE_NAME: &str = "RustWTM";
+pub const SERVICE_NAME: &str = "Kestrel";
 
 /// SYSTEM, Administrators and the pipe's owner (the server's account, which
 /// creates its instances): full; interactive users: what a client needs
@@ -316,7 +316,7 @@ pub struct GameStatus {
     pub calmed: usize,
 }
 
-/// The rescue core while engaged: processors left to RustWTM and Windows.
+/// The rescue core while engaged: processors left to Kestrel and Windows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RescueStatus {
     /// Group-relative logical processor numbers.
@@ -513,7 +513,7 @@ impl Client {
         self.admin
     }
 
-    /// Whether the pipe server is the installed RustWTM service.
+    /// Whether the pipe server is the installed Kestrel service.
     pub fn is_verified(&self) -> bool {
         self.verified
     }
@@ -539,11 +539,11 @@ fn verify_server(pipe: &File, service: Presence) -> io::Result<bool> {
         Presence::Running(pid) if wtm_sys::pipe::server_pid(pipe).ok() == Some(pid) => Ok(true),
         Presence::Running(_) => Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            "the pipe is not served by the RustWTM service",
+            "the pipe is not served by the Kestrel service",
         )),
         Presence::NotRunning => Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            "the RustWTM service is installed but not running",
+            "the Kestrel service is installed but not running",
         )),
         Presence::Missing => Ok(false),
     }

@@ -963,7 +963,7 @@ mod tests {
         let me = ProcessRef {
             pid: 1234,
             create_time: 5,
-            name: "rustwtm.exe".into(),
+            name: "kestrel.exe".into(),
         };
         let refusal = refuse_freezing_client(&me, Command::Suspend, Some(1234));
         let outcomes = expect_reply!(refusal.unwrap(), Response::Control);

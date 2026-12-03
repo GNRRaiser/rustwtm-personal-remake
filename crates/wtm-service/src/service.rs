@@ -21,8 +21,8 @@ use crate::ipc_server::EngineMsg;
 use crate::logging;
 use wtm_sys::security::Secured;
 
-pub const SERVICE_NAME: &str = "RustWTM";
-const DISPLAY_NAME: &str = "RustWTM Governor";
+pub const SERVICE_NAME: &str = "Kestrel";
+const DISPLAY_NAME: &str = "Kestrel Governor";
 const DESCRIPTION: &str =
     "Keeps the system responsive by throttling processes that overload the CPU.";
 
@@ -65,7 +65,7 @@ fn service_main(_args: Vec<OsString>) {
     if let Some(aside) = aside {
         tracing::warn!(
             moved_to = %aside.display(),
-            "the data directory was not RustWTM's alone and was set aside; a new one was made"
+            "the data directory was not Kestrel's alone and was set aside; a new one was made"
         );
     }
     if let Err(e) = run_service(&paths) {
@@ -73,7 +73,7 @@ fn service_main(_args: Vec<OsString>) {
     }
 }
 
-/// Service-specific exit code: the data folder could not be made RustWTM's.
+/// Service-specific exit code: the data folder could not be made Kestrel's.
 const DATA_DIR_NOT_SECURED: u32 = 1;
 
 /// Reports to the SCM that the service stopped at once with `code`, which
@@ -278,10 +278,10 @@ pub fn uninstall() -> anyhow::Result<()> {
     cleanup()
 }
 
-/// Removes what RustWTM leaves outside its own files: its blocked-program
+/// Removes what Kestrel leaves outside its own files: its blocked-program
 /// entries (Image File Execution Options, which would otherwise keep
-/// pointing at a deleted rustwtm.exe) and its firewall rules. Run by the
-/// MSI on a full uninstall and by [`uninstall`]. Only entries RustWTM marked
+/// pointing at a deleted kestrel.exe) and its firewall rules. Run by the
+/// MSI on a full uninstall and by [`uninstall`]. Only entries Kestrel marked
 /// and rules in its own group are touched. Also puts back a power plan game
 /// mode left switched.
 pub fn cleanup() -> anyhow::Result<()> {
@@ -298,7 +298,7 @@ pub fn cleanup() -> anyhow::Result<()> {
     if let Some(folder) = std::env::current_exe()
         .ok()
         .and_then(|p| p.parent().map(std::path::Path::to_owned))
-        && let Err(error) = wtm_core::task_manager::cleanup(&folder.join("rustwtm.exe"))
+        && let Err(error) = wtm_core::task_manager::cleanup(&folder.join("kestrel.exe"))
     {
         println!("Could not restore Windows Task Manager: {error}");
         failures += 1;
@@ -306,9 +306,9 @@ pub fn cleanup() -> anyhow::Result<()> {
     if let Some(folder) = std::env::current_exe()
         .ok()
         .and_then(|p| p.parent().map(std::path::Path::to_owned))
-        && let Err(error) = wtm_core::gui_startup::cleanup_tasks(&folder.join("rustwtm.exe"))
+        && let Err(error) = wtm_core::gui_startup::cleanup_tasks(&folder.join("kestrel.exe"))
     {
-        println!("Could not remove RustWTM administrator launch tasks: {error}");
+        println!("Could not remove Kestrel administrator launch tasks: {error}");
         failures += 1;
     }
     anyhow::ensure!(failures == 0, "{failures} item(s) could not be removed");
@@ -341,9 +341,9 @@ fn clean(
     }
     match unblock_all() {
         Ok(0) => {}
-        Ok(n) => say(format!("Removed {n} RustWTM firewall rule(s).")),
+        Ok(n) => say(format!("Removed {n} Kestrel firewall rule(s).")),
         Err(e) => {
-            say(format!("Could not remove RustWTM firewall rules: {e}"));
+            say(format!("Could not remove Kestrel firewall rules: {e}"));
             failures += 1;
         }
     }
@@ -364,7 +364,7 @@ mod tests {
             Blocker::at(
                 RegKey::predef(HKEY_CURRENT_USER),
                 &path,
-                r#""C:\x\rustwtm.exe" --blocked"#.into(),
+                r#""C:\x\kestrel.exe" --blocked"#.into(),
             )
         };
         blocker().unwrap().sync(&["xmrig.exe".into()]).unwrap();
@@ -376,7 +376,7 @@ mod tests {
             lines,
             [
                 "No longer blocked from starting: xmrig.exe",
-                "Removed 2 RustWTM firewall rule(s)."
+                "Removed 2 Kestrel firewall rule(s)."
             ]
         );
         assert!(blocker().unwrap().blocked().is_empty());
@@ -456,7 +456,7 @@ mod tests {
         let e = prepare_install_dir(&dir).unwrap_err();
         assert!(e.to_string().contains("Program Files"), "{e}");
         assert!(!dir.exists());
-        assert!(prepare_install_dir(std::path::Path::new(r"RustWTM")).is_err());
+        assert!(prepare_install_dir(std::path::Path::new(r"Kestrel")).is_err());
     }
 
     #[test]

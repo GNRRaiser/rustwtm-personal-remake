@@ -185,7 +185,7 @@ pub fn readings(
         };
         Reading {
             value,
-            tooltip: format!("RustWTM · {label}: {text}{source}")
+            tooltip: format!("Kestrel · {label}: {text}{source}")
                 .chars()
                 .take(120)
                 .collect(),
@@ -257,7 +257,7 @@ pub fn settings(ui: &mut Ui, prefs: &mut Preferences, data: &crate::backend::Dat
     option_switch(
         ui,
         icon::MONITOR,
-        crate::i18n::tr("Keep the RustWTM logo icon"),
+        crate::i18n::tr("Keep the Kestrel logo icon"),
         crate::i18n::tr(
             "The logo stays available if no number icon is active. Windows controls which icons are pinned.",
         ),
@@ -412,7 +412,7 @@ mod tests {
         h.get_by_label("Graphics card · GPU core").click();
         h.run();
         assert_eq!(h.state().sensor, "temp");
-        h.get_by_label("Keep the RustWTM logo icon").click();
+        h.get_by_label("Keep the Kestrel logo icon").click();
         h.run();
         assert!(!h.state().show_logo);
     }

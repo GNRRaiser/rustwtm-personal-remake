@@ -615,7 +615,7 @@ impl View {
                         }
                         if let Ok(local) = std::env::var("LOCALAPPDATA") {
                             let qdir = std::path::PathBuf::from(local)
-                                .join("RustWTM")
+                                .join("Kestrel")
                                 .join("quarantine");
                             if qdir.is_dir()
                                 && ui

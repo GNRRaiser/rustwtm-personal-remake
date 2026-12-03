@@ -1,28 +1,39 @@
-//! The RustWTM logo, drawn in code so every size is crisp: a gauge whose arc
-//! runs from green to orange and a needle held in check, on a dark tile.
+//! The Kestrel logo, drawn in code so every size is crisp: a hovering
+//! kestrel, wings raised, in rufous orange on a dark tile.
+//! (Replaces Kestrel's gauge logo in this personal build.)
 //!
 //! Used for the window and tray icons; the tests also write the committed
-//! `assets/rustwtm.ico` (embedded in the executables and the installer) and
-//! `assets/logo.svg`.
-
-use std::f32::consts::PI;
+//! `assets/kestrel.ico` (embedded in the executables) and `assets/logo.svg`.
 
 const BG_TOP: [f32; 3] = [0.17, 0.18, 0.28];
 const BG_BOTTOM: [f32; 3] = [0.09, 0.10, 0.17];
-const TRACK: [f32; 3] = [0.30, 0.32, 0.42];
-const GREEN: [f32; 3] = [0.31, 0.78, 0.47];
-const ORANGE: [f32; 3] = [0.87, 0.47, 0.24];
-const WHITE: [f32; 3] = [0.97, 0.97, 0.98];
+const RUFOUS_TOP: [f32; 3] = [0.96, 0.62, 0.27];
+const RUFOUS_BOTTOM: [f32; 3] = [0.82, 0.34, 0.15];
 
-/// Gauge geometry in unit coordinates (0..1, y down).
-const CENTER: (f32, f32) = (0.5, 0.58);
-const RADIUS: f32 = 0.30;
-const RING: f32 = 0.085;
-/// The arc spans 240 degrees, from lower left to lower right.
-const START: f32 = 210.0;
-const SPAN: f32 = 240.0;
-/// How far the needle and the coloured part of the arc reach.
-const LEVEL: f32 = 0.68;
+/// The bird's outline in unit coordinates (0..1, y down), clockwise from
+/// the top of the head: raised wings, a narrow body and a fanned tail.
+const BIRD: [(f32, f32); 20] = [
+    (0.500, 0.250),
+    (0.540, 0.285),
+    (0.555, 0.360),
+    (0.700, 0.300),
+    (0.880, 0.205),
+    (0.810, 0.340),
+    (0.740, 0.410),
+    (0.600, 0.500),
+    (0.560, 0.630),
+    (0.620, 0.800),
+    (0.500, 0.830),
+    (0.380, 0.800),
+    (0.440, 0.630),
+    (0.400, 0.500),
+    (0.260, 0.410),
+    (0.190, 0.340),
+    (0.120, 0.205),
+    (0.300, 0.300),
+    (0.445, 0.360),
+    (0.460, 0.285),
+];
 
 fn mix(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
     [0, 1, 2].map(|i| a[i] + (b[i] - a[i]) * t)
@@ -41,78 +52,41 @@ fn rounded_square(x: f32, y: f32, r: f32) -> f32 {
     outside + qx.max(qy).min(0.0) - r
 }
 
-fn segment(x: f32, y: f32, a: (f32, f32), b: (f32, f32), w: f32) -> f32 {
-    let (px, py) = (x - a.0, y - a.1);
-    let (bx, by) = (b.0 - a.0, b.1 - a.1);
-    let h = ((px * bx + py * by) / (bx * bx + by * by)).clamp(0.0, 1.0);
-    ((px - bx * h).powi(2) + (py - by * h).powi(2)).sqrt() - w / 2.0
-}
-
-/// Angle of the gauge at `t` (0 = start, 1 = end), in radians, maths
-/// orientation (counter-clockwise, y up).
-fn gauge_angle(t: f32) -> f32 {
-    (START - SPAN * t) * PI / 180.0
-}
-
-/// Position along the arc (0..1) of the direction (dx, dy), if on the arc.
-fn arc_position(dx: f32, dy: f32) -> Option<f32> {
-    let deg = (-dy).atan2(dx).to_degrees(); // y up
-    // Measured clockwise from START.
-    let along = (START - deg).rem_euclid(360.0);
-    (along <= SPAN).then_some(along / SPAN)
+/// Signed distance from (x, y) to a closed polygon (negative inside).
+fn polygon(x: f32, y: f32, points: &[(f32, f32)]) -> f32 {
+    let mut d = f32::MAX;
+    let mut inside = false;
+    let mut j = points.len() - 1;
+    for i in 0..points.len() {
+        let (a, b) = (points[i], points[j]);
+        let (ex, ey) = (b.0 - a.0, b.1 - a.1);
+        let (wx, wy) = (x - a.0, y - a.1);
+        let h = ((wx * ex + wy * ey) / (ex * ex + ey * ey)).clamp(0.0, 1.0);
+        d = d.min((wx - ex * h).powi(2) + (wy - ey * h).powi(2));
+        if (a.1 > y) != (b.1 > y) && x < (b.0 - a.0) * (y - a.1) / (b.1 - a.1) + a.0 {
+            inside = !inside;
+        }
+        j = i;
+    }
+    if inside { -d.sqrt() } else { d.sqrt() }
 }
 
 /// Premultiplied-free RGBA of the logo at `size` x `size` pixels.
 pub fn rgba(size: u32) -> Vec<u8> {
     let px = 1.0 / size as f32;
     let mut out = Vec::with_capacity((size * size * 4) as usize);
-    let tip_angle = gauge_angle(LEVEL);
-    let needle_len = RADIUS - RING * 0.2;
-    let tip = (
-        CENTER.0 + tip_angle.cos() * needle_len,
-        CENTER.1 - tip_angle.sin() * needle_len,
-    );
     for row in 0..size {
         for col in 0..size {
             let x = (col as f32 + 0.5) * px;
             let y = (row as f32 + 0.5) * px;
-
-            // Tile.
             let tile = cover(rounded_square(x, y, 0.22), px);
             let mut color = mix(BG_TOP, BG_BOTTOM, y);
-
-            // Arc: a ring clipped to the gauge span, with round caps.
-            let (dx, dy) = (x - CENTER.0, y - CENTER.1);
-            let dist = (dx * dx + dy * dy).sqrt();
-            let ring = (dist - RADIUS).abs() - RING / 2.0;
-            let pos = arc_position(dx, dy);
-            let cap = |t: f32| {
-                let a = gauge_angle(t);
-                let c = (CENTER.0 + a.cos() * RADIUS, CENTER.1 - a.sin() * RADIUS);
-                ((x - c.0).powi(2) + (y - c.1).powi(2)).sqrt() - RING / 2.0
-            };
-            let arc = match pos {
-                Some(_) => ring,
-                None => cap(0.0).min(cap(1.0)),
-            };
-            let arc_cover = cover(arc, px);
-            if arc_cover > 0.0 {
-                let t = pos.unwrap_or(if cap(0.0) < cap(1.0) { 0.0 } else { 1.0 });
-                let lit = if t <= LEVEL {
-                    mix(GREEN, ORANGE, t / LEVEL)
-                } else {
-                    TRACK
-                };
-                color = mix(color, lit, arc_cover);
-            }
-
-            // Needle and hub.
-            let needle =
-                segment(x, y, CENTER, tip, 0.055).min(((dx * dx + dy * dy).sqrt()) - 0.075);
-            color = mix(color, WHITE, cover(needle, px));
-            // A small dark dot in the hub.
-            color = mix(color, BG_BOTTOM, cover(dist - 0.028, px));
-
+            let bird = cover(polygon(x, y, &BIRD), px);
+            color = mix(
+                color,
+                mix(RUFOUS_TOP, RUFOUS_BOTTOM, (y - 0.2) / 0.65),
+                bird,
+            );
             out.extend(color.map(|c| (c.clamp(0.0, 1.0) * 255.0).round() as u8));
             out.push((tile * 255.0).round() as u8);
         }
@@ -169,22 +143,9 @@ fn bmp(size: u32) -> Vec<u8> {
     out
 }
 
-/// The logo as an SVG document (README, website).
+/// The logo as an SVG document (README).
 #[cfg(test)]
 pub fn svg() -> String {
-    let point = |t: f32, r: f32| {
-        let a = gauge_angle(t);
-        (
-            (CENTER.0 + a.cos() * r) * 256.0,
-            (CENTER.1 - a.sin() * r) * 256.0,
-        )
-    };
-    let r = RADIUS * 256.0;
-    let (sx, sy) = point(0.0, RADIUS);
-    let (lx, ly) = point(LEVEL, RADIUS);
-    let (ex, ey) = point(1.0, RADIUS);
-    let (tx, ty) = point(LEVEL, RADIUS - RING * 0.2);
-    let (cx, cy) = (CENTER.0 * 256.0, CENTER.1 * 256.0);
     let hex = |c: [f32; 3]| {
         format!(
             "#{:02x}{:02x}{:02x}",
@@ -193,8 +154,10 @@ pub fn svg() -> String {
             (c[2] * 255.0).round() as u8
         )
     };
-    let w = RING * 256.0;
-    // Both parts are under 180 degrees and run clockwise on screen.
+    let points: Vec<String> = BIRD
+        .iter()
+        .map(|(x, y)| format!("{:.1},{:.1}", x * 256.0, y * 256.0))
+        .collect();
     format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <defs>
@@ -202,25 +165,20 @@ pub fn svg() -> String {
       <stop offset="0" stop-color="{bg_top}"/>
       <stop offset="1" stop-color="{bg_bottom}"/>
     </linearGradient>
-    <linearGradient id="lit" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="{green}"/>
-      <stop offset="1" stop-color="{orange}"/>
+    <linearGradient id="bird" x1="0" y1="0.2" x2="0" y2="0.85">
+      <stop offset="0" stop-color="{rufous_top}"/>
+      <stop offset="1" stop-color="{rufous_bottom}"/>
     </linearGradient>
   </defs>
   <rect width="256" height="256" rx="56" fill="url(#bg)"/>
-  <path d="M {lx:.1} {ly:.1} A {r:.1} {r:.1} 0 0 1 {ex:.1} {ey:.1}" fill="none" stroke="{track}" stroke-width="{w:.1}" stroke-linecap="round"/>
-  <path d="M {sx:.1} {sy:.1} A {r:.1} {r:.1} 0 0 1 {lx:.1} {ly:.1}" fill="none" stroke="url(#lit)" stroke-width="{w:.1}" stroke-linecap="round"/>
-  <line x1="{cx:.1}" y1="{cy:.1}" x2="{tx:.1}" y2="{ty:.1}" stroke="{white}" stroke-width="14" stroke-linecap="round"/>
-  <circle cx="{cx:.1}" cy="{cy:.1}" r="19" fill="{white}"/>
-  <circle cx="{cx:.1}" cy="{cy:.1}" r="7" fill="{bg_bottom}"/>
+  <polygon points="{points}" fill="url(#bird)"/>
 </svg>
 "##,
         bg_top = hex(BG_TOP),
         bg_bottom = hex(BG_BOTTOM),
-        green = hex(GREEN),
-        orange = hex(ORANGE),
-        track = hex(TRACK),
-        white = hex(WHITE),
+        rufous_top = hex(RUFOUS_TOP),
+        rufous_bottom = hex(RUFOUS_BOTTOM),
+        points = points.join(" "),
     )
 }
 
@@ -234,29 +192,21 @@ mod tests {
     }
 
     #[test]
-    fn draws_a_tile_with_a_gauge_and_needle() {
+    fn draws_a_tile_with_a_kestrel() {
         let s = 64;
         let img = rgba(s);
         assert_eq!(img.len(), (s * s * 4) as usize);
         // Corners are transparent, the centre is opaque.
         assert_eq!(pixel(&img, s, 0, 0)[3], 0);
         assert_eq!(pixel(&img, s, 32, 32)[3], 255);
-        // The hub is white around a dark dot.
-        let hub = pixel(&img, s, 32, (s as f32 * CENTER.1 + 3.0) as u32);
-        assert!(hub[0] > 230 && hub[1] > 230, "{hub:?}");
-        // The start of the arc (lower left) is green-ish.
-        let a = gauge_angle(0.02);
-        let (x, y) = (
-            (CENTER.0 + a.cos() * RADIUS) * s as f32,
-            (CENTER.1 - a.sin() * RADIUS) * s as f32,
-        );
-        let start = pixel(&img, s, x as u32, y as u32);
-        assert!(start[1] > start[0] && start[1] > start[2], "{start:?}");
-        assert_eq!(
-            arc_position(0.0, 1.0),
-            None,
-            "straight down is outside the arc"
-        );
+        // The body (centre) is rufous orange.
+        let body = pixel(&img, s, 32, 36);
+        assert!(body[0] > 180 && body[2] < 120, "{body:?}");
+        // Between the wing and the tail is background.
+        let gap = pixel(&img, s, 12, 48);
+        assert!(gap[0] < 80, "{gap:?}");
+        assert!(polygon(0.5, 0.5, &BIRD) < 0.0);
+        assert!(polygon(0.05, 0.95, &BIRD) > 0.0);
     }
 
     #[test]
@@ -278,18 +228,10 @@ mod tests {
         assert!(
             icon.rgba.as_chunks::<4>().0.iter().any(|p| p[3] > 128
                 && p[0] > 180
-                && p[1] > 80
+                && p[1] > 60
                 && p[1] < 180
                 && p[2] < 130),
-            "product orange missing"
-        );
-        assert!(
-            icon.rgba
-                .as_chunks::<4>()
-                .0
-                .iter()
-                .any(|p| p[3] > 128 && p[1] > 140 && p[0] < 180),
-            "gauge green missing"
+            "kestrel orange missing"
         );
     }
 
@@ -299,7 +241,7 @@ mod tests {
     fn committed_assets_are_up_to_date() {
         let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets");
         assert!(
-            std::fs::read(format!("{root}/rustwtm.ico")).unwrap() == ico(),
+            std::fs::read(format!("{root}/kestrel.ico")).unwrap() == ico(),
             "Regenerate the multi-size icon with the write_assets test"
         );
         assert_eq!(
@@ -313,7 +255,7 @@ mod tests {
     fn write_assets() {
         let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets");
         std::fs::create_dir_all(root).unwrap();
-        std::fs::write(format!("{root}/rustwtm.ico"), ico()).unwrap();
+        std::fs::write(format!("{root}/kestrel.ico"), ico()).unwrap();
         std::fs::write(format!("{root}/logo.svg"), svg()).unwrap();
     }
 }

@@ -1,4 +1,4 @@
-//! Processes RustWTM must never kill, suspend or throttle.
+//! Processes Kestrel must never kill, suspend or throttle.
 
 /// Core OS processes. Matched case-insensitively against the image name.
 /// Name matching errs on the side of safety: an impostor `csrss.exe` is also
@@ -23,15 +23,15 @@ const PROTECTED_NAMES: &[&str] = &[
 /// Why a policy acting on its own (kill list, rules, governor, game mode,
 /// insights) must never end or suspend a process called `name`, which a
 /// person may still do by hand: a service host takes Windows services with
-/// it (DcomLaunch's forces a restart), and RustWTM's own programs are the
+/// it (DcomLaunch's forces a restart), and Kestrel's own programs are the
 /// way back.
 pub fn automatic_end_blocked(name: &str) -> Option<&'static str> {
     const SERVICE_HOSTS: [&str; 1] = ["svchost.exe"];
-    const RUSTWTM: [&str; 3] = ["rustwtm.exe", "wtm.exe", "wtm-service.exe"];
+    const RUSTWTM: [&str; 3] = ["kestrel.exe", "wtm.exe", "wtm-service.exe"];
     if SERVICE_HOSTS.iter().any(|n| n.eq_ignore_ascii_case(name)) {
         Some("it hosts Windows services")
     } else if RUSTWTM.iter().any(|n| n.eq_ignore_ascii_case(name)) {
-        Some("it is part of RustWTM")
+        Some("it is part of Kestrel")
     } else {
         None
     }
@@ -43,7 +43,7 @@ pub fn protection_reason(pid: u32, name: &str) -> Option<&'static str> {
         return Some("kernel process");
     }
     if pid == std::process::id() {
-        return Some("RustWTM itself");
+        return Some("Kestrel itself");
     }
     PROTECTED_NAMES
         .iter()

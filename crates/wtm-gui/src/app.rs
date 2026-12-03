@@ -306,7 +306,7 @@ fn nav_width(ctx: &egui::Context) -> f32 {
 
 impl Tab {
     fn label(self) -> &'static str {
-        crate::i18n::tr(NAV.iter().find(|n| n.0 == self).map_or("RustWTM", |n| n.2))
+        crate::i18n::tr(NAV.iter().find(|n| n.0 == self).map_or("Kestrel", |n| n.2))
     }
 
     fn subtitle(self) -> &'static str {
@@ -340,7 +340,7 @@ impl Tab {
             Self::Toolkit => crate::i18n::tr(
                 "Scan risks, clean caches, apply reversible tweaks and repair Windows",
             ),
-            Self::Settings => crate::i18n::tr("Make RustWTM work the way you do"),
+            Self::Settings => crate::i18n::tr("Make Kestrel work the way you do"),
             Self::About => crate::i18n::tr("Built for a responsive Windows PC"),
         }
     }
@@ -386,7 +386,7 @@ fn nav(ui: &mut Ui, state: &mut UiState, collapsed: bool) {
                 ui.add(egui::Image::new(&logo).fit_to_exact_size(egui::vec2(28.0, 28.0)));
                 if !collapsed {
                     ui.vertical(|ui| {
-                        ui.label(RichText::new("RustWTM").size(18.0).strong());
+                        ui.label(RichText::new("Kestrel").size(18.0).strong());
                         ui.label(
                             RichText::new(crate::i18n::tr("SYSTEM MONITOR"))
                                 .size(9.0)
@@ -960,9 +960,9 @@ impl eframe::App for App {
             self.state.background_start = false;
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
         }
-        // The close button keeps RustWTM watching from the tray. A minimized
+        // The close button keeps Kestrel watching from the tray. A minimized
         // window gets its close request in a pass that draws nothing, so the
-        // request is handled here: in App::ui RustWTM quit instead.
+        // request is handled here: in App::ui Kestrel quit instead.
         if ctx.input(|i| i.viewport().close_requested())
             && self.state.tray_on_close
             && tray_available
@@ -1009,12 +1009,12 @@ impl eframe::App for App {
         );
         if let (Some(cpu), Some(memory)) = (readings[0].value, readings[1].value) {
             tray.set_tooltip(crate::i18n::format(
-                "RustWTM - CPU {0}%, memory {1}%",
+                "Kestrel - CPU {0}%, memory {1}%",
                 &[cpu.to_string(), memory.to_string()],
             ));
             tray.set_load(f32::from(cpu));
         } else {
-            tray.set_tooltip(format!("RustWTM · {}", crate::i18n::tr("Unavailable")));
+            tray.set_tooltip(format!("Kestrel · {}", crate::i18n::tr("Unavailable")));
             tray.clear_load();
         }
         tray.set_numbers(ctx, &self.state.numeric_tray, readings);
@@ -2016,7 +2016,7 @@ impl eframe::App for App {
                     )
                 } else if command == Command::Priority(wtm_core::control::PriorityClass::Realtime) {
                     crate::i18n::format(
-                        "{0} \"{1}\" (PID {2})? A realtime process runs before Windows itself, so a busy one can make the mouse, keyboard and disk stop responding. Windows gives High instead unless RustWTM runs as administrator or through its service.",
+                        "{0} \"{1}\" (PID {2})? A realtime process runs before Windows itself, so a busy one can make the mouse, keyboard and disk stop responding. Windows gives High instead unless Kestrel runs as administrator or through its service.",
                         &values,
                     )
                 } else {
@@ -2763,7 +2763,7 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
             let admin_switch = crate::theme::option_switch(
                 ui,
                 crate::theme::icon::ADMIN,
-                crate::i18n::tr("Always open RustWTM as administrator"),
+                crate::i18n::tr("Always open Kestrel as administrator"),
                 "",
                 &mut administrator,
             );
@@ -2773,7 +2773,7 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
                 changed |= crate::theme::option_switch(
                     ui,
                     crate::theme::icon::PLAY,
-                    crate::i18n::tr("Start RustWTM in the tray when I sign in"),
+                    crate::i18n::tr("Start Kestrel in the tray when I sign in"),
                     "",
                     &mut on,
                 )
@@ -2781,7 +2781,7 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
             });
             if needs_elevation {
                 ui.weak(crate::i18n::tr(
-                    "Restart RustWTM as administrator to change administrator startup",
+                    "Restart Kestrel as administrator to change administrator startup",
                 ));
             }
         });
@@ -2817,15 +2817,15 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
     }
     use wtm_core::task_manager::State as TaskManager;
     crate::theme::option_group(ui, crate::i18n::tr("Windows Task Manager"));
-    let title = crate::i18n::tr("Use RustWTM for Ctrl+Shift+Esc");
+    let title = crate::i18n::tr("Use Kestrel for Ctrl+Shift+Esc");
     crate::theme::option_named_by_control(
         ui,
         crate::theme::icon::KEYBOARD,
         title,
-        crate::i18n::tr("Open RustWTM whenever Windows starts Task Manager. Applies to all users."),
+        crate::i18n::tr("Open Kestrel whenever Windows starts Task Manager. Applies to all users."),
         |ui| {
             let status = data.task_manager.as_ref().and_then(|s| s.as_ref().ok());
-            let mut enabled = status == Some(&TaskManager::RustWTM);
+            let mut enabled = status == Some(&TaskManager::Kestrel);
             let allowed = data.elevated
                 && !data.task_manager_busy
                 && status.is_some_and(|s| *s != TaskManager::Other);
@@ -2877,7 +2877,7 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
                 {
                     command = Some(UiCommand::RestartElevated);
                 }
-                if matches!(data.task_manager, Some(Ok(TaskManager::RustWTM)))
+                if matches!(data.task_manager, Some(Ok(TaskManager::Kestrel)))
                     && ui
                         .button(crate::i18n::tr("Open Windows Task Manager once"))
                         .on_hover_text(crate::i18n::tr(
@@ -3034,19 +3034,19 @@ fn mode_badge(
             crate::i18n::tr("● Console instance"),
             WARN,
             crate::i18n::tr(
-                "Connected to a RustWTM engine that is not the installed service (e.g. `wtm-service console`).",
+                "Connected to a Kestrel engine that is not the installed service (e.g. `wtm-service console`).",
             ),
         ),
         Mode::Service { admin: true, .. } => (
             crate::i18n::tr("● Service"),
             GOOD,
-            crate::i18n::tr("Connected to the RustWTM service with full control."),
+            crate::i18n::tr("Connected to the Kestrel service with full control."),
         ),
         Mode::Service { admin: false, .. } => (
             crate::i18n::tr("● Service (read-only)"),
             WARN,
             crate::i18n::tr(
-                "Connected to the service. Run RustWTM as administrator to send commands through it; until then actions use your own rights.",
+                "Connected to the service. Run Kestrel as administrator to send commands through it; until then actions use your own rights.",
             ),
         ),
         Mode::Local => (
@@ -3054,16 +3054,16 @@ fn mode_badge(
             WARN,
             match problem {
                 ServiceProblem::NotRunning => crate::i18n::tr(
-                    "The RustWTM service is not running. Monitoring and actions use this window's own rights.",
+                    "The Kestrel service is not running. Monitoring and actions use this window's own rights.",
                 ),
                 ServiceProblem::Older => crate::i18n::tr(
-                    "The RustWTM service is an older version this window cannot talk to; update it. Monitoring and actions use this window's own rights.",
+                    "The Kestrel service is an older version this window cannot talk to; update it. Monitoring and actions use this window's own rights.",
                 ),
                 ServiceProblem::Newer => crate::i18n::tr(
-                    "The RustWTM service is newer than this window; restart RustWTM to use it. Until then monitoring and actions use this window's own rights.",
+                    "The Kestrel service is newer than this window; restart Kestrel to use it. Until then monitoring and actions use this window's own rights.",
                 ),
                 ServiceProblem::Impostor => crate::i18n::tr(
-                    "Another program answers in place of the RustWTM service, so it is not used. Monitoring and actions use this window's own rights.",
+                    "Another program answers in place of the Kestrel service, so it is not used. Monitoring and actions use this window's own rights.",
                 ),
             },
         ),
@@ -3414,7 +3414,7 @@ pub(crate) fn end_reasons(r: &wtm_core::EndReport, elevated: bool) -> Vec<(bool,
                 crate::i18n::format("It cannot be opened to end it: {0}", std::slice::from_ref(e))
             } else {
                 crate::i18n::format(
-                    "It cannot be opened to end it: {0}. Restart RustWTM as administrator and try again.",
+                    "It cannot be opened to end it: {0}. Restart Kestrel as administrator and try again.",
                     std::slice::from_ref(e),
                 )
             },
@@ -4800,7 +4800,7 @@ fn governor(ui: &mut Ui, data: &Data, intents: &mut Vec<Intent>) {
                 ui,
                 crate::i18n::tr("Service not running"),
                 crate::i18n::tr(
-                    "The governor runs inside the RustWTM service. Install and start it from an elevated prompt:",
+                    "The governor runs inside the Kestrel service. Install and start it from an elevated prompt:",
                 ),
             );
             ui.add_space(0.0);
@@ -6083,7 +6083,7 @@ mod tests {
     }
 
     /// Closes the window in a pass that draws nothing, as eframe does for a
-    /// minimized window, and returns the viewport commands RustWTM sent.
+    /// minimized window, and returns the viewport commands Kestrel sent.
     fn close_without_drawing(tray_available: bool) -> Vec<egui::ViewportCommand> {
         let (backend, _rx) = Backend::offline(data());
         let mut app = App {
@@ -6189,7 +6189,7 @@ mod tests {
         use egui_kittest::Harness;
         use egui_kittest::kittest::Queryable;
         use wtm_core::task_manager::State;
-        for current in [State::Windows, State::RustWTM, State::Other] {
+        for current in [State::Windows, State::Kestrel, State::Other] {
             let mut d = data();
             d.elevated = true;
             d.task_manager = Some(Ok(current));
@@ -6212,23 +6212,23 @@ mod tests {
                     ),
                 );
             h.run();
-            h.get_by_label("Use RustWTM for Ctrl+Shift+Esc").click();
+            h.get_by_label("Use Kestrel for Ctrl+Shift+Esc").click();
             h.run();
             match current {
                 State::Windows => assert!(matches!(
                     h.state().2,
                     Some(UiCommand::TaskManager(Some(true)))
                 )),
-                State::RustWTM => assert!(matches!(
+                State::Kestrel => assert!(matches!(
                     h.state().2,
                     Some(UiCommand::TaskManager(Some(false)))
                 )),
                 State::Other => assert!(h.state().2.is_none()),
             }
             h.state_mut().2 = None;
-            // While RustWTM replaces it, the real one can still be opened once.
+            // While Kestrel replaces it, the real one can still be opened once.
             let once = h.query_by_label("Open Windows Task Manager once");
-            assert_eq!(once.is_some(), current == State::RustWTM, "{current:?}");
+            assert_eq!(once.is_some(), current == State::Kestrel, "{current:?}");
             if let Some(once) = once {
                 once.click();
                 h.run();
@@ -6240,7 +6240,7 @@ mod tests {
             }
             h.state_mut().1.task_manager_busy = true;
             h.run();
-            h.get_by_label("Use RustWTM for Ctrl+Shift+Esc").click();
+            h.get_by_label("Use Kestrel for Ctrl+Shift+Esc").click();
             h.run();
             assert!(h.state().2.is_none());
             h.state_mut().1.task_manager_busy = false;
@@ -6279,7 +6279,7 @@ mod tests {
                 ),
             );
         h.run();
-        h.get_by_label("Use RustWTM for Ctrl+Shift+Esc").click();
+        h.get_by_label("Use Kestrel for Ctrl+Shift+Esc").click();
         h.run();
         assert!(h.state().2.is_none());
         h.get_by_label("Restart as administrator").click();
@@ -6320,7 +6320,7 @@ mod tests {
                     ),
                 );
             h.run();
-            h.get_by_label("Always open RustWTM as administrator")
+            h.get_by_label("Always open Kestrel as administrator")
                 .click();
             h.run();
             if elevated {
@@ -6353,7 +6353,7 @@ mod tests {
             h.state_mut().1.gui_startup.as_mut().unwrap().busy = true;
             h.state_mut().2 = None;
             h.run();
-            h.get_by_label("Always open RustWTM as administrator")
+            h.get_by_label("Always open Kestrel as administrator")
                 .click();
             h.run();
             assert!(
@@ -6389,14 +6389,14 @@ mod tests {
         h.run();
         {
             use egui_kittest::kittest::NodeT;
-            let switch = h.get_by_label("Start RustWTM in the tray when I sign in");
+            let switch = h.get_by_label("Start Kestrel in the tray when I sign in");
             assert!(switch.accesskit_node().is_disabled(), "said, not attempted");
             switch.click();
         }
         h.run();
         assert!(h.state().2.is_none(), "nothing sent, no restart");
         assert!(
-            h.query_by_label("Restart RustWTM as administrator to change administrator startup")
+            h.query_by_label("Restart Kestrel as administrator to change administrator startup")
                 .is_some()
         );
     }
@@ -7701,7 +7701,7 @@ mod tests {
         );
         assert!(
             h.query_by_label(
-                "Per-process network needs the RustWTM service or administrator rights"
+                "Per-process network needs the Kestrel service or administrator rights"
             )
             .is_some()
         );
@@ -8358,12 +8358,12 @@ mod tests {
                 .into_owned();
             d.image_paths.insert((me, created), path.clone());
             d.descriptions
-                .insert(path, Some("RustWTM task manager".into()));
+                .insert(path, Some("Kestrel task manager".into()));
             d.revision = d.revision.wrapping_add(1);
         }
         h.state_mut().state.processes.search = me.to_string();
         h.run_steps(2);
-        let descriptive_name = format!("RustWTM task manager  {name}");
+        let descriptive_name = format!("Kestrel task manager  {name}");
         h.query_by_label(&name)
             .unwrap_or_else(|| h.get_by_label(&descriptive_name))
             .click();
@@ -9468,7 +9468,7 @@ o-such-folder",
         };
         h.run_steps(2);
         assert!(
-            h.query_by_label("Run RustWTM as administrator to change the kill list.")
+            h.query_by_label("Run Kestrel as administrator to change the kill list.")
                 .is_some()
         );
         h.state().backend.data().config = Some(Err("no service".into()));
@@ -9655,8 +9655,8 @@ o-such-folder",
             .unwrap()
             .text()
             .to_owned();
-        assert!(text.starts_with("RustWTM support bundle"), "{text}");
-        assert!(text.contains("RustWTM diagnostic information"), "{text}");
+        assert!(text.starts_with("Kestrel support bundle"), "{text}");
+        assert!(text.contains("Kestrel diagnostic information"), "{text}");
         assert!(text.contains("Engine: "), "{text}");
         // Shown as it will be saved.
         assert!(
@@ -10664,7 +10664,7 @@ o-such-folder",
     }
 
     /// Presses on the window picker, drags past egui's threshold and
-    /// releases outside RustWTM's window, as the captured mouse reports it.
+    /// releases outside Kestrel's window, as the captured mouse reports it.
     fn drop_window_picker(h: &mut Harness<'_, App>) {
         let start = h.get_by_label("Find window's process").rect().center();
         h.event(egui::Event::PointerMoved(start));
@@ -10734,7 +10734,7 @@ o-such-folder",
         assert!(h.state().state.processes.selected.is_none());
         assert!(h.query_by_label("No window there.").is_some());
 
-        // Released over RustWTM itself: a change of mind, nothing happens.
+        // Released over Kestrel itself: a change of mind, nothing happens.
         h.state_mut().state.processes.pointer_process = rustwtm;
         h.run_steps(2);
         drop_window_picker(&mut h);
@@ -11308,7 +11308,7 @@ o-such-folder",
         };
         let t = texts(&denied, false);
         assert!(t[0].contains("critical system process"));
-        assert!(t[1].ends_with("Restart RustWTM as administrator and try again."));
+        assert!(t[1].ends_with("Restart Kestrel as administrator and try again."));
     }
 
     #[test]
@@ -11683,7 +11683,7 @@ o-such-folder",
         h.get_by_label("Slow down the busiest apps when the CPU is overloaded")
             .click();
         h.run_steps(2);
-        h.get_by_label("Keep one core free for RustWTM when the CPU is overloaded")
+        h.get_by_label("Keep one core free for Kestrel when the CPU is overloaded")
             .click();
         h.run_steps(2);
         h.get_by_label("Save").click();
@@ -12353,7 +12353,7 @@ o-such-folder",
                 .is_some()
         );
         assert!(
-            h.query_by_label_contains("Logged by the RustWTM service")
+            h.query_by_label_contains("Logged by the Kestrel service")
                 .is_some()
         );
         h.get_by_label("Show sensors").click();
@@ -12627,7 +12627,7 @@ o-such-folder",
     fn navigation_collapses_to_icons_by_choice_or_on_narrow_windows() {
         let (mut h, _rx) = overview_app(data());
         assert!(
-            h.query_by_label("RustWTM").is_some(),
+            h.query_by_label("Kestrel").is_some(),
             "labels shown on wide windows"
         );
         h.get_by_label("«").click();
@@ -13205,7 +13205,7 @@ o-such-folder",
         // accessible control to scroll into view instead of scrolling to the end.
         // The switch and its row carry the name; after a scroll to the end
         // both can be in the tree, and either one locates the card.
-        let label = crate::i18n::tr("Use RustWTM for Ctrl+Shift+Esc");
+        let label = crate::i18n::tr("Use Kestrel for Ctrl+Shift+Esc");
         h.get_all_by_label(label).next().unwrap().scroll_to_me();
         h.run_steps(20);
         h.get_all_by_label(label).next().unwrap().rect()
@@ -13372,7 +13372,7 @@ o-such-folder",
                             snap.processes = [
                                 ("Code.exe", 12.4, 1340),
                                 ("msedge.exe", 8.1, 2670),
-                                ("rustwtm.exe", 0.3, 43),
+                                ("kestrel.exe", 0.3, 43),
                                 ("explorer.exe", 0.4, 168),
                                 ("WindowsTerminal.exe", 0.6, 89),
                                 ("node.exe", 16.2, 684),

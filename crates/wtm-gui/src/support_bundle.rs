@@ -111,7 +111,7 @@ pub fn service_logs_dir() -> PathBuf {
     }
     std::env::var_os("ProgramData")
         .map_or_else(|| PathBuf::from(r"C:\ProgramData"), PathBuf::from)
-        .join("RustWTM")
+        .join("Kestrel")
         .join("logs")
 }
 
@@ -436,7 +436,7 @@ fn build_with(input: &Input<'_>, options: Options, account: Account) -> String {
         s.push_str(text);
         s.push('\n');
     };
-    line("RustWTM support bundle");
+    line("Kestrel support bundle");
     line(&format!("Created: {}", input.created));
     line(if options.names_and_paths {
         "Process names and paths: included"
@@ -889,7 +889,7 @@ mod tests {
             event(EventLevel::Info, None, "started"),
         ];
         let input = Input {
-            diagnostics: "RustWTM diagnostic information\nVersion: 0.35.0".into(),
+            diagnostics: "Kestrel diagnostic information\nVersion: 0.35.0".into(),
             engine: "service",
             gui_elevated: false,
             service_error: Some(r"pipe \\fileserver\share\x denied"),

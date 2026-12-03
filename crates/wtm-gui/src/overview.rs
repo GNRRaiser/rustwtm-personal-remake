@@ -888,7 +888,7 @@ pub(crate) fn game_text(game: &wtm_ipc::GameStatus) -> String {
 pub(crate) fn rescue_text(rescue: &wtm_ipc::RescueStatus) -> String {
     let cpus: Vec<_> = rescue.cpus.iter().map(u8::to_string).collect();
     crate::i18n::format(
-        "Rescue core active: CPU {0} kept free for RustWTM and Windows, {1} apps moved off it",
+        "Rescue core active: CPU {0} kept free for Kestrel and Windows, {1} apps moved off it",
         &[cpus.join(", "), rescue.moved.to_string()],
     )
 }
@@ -1552,7 +1552,7 @@ fn recent_actions(ui: &mut Ui, data: &Data) {
         .collect();
     if recent.is_empty() {
         ui.weak(crate::i18n::tr(
-            "Nothing yet. RustWTM steps in when the machine is overloaded or a rule matches.",
+            "Nothing yet. Kestrel steps in when the machine is overloaded or a rule matches.",
         ));
     }
     // A timeline: a dot per action in the colour of its level, joined by a
@@ -1608,7 +1608,7 @@ fn protection(ui: &mut Ui, data: &Data, commands: &mut Vec<UiCommand>) {
             crate::theme::colored(ui, WARN, {
                 let __wtm_i18n_0 = &(env!("CARGO_PKG_VERSION"));
                 crate::i18n::format(
-                    "The installed RustWTM service is a different version ({0}), so nothing is limited automatically. Update it with the installer of version {1}.",
+                    "The installed Kestrel service is a different version ({0}), so nothing is limited automatically. Update it with the installer of version {1}.",
                     &[error.to_string(), __wtm_i18n_0.to_string()],
                 )
             });
@@ -1621,7 +1621,7 @@ fn protection(ui: &mut Ui, data: &Data, commands: &mut Vec<UiCommand>) {
                 ui,
                 WARN,
                 crate::i18n::format(
-                    "The installed RustWTM service is newer than this window ({0}). Restart RustWTM to use it; if this window stays older, update it with the latest installer.",
+                    "The installed Kestrel service is newer than this window ({0}). Restart Kestrel to use it; if this window stays older, update it with the latest installer.",
                     &[error.to_string()],
                 ),
             );
@@ -1634,7 +1634,7 @@ fn protection(ui: &mut Ui, data: &Data, commands: &mut Vec<UiCommand>) {
                 ui,
                 WARN,
                 crate::i18n::tr(
-                    "Another program answers in place of the RustWTM service, so RustWTM does not use it and nothing is limited automatically.",
+                    "Another program answers in place of the Kestrel service, so Kestrel does not use it and nothing is limited automatically.",
                 ),
             );
         } else {
@@ -1642,7 +1642,7 @@ fn protection(ui: &mut Ui, data: &Data, commands: &mut Vec<UiCommand>) {
                 ui,
                 WARN,
                 crate::i18n::tr(
-                    "The RustWTM service is not running, so nothing is limited automatically.",
+                    "The Kestrel service is not running, so nothing is limited automatically.",
                 ),
             );
             ui.label(crate::i18n::tr(

@@ -14,7 +14,7 @@ use crate::backend::Data;
 /// Who recorded an event.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Source {
-    /// The RustWTM service's event log.
+    /// The Kestrel service's event log.
     Service,
     /// An action taken from this window without the service.
     Window,
@@ -38,7 +38,7 @@ impl Source {
     pub fn explanation(self) -> &'static str {
         match self {
             Self::Service => crate::i18n::tr(
-                "Logged by the RustWTM service at the time shown, and kept by the service while it runs.",
+                "Logged by the Kestrel service at the time shown, and kept by the service while it runs.",
             ),
             Self::Window => crate::i18n::tr(
                 "Done from this window without the service; kept only until the window closes.",

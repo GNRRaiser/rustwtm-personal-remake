@@ -2,7 +2,7 @@
 //!
 //! The replacement is created first, suspended, as a child of the old
 //! Explorer, so it inherits that Explorer's account and rights (a standard
-//! user's Explorer stays standard even when RustWTM runs as administrator).
+//! user's Explorer stays standard even when Kestrel runs as administrator).
 //! The old one is asked to close and is ended only if it does not; the new
 //! one then runs, unless Windows has already brought a desktop back itself.
 

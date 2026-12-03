@@ -203,7 +203,7 @@ pub fn limits_tab(ui: &mut Ui, data: &Data, view: &mut LimitsView) -> Vec<UiComm
     }
     if !admin {
         ui.weak(crate::i18n::tr(
-            "Run RustWTM as administrator to change limits.",
+            "Run Kestrel as administrator to change limits.",
         ));
     }
     ui.add_space(0.0);

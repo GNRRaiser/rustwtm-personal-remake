@@ -859,7 +859,7 @@ mod tests {
             ("power plan High performance for 'Render'", Some("Render")),
             ("power plan Balanced again", Some("Balanced")),
             (
-                "RustWTM: 'Render' keeps the computer awake",
+                "Kestrel: 'Render' keeps the computer awake",
                 Some("'Render'"),
             ),
         ] {

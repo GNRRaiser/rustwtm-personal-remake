@@ -83,7 +83,7 @@ pub fn about(
                     88.0
                 };
                 ui.add(egui::Image::new(&logo).fit_to_exact_size(egui::vec2(size, size)));
-                ui.label(RichText::new("RustWTM").size(34.0).strong().color(ACCENT));
+                ui.label(RichText::new("Kestrel").size(34.0).strong().color(ACCENT));
                 ui.label(
                     RichText::new(crate::i18n::tr(
                         "The Windows task manager that keeps your PC responsive",
@@ -106,6 +106,7 @@ pub fn about(
                         });
                     },
                 );
+                ui.label(RichText::new("A personal build of RustWTM").size(18.0).strong());
                 ui.label(
                     RichText::new(crate::i18n::tr("An oxog.net project."))
                         .size(18.0)

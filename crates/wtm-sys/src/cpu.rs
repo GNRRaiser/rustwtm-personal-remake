@@ -110,7 +110,7 @@ impl Topology {
     }
 }
 
-/// The processors kept free for RustWTM while the machine is overloaded, and
+/// The processors kept free for Kestrel while the machine is overloaded, and
 /// the CPU Set IDs everything else is confined to meanwhile.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RescueSplit {

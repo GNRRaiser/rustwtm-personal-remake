@@ -953,23 +953,23 @@
     "fr": "Le service n’a pas encore fourni d’échantillon.",
     "es": "El servicio aún no ha proporcionado una muestra."
   },
-  "Usage history is recorded by the RustWTM service": {
-    "tr": "Kullanım geçmişini RustWTM servisi kaydeder",
+  "Usage history is recorded by the Kestrel service": {
+    "tr": "Kullanım geçmişini Kestrel servisi kaydeder",
     "de": "Der RustWTM-Dienst zeichnet den Verlauf auf",
-    "fr": "Le service RustWTM enregistre l'historique",
-    "es": "El servicio RustWTM registra el historial"
+    "fr": "Le service Kestrel enregistre l'historique",
+    "es": "El servicio Kestrel registra el historial"
   },
-  "The configuration belongs to the RustWTM service": {
-    "tr": "Yapılandırma RustWTM servisine aittir",
+  "The configuration belongs to the Kestrel service": {
+    "tr": "Yapılandırma Kestrel servisine aittir",
     "de": "Die Konfiguration gehört zum RustWTM-Dienst",
-    "fr": "La configuration appartient au service RustWTM",
-    "es": "La configuración pertenece al servicio RustWTM"
+    "fr": "La configuration appartient au service Kestrel",
+    "es": "La configuración pertenece al servicio Kestrel"
   },
-  "The Telegram bot runs in the RustWTM service": {
-    "tr": "Telegram botu RustWTM servisinde çalışır",
+  "The Telegram bot runs in the Kestrel service": {
+    "tr": "Telegram botu Kestrel servisinde çalışır",
     "de": "Der Telegram-Bot läuft im RustWTM-Dienst",
-    "fr": "Le bot Telegram fonctionne dans le service RustWTM",
-    "es": "El bot de Telegram funciona en el servicio RustWTM"
+    "fr": "Le bot Telegram fonctionne dans le service Kestrel",
+    "es": "El bot de Telegram funciona en el servicio Kestrel"
   },
   "Shared CPU frequency limit saved; original values are available in Restore": {
     "tr": "Ortak CPU frekans sınırı kaydedildi; ilk değerler Geri yükle ile alınabilir",
@@ -983,11 +983,11 @@
     "fr": "Paramètres CPU d'origine restaurés",
     "es": "Configuración de frecuencia original restaurada"
   },
-  "Cooling needs the matching RustWTM service and an elevated window": {
-    "tr": "Soğutma için aynı sürüm RustWTM servisi ve yönetici penceresi gerekir",
+  "Cooling needs the matching Kestrel service and an elevated window": {
+    "tr": "Soğutma için aynı sürüm Kestrel servisi ve yönetici penceresi gerekir",
     "de": "Kühlung erfordert einen passenden RustWTM-Dienst und Administratorrechte",
-    "fr": "Le refroidissement exige un service RustWTM de même version et une fenêtre administrateur",
-    "es": "La refrigeración requiere un servicio RustWTM compatible y una ventana de administrador"
+    "fr": "Le refroidissement exige un service Kestrel de même version et une fenêtre administrateur",
+    "es": "La refrigeración requiere un servicio Kestrel compatible y una ventana de administrador"
   },
   "Cooling request applied": {
     "tr": "Soğutma isteği uygulandı",
@@ -1115,7 +1115,7 @@
     "fr": "Surveillance seule : les arrêts automatiques sont seulement journalisés. Le bouton panique fonctionne toujours.",
     "es": "Solo supervisión: los cierres automáticos solo se registran. El botón de pánico siempre funciona."
   },
-  "Run RustWTM as administrator to change the kill list.": {
+  "Run Kestrel as administrator to change the kill list.": {
     "tr": "Sonlandırma listesini değiştirmek için yönetici olarak çalıştırın.",
     "de": "Zum Ändern der Liste als Administrator starten.",
     "fr": "Exécutez en administrateur pour modifier la liste.",
@@ -1253,7 +1253,7 @@
     "fr": "Surveillance seule : les limites n'apparaissent que dans le journal des événements. Choisissez « Actif » dans les paramètres.",
     "es": "Solo supervisión: los límites solo se muestran en el registro de eventos. Cambie a \"Aplicando\" en Configuración."
   },
-  "Run RustWTM as administrator to change limits.": {
+  "Run Kestrel as administrator to change limits.": {
     "tr": "Sınırları değiştirmek için yönetici olarak çalıştırın.",
     "de": "Zum Ändern der Grenzen als Administrator starten.",
     "fr": "Exécutez en administrateur pour modifier les limites.",
@@ -1463,11 +1463,11 @@
     "fr": "Attribuer un budget CPU/mémoire permanent.",
     "es": "Asignar un presupuesto permanente de CPU/memoria."
   },
-  "Nothing yet. RustWTM steps in when the machine is overloaded or a rule matches.": {
-    "tr": "Henüz yok. Sistem aşırı yüklendiğinde veya bir kural eşleştiğinde RustWTM müdahale eder.",
-    "de": "Noch nichts. RustWTM greift bei Überlast oder passenden Regeln ein.",
-    "fr": "Aucune. RustWTM intervient en cas de surcharge ou de règle correspondante.",
-    "es": "Aún ninguna. RustWTM actúa ante sobrecarga o una regla coincidente."
+  "Nothing yet. Kestrel steps in when the machine is overloaded or a rule matches.": {
+    "tr": "Henüz yok. Sistem aşırı yüklendiğinde veya bir kural eşleştiğinde Kestrel müdahale eder.",
+    "de": "Noch nichts. Kestrel greift bei Überlast oder passenden Regeln ein.",
+    "fr": "Aucune. Kestrel intervient en cas de surcharge ou de règle correspondante.",
+    "es": "Aún ninguna. Kestrel actúa ante sobrecarga o una regla coincidente."
   },
   "Download the latest release": {
     "tr": "En güncel sürümü indir",
@@ -1475,11 +1475,11 @@
     "fr": "Télécharger la dernière version",
     "es": "Descargar última versión"
   },
-  "The RustWTM service is not running, so nothing is limited automatically.": {
-    "tr": "RustWTM servisi çalışmıyor; otomatik sınırlama yapılmıyor.",
+  "The Kestrel service is not running, so nothing is limited automatically.": {
+    "tr": "Kestrel servisi çalışmıyor; otomatik sınırlama yapılmıyor.",
     "de": "Der RustWTM-Dienst läuft nicht; keine automatische Begrenzung.",
-    "fr": "Le service RustWTM est arrêté ; aucune limite automatique.",
-    "es": "El servicio RustWTM no está activo; sin límites automáticos."
+    "fr": "Le service Kestrel est arrêté ; aucune limite automatique.",
+    "es": "El servicio Kestrel no está activo; sin límites automáticos."
   },
   "Install and start it from an elevated prompt:": {
     "tr": "Yönetici terminalinden kurup başlatın:",
@@ -1871,14 +1871,14 @@
     "fr": "Restaurer les paramètres d'alimentation",
     "es": "Restaurar ajustes de energía"
   },
-  "This affects all apps using that policy class, not one PID. It persists after RustWTM closes. Original values are saved before writing; use Restore to undo it.": {
-    "tr": "Tek PID yerine bu ilke sınıfındaki tüm uygulamaları etkiler. RustWTM kapansa da kalır. İlk değerler yazmadan önce saklanır; Geri yükle ile geri alın.",
+  "This affects all apps using that policy class, not one PID. It persists after Kestrel closes. Original values are saved before writing; use Restore to undo it.": {
+    "tr": "Tek PID yerine bu ilke sınıfındaki tüm uygulamaları etkiler. Kestrel kapansa da kalır. İlk değerler yazmadan önce saklanır; Geri yükle ile geri alın.",
     "de": "Betrifft alle Apps dieser Klasse, nicht eine PID. Bleibt nach dem Schließen aktiv. Originalwerte werden vor dem Schreiben gesichert; Wiederherstellen macht es rückgängig.",
     "fr": "Affecte toutes les applications de la classe, pas un PID. Persiste après fermeture. Les valeurs initiales sont sauvegardées avant écriture ; utilisez Restaurer pour annuler.",
     "es": "Afecta a todas las aplicaciones de la clase, no a un PID. Persiste al cerrar. Se guardan los valores originales antes de escribir; use Restaurar para deshacer."
   },
-  "Restore the saved values on the original plan without switching plans. If another app changed these settings, RustWTM will refuse to overwrite them.": {
-    "tr": "Plan değiştirmeden kayıtlı değerleri asıl plana geri yükler. Başka uygulama bu ayarları değiştirmişse RustWTM üzerine yazmaz.",
+  "Restore the saved values on the original plan without switching plans. If another app changed these settings, Kestrel will refuse to overwrite them.": {
+    "tr": "Plan değiştirmeden kayıtlı değerleri asıl plana geri yükler. Başka uygulama bu ayarları değiştirmişse Kestrel üzerine yazmaz.",
     "de": "Stellt Werte im ursprünglichen Plan wieder her, ohne den Plan zu wechseln. Fremde Änderungen werden nicht überschrieben.",
     "fr": "Restaure le plan d'origine sans changer de plan. Les modifications d'une autre application ne sont pas écrasées.",
     "es": "Restaura valores en el plan original sin cambiar de plan. No sobrescribe cambios de otra aplicación."
@@ -2363,11 +2363,11 @@
     "fr": "Aucun canal de ventilateur contrôlable.",
     "es": "No hay canales de ventilador controlables."
   },
-  "Hardware automatic / no RustWTM profile applied": {
-    "tr": "Donanım otomatik / RustWTM profili uygulanmadı",
+  "Hardware automatic / no Kestrel profile applied": {
+    "tr": "Donanım otomatik / Kestrel profili uygulanmadı",
     "de": "Hardwareautomatik / kein RustWTM-Profil aktiv",
-    "fr": "Automatique matériel / aucun profil RustWTM appliqué",
-    "es": "Hardware automático / sin perfil RustWTM aplicado"
+    "fr": "Automatique matériel / aucun profil Kestrel appliqué",
+    "es": "Hardware automático / sin perfil Kestrel aplicado"
   },
   "Hardware automatic": {
     "tr": "Donanım otomatik",
@@ -2453,7 +2453,7 @@
     "fr": "Appliquer le profil",
     "es": "Aplicar perfil de refrigeración"
   },
-  "Connect to the matching service from an elevated RustWTM window to apply controls.": {
+  "Connect to the matching service from an elevated Kestrel window to apply controls.": {
     "tr": "Kontrol için yönetici penceresinden aynı sürüm servise bağlanın.",
     "de": "Mit einem Administratorfenster am passenden Dienst verbinden.",
     "fr": "Connectez une fenêtre administrateur au service de même version.",
@@ -2507,7 +2507,7 @@
     "fr": "Annuler les modifications",
     "es": "Descartar cambios"
   },
-  "Run RustWTM as administrator to save.": {
+  "Run Kestrel as administrator to save.": {
     "tr": "Kaydetmek için yönetici olarak çalıştırın.",
     "de": "Zum Speichern als Administrator starten.",
     "fr": "Exécutez en administrateur pour enregistrer.",
@@ -2705,11 +2705,11 @@
     "fr": "La configuration du bot exige les droits administrateur.",
     "es": "Configurar el bot requiere derechos de administrador."
   },
-  "The bot runs in the RustWTM service, which is not running. Install RustWTM with the MSI to use it.": {
-    "tr": "Bot RustWTM servisinde çalışır; servis çalışmıyor. Kullanmak için MSI ile kurun.",
+  "The bot runs in the Kestrel service, which is not running. Install Kestrel with the MSI to use it.": {
+    "tr": "Bot Kestrel servisinde çalışır; servis çalışmıyor. Kullanmak için MSI ile kurun.",
     "de": "Der Bot läuft im RustWTM-Dienst, der nicht aktiv ist. Mit MSI installieren.",
-    "fr": "Le bot utilise le service RustWTM, actuellement arrêté. Installez avec le MSI.",
-    "es": "El bot usa el servicio RustWTM, que no está activo. Instale mediante MSI."
+    "fr": "Le bot utilise le service Kestrel, actuellement arrêté. Installez avec le MSI.",
+    "es": "El bot usa el servicio Kestrel, que no está activo. Instale mediante MSI."
   },
   "Bot token": {
     "tr": "Bot anahtarı",
@@ -2843,11 +2843,11 @@
     "fr": "Le jeton est dans %ProgramData%\\RustWTM\\telegram.toml, lisible seulement par les administrateurs. Quiconque le possède peut lire les messages du bot ; gardez-le secret. Les chats absents de la liste ne peuvent pas commander.",
     "es": "El token está en %ProgramData%\\RustWTM\\telegram.toml, legible solo por administradores. Quien lo tenga puede leer los mensajes; manténgalo privado. Chats fuera de la lista no pueden dar órdenes."
   },
-  "Show RustWTM": {
-    "tr": "RustWTM'yi göster",
-    "de": "RustWTM anzeigen",
-    "fr": "Afficher RustWTM",
-    "es": "Mostrar RustWTM"
+  "Show Kestrel": {
+    "tr": "Kestrel'yi göster",
+    "de": "Kestrel anzeigen",
+    "fr": "Afficher Kestrel",
+    "es": "Mostrar Kestrel"
   },
   "Notifications": {
     "tr": "Bildirimler",
@@ -3149,9 +3149,9 @@
     "fr": "Rechercher des mises à jour",
     "es": "Buscar actualizaciones"
   },
-  "★ Star RustWTM on GitHub": {
-    "tr": "★ GitHub'da RustWTM'ye yıldız verin",
-    "de": "★ RustWTM auf GitHub markieren",
+  "★ Star Kestrel on GitHub": {
+    "tr": "★ GitHub'da Kestrel'ye yıldız verin",
+    "de": "★ Kestrel auf GitHub markieren",
     "fr": "★ Ajouter une étoile sur GitHub",
     "es": "★ Dar una estrella en GitHub"
   },
@@ -3275,17 +3275,17 @@
     "fr": "Activer",
     "es": "Activar"
   },
-  "RustWTM then steps in by itself next time": {
-    "tr": "Bir sonraki sefer RustWTM otomatik müdahale eder",
-    "de": "RustWTM greift beim nächsten Mal automatisch ein",
-    "fr": "RustWTM interviendra automatiquement la prochaine fois",
-    "es": "RustWTM intervendrá automáticamente la próxima vez"
+  "Kestrel then steps in by itself next time": {
+    "tr": "Bir sonraki sefer Kestrel otomatik müdahale eder",
+    "de": "Kestrel greift beim nächsten Mal automatisch ein",
+    "fr": "Kestrel interviendra automatiquement la prochaine fois",
+    "es": "Kestrel intervendrá automáticamente la próxima vez"
   },
-  "Install the RustWTM service and it steps in automatically next time.": {
-    "tr": "Otomatik müdahale için RustWTM servisini kurun.",
+  "Install the Kestrel service and it steps in automatically next time.": {
+    "tr": "Otomatik müdahale için Kestrel servisini kurun.",
     "de": "Installieren Sie den RustWTM-Dienst für automatische Eingriffe.",
-    "fr": "Installez le service RustWTM pour une intervention automatique.",
-    "es": "Instale el servicio RustWTM para la intervención automática."
+    "fr": "Installez le service Kestrel pour une intervention automatique.",
+    "es": "Instale el servicio Kestrel para la intervención automática."
   },
   "Close": {
     "tr": "Kapat",
@@ -3485,11 +3485,11 @@
     "fr": "Trouver les ports en écoute, outils et ports libres",
     "es": "Encuentre puertos en escucha, herramientas y puertos libres"
   },
-  "Make RustWTM work the way you do": {
-    "tr": "RustWTM'yi kendinize göre ayarlayın",
-    "de": "RustWTM nach Ihren Wünschen einrichten",
-    "fr": "Adapter RustWTM à vos besoins",
-    "es": "Adapte RustWTM a sus necesidades"
+  "Make Kestrel work the way you do": {
+    "tr": "Kestrel'yi kendinize göre ayarlayın",
+    "de": "Kestrel nach Ihren Wünschen einrichten",
+    "fr": "Adapter Kestrel à vos besoins",
+    "es": "Adapte Kestrel a sus necesidades"
   },
   "Built for a responsive Windows PC": {
     "tr": "Akıcı bir Windows deneyimi için geliştirildi",
@@ -3749,11 +3749,11 @@
     "fr": "Interroge GitHub au démarrage et deux fois par jour",
     "es": "Consulta GitHub al iniciar y dos veces al día"
   },
-  "Start RustWTM in the tray when I sign in": {
-    "tr": "Oturum açtığımda RustWTM'yi tepside başlat",
-    "de": "RustWTM bei der Anmeldung im Infobereich starten",
-    "fr": "Lancer RustWTM dans la zone de notification à la connexion",
-    "es": "Iniciar RustWTM en la bandeja al entrar en la sesión"
+  "Start Kestrel in the tray when I sign in": {
+    "tr": "Oturum açtığımda Kestrel'yi tepside başlat",
+    "de": "Kestrel bei der Anmeldung im Infobereich starten",
+    "fr": "Lancer Kestrel dans la zone de notification à la connexion",
+    "es": "Iniciar Kestrel en la bandeja al entrar en la sesión"
   },
   "○ Starting": {
     "tr": "○ Başlatılıyor",
@@ -3773,11 +3773,11 @@
     "fr": "● Instance console",
     "es": "● Instancia de consola"
   },
-  "Connected to a RustWTM engine that is not the installed service (e.g. `wtm-service console`).": {
-    "tr": "Kurulu servis olmayan bir RustWTM motoruna bağlı (ör. `wtm-service console`).",
+  "Connected to a Kestrel engine that is not the installed service (e.g. `wtm-service console`).": {
+    "tr": "Kurulu servis olmayan bir Kestrel motoruna bağlı (ör. `wtm-service console`).",
     "de": "Mit einer RustWTM-Instanz verbunden, die nicht der installierte Dienst ist (z. B. `wtm-service console`).",
-    "fr": "Connecté à un moteur RustWTM distinct du service installé (p. ex. `wtm-service console`).",
-    "es": "Conectado a un motor RustWTM distinto del servicio instalado (p. ej. `wtm-service console`)."
+    "fr": "Connecté à un moteur Kestrel distinct du service installé (p. ex. `wtm-service console`).",
+    "es": "Conectado a un motor Kestrel distinto del servicio instalado (p. ej. `wtm-service console`)."
   },
   "● Service": {
     "tr": "● Servis",
@@ -3785,11 +3785,11 @@
     "fr": "● Service",
     "es": "● Servicio"
   },
-  "Connected to the RustWTM service with full control.": {
-    "tr": "RustWTM servisine tam kontrolle bağlı.",
+  "Connected to the Kestrel service with full control.": {
+    "tr": "Kestrel servisine tam kontrolle bağlı.",
     "de": "Mit voller Kontrolle am RustWTM-Dienst verbunden.",
-    "fr": "Connecté au service RustWTM avec contrôle complet.",
-    "es": "Conectado al servicio RustWTM con control completo."
+    "fr": "Connecté au service Kestrel avec contrôle complet.",
+    "es": "Conectado al servicio Kestrel con control completo."
   },
   "● Service (read-only)": {
     "tr": "● Servis (salt okunur)",
@@ -3797,7 +3797,7 @@
     "fr": "● Service (lecture seule)",
     "es": "● Servicio (solo lectura)"
   },
-  "Connected to the service. Run RustWTM as administrator to send commands through it; until then actions use your own rights.": {
+  "Connected to the service. Run Kestrel as administrator to send commands through it; until then actions use your own rights.": {
     "tr": "Servise bağlı. Komut göndermek için yönetici olarak çalıştırın; şimdilik işlemler kendi haklarınızla uygulanır.",
     "de": "Mit dem Dienst verbunden. Als Administrator starten, um Befehle zu senden; sonst gelten Ihre eigenen Rechte.",
     "fr": "Connecté au service. Exécutez en administrateur pour envoyer des commandes ; sinon vos droits s'appliquent.",
@@ -3809,11 +3809,11 @@
     "fr": "○ Local",
     "es": "○ Local"
   },
-  "The RustWTM service is not running. Monitoring and actions use this window's own rights.": {
-    "tr": "RustWTM servisi çalışmıyor. İzleme ve eylemler bu pencerenin haklarıyla yürütülüyor.",
+  "The Kestrel service is not running. Monitoring and actions use this window's own rights.": {
+    "tr": "Kestrel servisi çalışmıyor. İzleme ve eylemler bu pencerenin haklarıyla yürütülüyor.",
     "de": "Der RustWTM-Dienst läuft nicht. Überwachung und Aktionen nutzen die Rechte dieses Fensters.",
-    "fr": "Le service RustWTM est arrêté. La surveillance et les actions utilisent les droits de cette fenêtre.",
-    "es": "El servicio RustWTM no está activo. La supervisión y acciones usan los permisos de esta ventana."
+    "fr": "Le service Kestrel est arrêté. La surveillance et les actions utilisent les droits de cette fenêtre.",
+    "es": "El servicio Kestrel no está activo. La supervisión y acciones usan los permisos de esta ventana."
   },
   "This process has exited.": {
     "tr": "Bu işlem sonlandı.",
@@ -4037,8 +4037,8 @@
     "fr": "Service arrêté",
     "es": "Servicio detenido"
   },
-  "The governor runs inside the RustWTM service. Install and start it from an elevated prompt:": {
-    "tr": "Kaynak yöneticisi RustWTM servisinde çalışır. Yönetici terminalinden kurup başlatın:",
+  "The governor runs inside the Kestrel service. Install and start it from an elevated prompt:": {
+    "tr": "Kaynak yöneticisi Kestrel servisinde çalışır. Yönetici terminalinden kurup başlatın:",
     "de": "Die Ressourcensteuerung läuft im RustWTM-Dienst. In einer Administratorkonsole installieren und starten:",
     "fr": "Le régulateur fonctionne dans le service RustWTM. Installez et démarrez depuis une console administrateur :",
     "es": "El regulador funciona en el servicio RustWTM. Instale e inicie desde una consola de administrador:"
@@ -4199,11 +4199,11 @@
     "fr": "🚨 Terminer la liste ({0} processus)",
     "es": "🚨 Finalizar la lista ({0} procesos)"
   },
-  "RustWTM - CPU {0}%, memory {1}%": {
-    "tr": "RustWTM - CPU %{0}, bellek %{1}",
-    "de": "RustWTM - CPU {0}%, Speicher {1}%",
-    "fr": "RustWTM - CPU {0}%, mémoire {1}%",
-    "es": "RustWTM - CPU {0}%, memoria {1}%"
+  "Kestrel - CPU {0}%, memory {1}%": {
+    "tr": "Kestrel - CPU %{0}, bellek %{1}",
+    "de": "Kestrel - CPU {0}%, Speicher {1}%",
+    "fr": "Kestrel - CPU {0}%, mémoire {1}%",
+    "es": "Kestrel - CPU {0}%, memoria {1}%"
   },
   "CPU {0}%   Memory {1} / {2}": {
     "tr": "CPU %{0}   Bellek {1} / {2}",
@@ -4247,17 +4247,17 @@
     "fr": "Échec de la mise à jour : {0}",
     "es": "Error de actualización: {0}"
   },
-  "Downloading and verifying RustWTM {0}; the installer starts next and RustWTM restarts by itself.": {
-    "tr": "RustWTM {0} indiriliyor ve doğrulanıyor; ardından kurulum başlayıp RustWTM yeniden açılacak.",
-    "de": "RustWTM {0} wird geladen und geprüft. Danach startet die Installation und RustWTM wird neu gestartet.",
-    "fr": "Téléchargement et vérification de RustWTM {0} ; l'installation puis le redémarrage suivront.",
-    "es": "Descargando y verificando RustWTM {0}; después se instalará y reiniciará."
+  "Downloading and verifying Kestrel {0}; the installer starts next and Kestrel restarts by itself.": {
+    "tr": "Kestrel {0} indiriliyor ve doğrulanıyor; ardından kurulum başlayıp Kestrel yeniden açılacak.",
+    "de": "Kestrel {0} wird geladen und geprüft. Danach startet die Installation und Kestrel wird neu gestartet.",
+    "fr": "Téléchargement et vérification de Kestrel {0} ; l'installation puis le redémarrage suivront.",
+    "es": "Descargando y verificando Kestrel {0}; después se instalará y reiniciará."
   },
-  "⬆ RustWTM {0} is available (you have {1}).": {
-    "tr": "⬆ RustWTM {0} hazır (mevcut {1}).",
-    "de": "⬆ RustWTM {0} ist verfügbar (installiert: {1}).",
-    "fr": "⬆ RustWTM {0} est disponible (version actuelle : {1}).",
-    "es": "⬆ RustWTM {0} disponible (actual: {1})."
+  "⬆ Kestrel {0} is available (you have {1}).": {
+    "tr": "⬆ Kestrel {0} hazır (mevcut {1}).",
+    "de": "⬆ Kestrel {0} ist verfügbar (installiert: {1}).",
+    "fr": "⬆ Kestrel {0} est disponible (version actuelle : {1}).",
+    "es": "⬆ Kestrel {0} disponible (actual: {1})."
   },
   "{0} of {1} CPUs": {
     "tr": "{0} / {1} CPU",
@@ -4391,17 +4391,17 @@
     "fr": "Connexion au service perdue : {0}",
     "es": "Conexión con el servicio perdida: {0}"
   },
-  "The RustWTM service went away (it may be restarting); reconnecting…": {
-    "tr": "RustWTM servisi bağlantıyı kapattı (yeniden başlıyor olabilir); yeniden bağlanılıyor…",
+  "The Kestrel service went away (it may be restarting); reconnecting…": {
+    "tr": "Kestrel servisi bağlantıyı kapattı (yeniden başlıyor olabilir); yeniden bağlanılıyor…",
     "de": "Der RustWTM-Dienst ist nicht mehr erreichbar (er startet eventuell neu); Verbindung wird wiederhergestellt…",
-    "fr": "Le service RustWTM ne répond plus (il redémarre peut-être) ; reconnexion…",
-    "es": "El servicio RustWTM dejó de responder (puede que se esté reiniciando); reconectando…"
+    "fr": "Le service Kestrel ne répond plus (il redémarre peut-être) ; reconnexion…",
+    "es": "El servicio Kestrel dejó de responder (puede que se esté reiniciando); reconectando…"
   },
-  "access denied to process {0} (restart RustWTM as administrator)": {
-    "tr": "{0} işlemine erişim reddedildi (RustWTM'i yönetici olarak yeniden başlatın)",
-    "de": "Zugriff auf Prozess {0} verweigert (RustWTM als Administrator neu starten)",
-    "fr": "Accès au processus {0} refusé (redémarrez RustWTM en administrateur)",
-    "es": "Acceso denegado al proceso {0} (reinicie RustWTM como administrador)"
+  "access denied to process {0} (restart Kestrel as administrator)": {
+    "tr": "{0} işlemine erişim reddedildi (Kestrel'i yönetici olarak yeniden başlatın)",
+    "de": "Zugriff auf Prozess {0} verweigert (Kestrel als Administrator neu starten)",
+    "fr": "Accès au processus {0} refusé (redémarrez Kestrel en administrateur)",
+    "es": "Acceso denegado al proceso {0} (reinicie Kestrel como administrador)"
   },
   "access denied to process {0} (Windows protects it even from administrators)": {
     "tr": "{0} işlemine erişim reddedildi (Windows onu yöneticilere karşı da korur)",
@@ -4409,47 +4409,47 @@
     "fr": "Accès au processus {0} refusé (Windows le protège même des administrateurs)",
     "es": "Acceso denegado al proceso {0} (Windows lo protege incluso de los administradores)"
   },
-  "{0}, but the installed service is newer than this window ({1}). Restart RustWTM, or update it with the latest installer.": {
-    "tr": "{0}, ancak kurulu servis bu pencereden daha yeni ({1}). RustWTM'i yeniden başlatın ya da en son yükleyiciyle güncelleyin.",
-    "de": "{0}, aber der installierte Dienst ist neuer als dieses Fenster ({1}). Starten Sie RustWTM neu oder aktualisieren Sie es mit dem neuesten Installationsprogramm.",
-    "fr": "{0}, mais le service installé est plus récent que cette fenêtre ({1}). Redémarrez RustWTM ou mettez-le à jour avec le dernier programme d’installation.",
-    "es": "{0}, pero el servicio instalado es más reciente que esta ventana ({1}). Reinicie RustWTM o actualícelo con el instalador más reciente."
+  "{0}, but the installed service is newer than this window ({1}). Restart Kestrel, or update it with the latest installer.": {
+    "tr": "{0}, ancak kurulu servis bu pencereden daha yeni ({1}). Kestrel'i yeniden başlatın ya da en son yükleyiciyle güncelleyin.",
+    "de": "{0}, aber der installierte Dienst ist neuer als dieses Fenster ({1}). Starten Sie Kestrel neu oder aktualisieren Sie es mit dem neuesten Installationsprogramm.",
+    "fr": "{0}, mais le service installé est plus récent que cette fenêtre ({1}). Redémarrez Kestrel ou mettez-le à jour avec le dernier programme d’installation.",
+    "es": "{0}, pero el servicio instalado es más reciente que esta ventana ({1}). Reinicie Kestrel o actualícelo con el instalador más reciente."
   },
-  "{0}, but another program answers in its place, so RustWTM does not use it.": {
-    "tr": "{0}, ancak onun yerine başka bir program yanıt veriyor; RustWTM bunu kullanmaz.",
-    "de": "{0}, aber an seiner Stelle antwortet ein anderes Programm, daher verwendet RustWTM es nicht.",
-    "fr": "{0}, mais un autre programme répond à sa place ; RustWTM ne l’utilise donc pas.",
-    "es": "{0}, pero otro programa responde en su lugar, así que RustWTM no lo usa."
+  "{0}, but another program answers in its place, so Kestrel does not use it.": {
+    "tr": "{0}, ancak onun yerine başka bir program yanıt veriyor; Kestrel bunu kullanmaz.",
+    "de": "{0}, aber an seiner Stelle antwortet ein anderes Programm, daher verwendet Kestrel es nicht.",
+    "fr": "{0}, mais un autre programme répond à sa place ; Kestrel ne l’utilise donc pas.",
+    "es": "{0}, pero otro programa responde en su lugar, así que Kestrel no lo usa."
   },
-  "The installed RustWTM service is newer than this window ({0}). Restart RustWTM to use it; if this window stays older, update it with the latest installer.": {
-    "tr": "Kurulu RustWTM servisi bu pencereden daha yeni ({0}). Kullanmak için RustWTM'i yeniden başlatın; pencere eski kalırsa en son yükleyiciyle güncelleyin.",
-    "de": "Der installierte RustWTM-Dienst ist neuer als dieses Fenster ({0}). Starten Sie RustWTM neu, um ihn zu nutzen; bleibt dieses Fenster älter, aktualisieren Sie es mit dem neuesten Installationsprogramm.",
-    "fr": "Le service RustWTM installé est plus récent que cette fenêtre ({0}). Redémarrez RustWTM pour l’utiliser ; si cette fenêtre reste plus ancienne, mettez-la à jour avec le dernier programme d’installation.",
-    "es": "El servicio RustWTM instalado es más reciente que esta ventana ({0}). Reinicie RustWTM para usarlo; si esta ventana sigue siendo más antigua, actualícela con el instalador más reciente."
+  "The installed Kestrel service is newer than this window ({0}). Restart Kestrel to use it; if this window stays older, update it with the latest installer.": {
+    "tr": "Kurulu Kestrel servisi bu pencereden daha yeni ({0}). Kullanmak için Kestrel'i yeniden başlatın; pencere eski kalırsa en son yükleyiciyle güncelleyin.",
+    "de": "Der installierte RustWTM-Dienst ist neuer als dieses Fenster ({0}). Starten Sie Kestrel neu, um ihn zu nutzen; bleibt dieses Fenster älter, aktualisieren Sie es mit dem neuesten Installationsprogramm.",
+    "fr": "Le service Kestrel installé est plus récent que cette fenêtre ({0}). Redémarrez Kestrel pour l’utiliser ; si cette fenêtre reste plus ancienne, mettez-la à jour avec le dernier programme d’installation.",
+    "es": "El servicio Kestrel instalado es más reciente que esta ventana ({0}). Reinicie Kestrel para usarlo; si esta ventana sigue siendo más antigua, actualícela con el instalador más reciente."
   },
-  "Another program answers in place of the RustWTM service, so RustWTM does not use it and nothing is limited automatically.": {
-    "tr": "RustWTM servisi yerine başka bir program yanıt veriyor; RustWTM bunu kullanmaz ve hiçbir şey otomatik olarak sınırlanmaz.",
-    "de": "An Stelle des RustWTM-Dienstes antwortet ein anderes Programm; RustWTM verwendet es nicht, und nichts wird automatisch begrenzt.",
-    "fr": "Un autre programme répond à la place du service RustWTM ; RustWTM ne l’utilise pas et rien n’est limité automatiquement.",
-    "es": "Otro programa responde en lugar del servicio RustWTM; RustWTM no lo usa y nada se limita automáticamente."
+  "Another program answers in place of the Kestrel service, so Kestrel does not use it and nothing is limited automatically.": {
+    "tr": "Kestrel servisi yerine başka bir program yanıt veriyor; Kestrel bunu kullanmaz ve hiçbir şey otomatik olarak sınırlanmaz.",
+    "de": "An Stelle des RustWTM-Dienstes antwortet ein anderes Programm; Kestrel verwendet es nicht, und nichts wird automatisch begrenzt.",
+    "fr": "Un autre programme répond à la place du service Kestrel ; Kestrel ne l’utilise pas et rien n’est limité automatiquement.",
+    "es": "Otro programa responde en lugar del servicio Kestrel; Kestrel no lo usa y nada se limita automáticamente."
   },
-  "The RustWTM service is an older version this window cannot talk to; update it. Monitoring and actions use this window's own rights.": {
-    "tr": "RustWTM servisi bu pencerenin iletişim kuramadığı eski bir sürüm; servisi güncelleyin. İzleme ve işlemler bu pencerenin kendi yetkilerini kullanır.",
+  "The Kestrel service is an older version this window cannot talk to; update it. Monitoring and actions use this window's own rights.": {
+    "tr": "Kestrel servisi bu pencerenin iletişim kuramadığı eski bir sürüm; servisi güncelleyin. İzleme ve işlemler bu pencerenin kendi yetkilerini kullanır.",
     "de": "Der RustWTM-Dienst ist eine ältere Version, mit der dieses Fenster nicht sprechen kann; aktualisieren Sie ihn. Überwachung und Aktionen nutzen die eigenen Rechte dieses Fensters.",
-    "fr": "Le service RustWTM est une version plus ancienne avec laquelle cette fenêtre ne peut pas communiquer ; mettez-le à jour. La surveillance et les actions utilisent les droits propres de cette fenêtre.",
-    "es": "El servicio RustWTM es una versión anterior con la que esta ventana no puede comunicarse; actualícelo. La supervisión y las acciones usan los propios permisos de esta ventana."
+    "fr": "Le service Kestrel est une version plus ancienne avec laquelle cette fenêtre ne peut pas communiquer ; mettez-le à jour. La surveillance et les actions utilisent les droits propres de cette fenêtre.",
+    "es": "El servicio Kestrel es una versión anterior con la que esta ventana no puede comunicarse; actualícelo. La supervisión y las acciones usan los propios permisos de esta ventana."
   },
-  "The RustWTM service is newer than this window; restart RustWTM to use it. Until then monitoring and actions use this window's own rights.": {
-    "tr": "RustWTM servisi bu pencereden daha yeni; kullanmak için RustWTM'i yeniden başlatın. O zamana kadar izleme ve işlemler bu pencerenin kendi yetkilerini kullanır.",
-    "de": "Der RustWTM-Dienst ist neuer als dieses Fenster; starten Sie RustWTM neu, um ihn zu nutzen. Bis dahin nutzen Überwachung und Aktionen die eigenen Rechte dieses Fensters.",
-    "fr": "Le service RustWTM est plus récent que cette fenêtre ; redémarrez RustWTM pour l’utiliser. En attendant, la surveillance et les actions utilisent les droits propres de cette fenêtre.",
-    "es": "El servicio RustWTM es más reciente que esta ventana; reinicie RustWTM para usarlo. Hasta entonces, la supervisión y las acciones usan los propios permisos de esta ventana."
+  "The Kestrel service is newer than this window; restart Kestrel to use it. Until then monitoring and actions use this window's own rights.": {
+    "tr": "Kestrel servisi bu pencereden daha yeni; kullanmak için Kestrel'i yeniden başlatın. O zamana kadar izleme ve işlemler bu pencerenin kendi yetkilerini kullanır.",
+    "de": "Der RustWTM-Dienst ist neuer als dieses Fenster; starten Sie Kestrel neu, um ihn zu nutzen. Bis dahin nutzen Überwachung und Aktionen die eigenen Rechte dieses Fensters.",
+    "fr": "Le service Kestrel est plus récent que cette fenêtre ; redémarrez Kestrel pour l’utiliser. En attendant, la surveillance et les actions utilisent les droits propres de cette fenêtre.",
+    "es": "El servicio Kestrel es más reciente que esta ventana; reinicie Kestrel para usarlo. Hasta entonces, la supervisión y las acciones usan los propios permisos de esta ventana."
   },
-  "Another program answers in place of the RustWTM service, so it is not used. Monitoring and actions use this window's own rights.": {
-    "tr": "RustWTM servisi yerine başka bir program yanıt veriyor, bu yüzden kullanılmıyor. İzleme ve işlemler bu pencerenin kendi yetkilerini kullanır.",
+  "Another program answers in place of the Kestrel service, so it is not used. Monitoring and actions use this window's own rights.": {
+    "tr": "Kestrel servisi yerine başka bir program yanıt veriyor, bu yüzden kullanılmıyor. İzleme ve işlemler bu pencerenin kendi yetkilerini kullanır.",
     "de": "An Stelle des RustWTM-Dienstes antwortet ein anderes Programm, daher wird es nicht verwendet. Überwachung und Aktionen nutzen die eigenen Rechte dieses Fensters.",
-    "fr": "Un autre programme répond à la place du service RustWTM ; il n’est donc pas utilisé. La surveillance et les actions utilisent les droits propres de cette fenêtre.",
-    "es": "Otro programa responde en lugar del servicio RustWTM, así que no se usa. La supervisión y las acciones usan los propios permisos de esta ventana."
+    "fr": "Un autre programme répond à la place du service Kestrel ; il n’est donc pas utilisé. La surveillance et les actions utilisent les droits propres de cette fenêtre.",
+    "es": "Otro programa responde en lugar del servicio Kestrel, así que no se usa. La supervisión y las acciones usan los propios permisos de esta ventana."
   },
   "{0} has exited (watched for {1}).": {
     "tr": "{0} sonlandı (izleme süresi {1}).",
@@ -4487,7 +4487,7 @@
     "fr": "{0} : session {1}",
     "es": "{0}: sesión {1}"
   },
-  "Session {0}: access denied (run RustWTM as administrator)": {
+  "Session {0}: access denied (run Kestrel as administrator)": {
     "tr": "Oturum {0}: erişim reddedildi (yönetici olarak çalıştırın)",
     "de": "Sitzung {0}: Zugriff verweigert (als Administrator starten)",
     "fr": "Session {0} : accès refusé (exécutez en administrateur)",
@@ -4571,7 +4571,7 @@
     "fr": "{0} : accès refusé (droits administrateur requis pour tous les utilisateurs)",
     "es": "{0}: acceso denegado (se requiere administrador para todos los usuarios)"
   },
-  "{0} {1}: access denied (run RustWTM as administrator)": {
+  "{0} {1}: access denied (run Kestrel as administrator)": {
     "tr": "{0} {1}: erişim reddedildi (yönetici olarak çalıştırın)",
     "de": "{0} {1}: Zugriff verweigert (als Administrator starten)",
     "fr": "{0} {1} : accès refusé (exécutez en administrateur)",
@@ -4637,11 +4637,11 @@
     "fr": "Échec de l'échantillonnage : {0}",
     "es": "Error de muestreo: {0}"
   },
-  "RustWTM prevented {0} from starting.": {
-    "tr": "RustWTM, {0} programının başlamasını engelledi.",
-    "de": "RustWTM hat den Start von {0} verhindert.",
-    "fr": "RustWTM a empêché le démarrage de {0}.",
-    "es": "RustWTM impidió el inicio de {0}."
+  "Kestrel prevented {0} from starting.": {
+    "tr": "Kestrel, {0} programının başlamasını engelledi.",
+    "de": "Kestrel hat den Start von {0} verhindert.",
+    "fr": "Kestrel a empêché le démarrage de {0}.",
+    "es": "Kestrel impidió el inicio de {0}."
   },
   "These {0} processes will be ended immediately. Unsaved work in them is lost.": {
     "tr": "Bu {0} işlem hemen sonlanacak. Kaydedilmemiş çalışmalar kaybolur.",
@@ -4805,7 +4805,7 @@
     "fr": "lecture {0} · écriture {1}",
     "es": "lectura {0} · escritura {1}"
   },
-  "The installed RustWTM service is a different version ({0}), so nothing is limited automatically. Update it with the installer of version {1}.": {
+  "The installed Kestrel service is a different version ({0}), so nothing is limited automatically. Update it with the installer of version {1}.": {
     "tr": "Kurulu servis farklı sürümde ({0}); otomatik sınırlama yapılmıyor. {1} sürümünün kurulum paketiyle güncelleyin.",
     "de": "Der Dienst hat eine andere Version ({0}); keine automatische Begrenzung. Mit Version {1} aktualisieren.",
     "fr": "Version du service différente ({0}) ; aucune limite automatique. Installez la version {1}.",
@@ -4961,7 +4961,7 @@
     "fr": "Canal : {0}. Modifie la vitesse demandée d'un ventilateur physique. Le rapport cyclique et les tr/min mesurés sont différents.",
     "es": "Canal: {0}. Cambia la velocidad solicitada de un ventilador físico. El ciclo de trabajo y las RPM medidas son distintos."
   },
-  "The bot runs in the RustWTM service, and the installed one is a different version. Update it with the installer of version {0}.": {
+  "The bot runs in the Kestrel service, and the installed one is a different version. Update it with the installer of version {0}.": {
     "tr": "Bot serviste çalışır, ancak kurulu servis farklı sürümde. {0} kurulum paketiyle güncelleyin.",
     "de": "Der Bot läuft im Dienst, dessen Version abweicht. Mit Version {0} aktualisieren.",
     "fr": "Le bot dépend du service, dont la version diffère. Installez la version {0}.",
@@ -5333,7 +5333,7 @@
     "fr": "Échec du rechargement, ancienne configuration conservée : {0}",
     "es": "Error al recargar; se conserva la configuración anterior: {0}"
   },
-  "{0} copies of {1} are running (started by {2}); end them from RustWTM's Overview": {
+  "{0} copies of {1} are running (started by {2}); end them from Kestrel's Overview": {
     "tr": "{1} programının {0} kopyası çalışıyor (başlatan {2}); Genel bakıştan sonlandırabilirsiniz",
     "de": "{0} Kopien von {1} aktiv (gestartet von {2}); in der Übersicht beenden",
     "fr": "{0} copies de {1} actives (lancées par {2}) ; terminez-les dans la vue d'ensemble",
@@ -5723,11 +5723,11 @@
     "fr": "Affichage de la fenêtre : {0} ms en moyenne, {1} ms pour 95 % des images, {2} ms au pire",
     "es": "Dibujo de la ventana: {0} ms de media, {1} ms en el 95 % de los fotogramas, {2} ms en el peor caso"
   },
-  "Rescue core active: CPU {0} kept free for RustWTM and Windows, {1} apps moved off it": {
-    "tr": "Kurtarma çekirdeği etkin: CPU {0} RustWTM ve Windows için boş tutuluyor, {1} uygulama oradan taşındı",
-    "de": "Rettungskern aktiv: CPU {0} bleibt für RustWTM und Windows frei, {1} Apps davon verschoben",
-    "fr": "Cœur de secours actif : CPU {0} gardé libre pour RustWTM et Windows, {1} applis déplacées",
-    "es": "Núcleo de rescate activo: CPU {0} reservada para RustWTM y Windows, {1} apps movidas fuera"
+  "Rescue core active: CPU {0} kept free for Kestrel and Windows, {1} apps moved off it": {
+    "tr": "Kurtarma çekirdeği etkin: CPU {0} Kestrel ve Windows için boş tutuluyor, {1} uygulama oradan taşındı",
+    "de": "Rettungskern aktiv: CPU {0} bleibt für Kestrel und Windows frei, {1} Apps davon verschoben",
+    "fr": "Cœur de secours actif : CPU {0} gardé libre pour Kestrel et Windows, {1} applis déplacées",
+    "es": "Núcleo de rescate activo: CPU {0} reservada para Kestrel y Windows, {1} apps movidas fuera"
   },
   "⛨ Rescue core": {
     "tr": "⛨ Kurtarma çekirdeği",
@@ -5735,23 +5735,23 @@
     "fr": "⛨ Cœur de secours",
     "es": "⛨ Núcleo de rescate"
   },
-  "Reserved for RustWTM": {
-    "tr": "RustWTM için ayrılan",
-    "de": "Für RustWTM reserviert",
-    "fr": "Réservé à RustWTM",
-    "es": "Reservado para RustWTM"
+  "Reserved for Kestrel": {
+    "tr": "Kestrel için ayrılan",
+    "de": "Für Kestrel reserviert",
+    "fr": "Réservé à Kestrel",
+    "es": "Reservado para Kestrel"
   },
-  "Keep one core free for RustWTM when the CPU is overloaded": {
-    "tr": "CPU aşırı yüklendiğinde bir çekirdeği RustWTM için boş tut",
-    "de": "Bei überlasteter CPU einen Kern für RustWTM freihalten",
-    "fr": "Garder un cœur libre pour RustWTM quand le processeur est saturé",
-    "es": "Mantener un núcleo libre para RustWTM cuando la CPU esté saturada"
+  "Keep one core free for Kestrel when the CPU is overloaded": {
+    "tr": "CPU aşırı yüklendiğinde bir çekirdeği Kestrel için boş tut",
+    "de": "Bei überlasteter CPU einen Kern für Kestrel freihalten",
+    "fr": "Garder un cœur libre pour Kestrel quand le processeur est saturé",
+    "es": "Mantener un núcleo libre para Kestrel cuando la CPU esté saturada"
   },
-  "Other apps are moved off that core until the load drops, so RustWTM always responds": {
-    "tr": "Yük düşene kadar diğer uygulamalar o çekirdekten taşınır; böylece RustWTM her zaman yanıt verir",
-    "de": "Andere Apps werden von diesem Kern verschoben, bis die Last sinkt, damit RustWTM immer reagiert",
-    "fr": "Les autres applis quittent ce cœur jusqu'à ce que la charge baisse, pour que RustWTM réponde toujours",
-    "es": "Las demás apps salen de ese núcleo hasta que baje la carga, para que RustWTM responda siempre"
+  "Other apps are moved off that core until the load drops, so Kestrel always responds": {
+    "tr": "Yük düşene kadar diğer uygulamalar o çekirdekten taşınır; böylece Kestrel her zaman yanıt verir",
+    "de": "Andere Apps werden von diesem Kern verschoben, bis die Last sinkt, damit Kestrel immer reagiert",
+    "fr": "Les autres applis quittent ce cœur jusqu'à ce que la charge baisse, pour que Kestrel réponde toujours",
+    "es": "Las demás apps salen de ese núcleo hasta que baje la carga, para que Kestrel responda siempre"
   },
   "When CPU stays above": {
     "tr": "CPU şu değerin üzerinde kalınca",
@@ -6341,11 +6341,11 @@
     "fr": "Impossible de l'ouvrir pour l'arrêter : {0}",
     "es": "No se puede abrir para finalizarlo: {0}"
   },
-  "It cannot be opened to end it: {0}. Restart RustWTM as administrator and try again.": {
-    "tr": "Sonlandırmak için açılamıyor: {0}. RustWTM'i yönetici olarak yeniden başlatıp tekrar deneyin.",
-    "de": "Kann zum Beenden nicht geöffnet werden: {0}. Starten Sie RustWTM als Administrator neu und versuchen Sie es erneut.",
-    "fr": "Impossible de l'ouvrir pour l'arrêter : {0}. Redémarrez RustWTM en administrateur et réessayez.",
-    "es": "No se puede abrir para finalizarlo: {0}. Reinicie RustWTM como administrador e inténtelo de nuevo."
+  "It cannot be opened to end it: {0}. Restart Kestrel as administrator and try again.": {
+    "tr": "Sonlandırmak için açılamıyor: {0}. Kestrel'i yönetici olarak yeniden başlatıp tekrar deneyin.",
+    "de": "Kann zum Beenden nicht geöffnet werden: {0}. Starten Sie Kestrel als Administrator neu und versuchen Sie es erneut.",
+    "fr": "Impossible de l'ouvrir pour l'arrêter : {0}. Redémarrez Kestrel en administrateur et réessayez.",
+    "es": "No se puede abrir para finalizarlo: {0}. Reinicie Kestrel como administrador e inténtelo de nuevo."
   },
   "It is a critical system process: ending it would stop Windows.": {
     "tr": "Kritik bir sistem işlemi: sonlandırmak Windows'u durdurur.",
@@ -6431,11 +6431,11 @@
     "fr": "Envoi réseau",
     "es": "Envío de red"
   },
-  "none right now (per-program traffic needs the RustWTM service or administrator rights)": {
-    "tr": "şu an yok (program başına trafik için RustWTM servisi veya yönetici hakları gerekir)",
+  "none right now (per-program traffic needs the Kestrel service or administrator rights)": {
+    "tr": "şu an yok (program başına trafik için Kestrel servisi veya yönetici hakları gerekir)",
     "de": "derzeit keiner (Verkehr pro Programm erfordert den RustWTM-Dienst oder Administratorrechte)",
-    "fr": "aucun pour l'instant (le trafic par programme nécessite le service RustWTM ou des droits administrateur)",
-    "es": "ninguno ahora (el tráfico por programa requiere el servicio RustWTM o derechos de administrador)"
+    "fr": "aucun pour l'instant (le trafic par programme nécessite le service Kestrel ou des droits administrateur)",
+    "es": "ninguno ahora (el tráfico por programa requiere el servicio Kestrel o derechos de administrador)"
   },
   "Cannot close the connection {0} → {1}: {2}": {
     "tr": "{0} → {1} bağlantısı kapatılamıyor: {2}",
@@ -6557,11 +6557,11 @@
     "fr": "Réseau débloqué pour {0}",
     "es": "Red desbloqueada para {0}"
   },
-  "Remove RustWTM's Windows Firewall rules for it": {
-    "tr": "Onun için RustWTM'in Windows Güvenlik Duvarı kurallarını kaldır",
+  "Remove Kestrel's Windows Firewall rules for it": {
+    "tr": "Onun için Kestrel'in Windows Güvenlik Duvarı kurallarını kaldır",
     "de": "RustWTMs Windows-Firewall-Regeln dafür entfernen",
-    "fr": "Supprimer les règles du Pare-feu Windows de RustWTM pour lui",
-    "es": "Quitar las reglas del Firewall de Windows de RustWTM para él"
+    "fr": "Supprimer les règles du Pare-feu Windows de Kestrel pour lui",
+    "es": "Quitar las reglas del Firewall de Windows de Kestrel para él"
   },
   "The program file of {0} is unknown, so it cannot be blocked": {
     "tr": "{0} programının dosyası bilinmiyor, bu yüzden engellenemiyor",
@@ -6605,11 +6605,11 @@
     "fr": "Aucune lecture ni écriture disque ces dernières secondes.",
     "es": "Sin lecturas ni escrituras de disco en los últimos segundos."
   },
-  "Which files are read and written needs the RustWTM service or administrator rights.": {
-    "tr": "Hangi dosyaların okunup yazıldığını görmek için RustWTM servisi veya yönetici hakları gerekir.",
+  "Which files are read and written needs the Kestrel service or administrator rights.": {
+    "tr": "Hangi dosyaların okunup yazıldığını görmek için Kestrel servisi veya yönetici hakları gerekir.",
     "de": "Welche Dateien gelesen und geschrieben werden, erfordert den RustWTM-Dienst oder Administratorrechte.",
-    "fr": "Voir quels fichiers sont lus et écrits nécessite le service RustWTM ou des droits administrateur.",
-    "es": "Ver qué archivos se leen y escriben requiere el servicio RustWTM o derechos de administrador."
+    "fr": "Voir quels fichiers sont lus et écrits nécessite le service Kestrel ou des droits administrateur.",
+    "es": "Ver qué archivos se leen y escriben requiere el servicio Kestrel o derechos de administrador."
   },
   "More below": {
     "tr": "Aşağıda devamı var",
@@ -6983,11 +6983,11 @@
     "fr": "Suspendu",
     "es": "Suspendido"
   },
-  "Per-process network needs the RustWTM service or administrator rights": {
-    "tr": "İşlem başına ağ için RustWTM servisi veya yönetici hakları gerekir",
+  "Per-process network needs the Kestrel service or administrator rights": {
+    "tr": "İşlem başına ağ için Kestrel servisi veya yönetici hakları gerekir",
     "de": "Netzwerk pro Prozess erfordert den RustWTM-Dienst oder Administratorrechte",
-    "fr": "Le réseau par processus nécessite le service RustWTM ou des droits administrateur",
-    "es": "La red por proceso requiere el servicio RustWTM o derechos de administrador"
+    "fr": "Le réseau par processus nécessite le service Kestrel ou des droits administrateur",
+    "es": "La red por proceso requiere el servicio Kestrel o derechos de administrador"
   },
   "The service could not load this file and keeps its previous or default settings: {0}": {
     "tr": "Servis bu dosyayı yükleyemedi ve önceki ya da varsayılan ayarlarla çalışıyor: {0}",
@@ -7037,17 +7037,17 @@
     "fr": "Tout afficher",
     "es": "Mostrar todo"
   },
-  "Always open RustWTM as administrator": {
-    "de": "RustWTM immer als Administrator öffnen",
-    "es": "Abrir siempre RustWTM como administrador",
-    "fr": "Toujours ouvrir RustWTM en tant qu’administrateur",
-    "tr": "RustWTM’yi her zaman yönetici olarak aç"
+  "Always open Kestrel as administrator": {
+    "de": "Kestrel immer als Administrator öffnen",
+    "es": "Abrir siempre Kestrel como administrador",
+    "fr": "Toujours ouvrir Kestrel en tant qu’administrateur",
+    "tr": "Kestrel’yi her zaman yönetici olarak aç"
   },
-  "Automatic administrator startup requires RustWTM in an administrator-protected installation folder": {
-    "de": "Für den automatischen Administratorstart muss RustWTM in einem geschützten Installationsordner liegen",
+  "Automatic administrator startup requires Kestrel in an administrator-protected installation folder": {
+    "de": "Für den automatischen Administratorstart muss Kestrel in einem geschützten Installationsordner liegen",
     "es": "El inicio automático como administrador requiere una carpeta de instalación protegida",
     "fr": "Le démarrage administrateur automatique nécessite un dossier d’installation protégé",
-    "tr": "Otomatik yönetici başlangıcı için RustWTM yönetici korumalı bir kurulum klasöründe olmalıdır"
+    "tr": "Otomatik yönetici başlangıcı için Kestrel yönetici korumalı bir kurulum klasöründe olmalıdır"
   },
   "Back to disks": {
     "de": "Zurück zu den Datenträgern",
@@ -7067,11 +7067,11 @@
     "fr": "Ouvrir l’analyse du disque",
     "tr": "Disk analizini aç"
   },
-  "Restart RustWTM as administrator to change administrator startup": {
-    "de": "Starten Sie RustWTM als Administrator neu, um den Administratorstart zu ändern",
-    "es": "Reinicie RustWTM como administrador para cambiar este inicio",
-    "fr": "Relancez RustWTM en tant qu’administrateur pour modifier ce démarrage",
-    "tr": "Yönetici başlangıcını değiştirmek için RustWTM’yi yönetici olarak yeniden açın"
+  "Restart Kestrel as administrator to change administrator startup": {
+    "de": "Starten Sie Kestrel als Administrator neu, um den Administratorstart zu ändern",
+    "es": "Reinicie Kestrel como administrador para cambiar este inicio",
+    "fr": "Relancez Kestrel en tant qu’administrateur pour modifier ce démarrage",
+    "tr": "Yönetici başlangıcını değiştirmek için Kestrel’yi yönetici olarak yeniden açın"
   },
   "Saving startup settings…": {
     "de": "Starteinstellungen werden gespeichert…",
@@ -7091,17 +7091,17 @@
     "fr": "Gestionnaire des tâches Windows",
     "es": "Administrador de tareas de Windows"
   },
-  "Open RustWTM whenever Windows starts Task Manager. Applies to all users.": {
-    "tr": "Windows Görev Yöneticisi yerine RustWTM açılsın. Tüm kullanıcılar için geçerlidir.",
-    "de": "RustWTM statt des Windows-Task-Managers öffnen. Gilt für alle Benutzer.",
-    "fr": "Ouvrir RustWTM à la place du Gestionnaire des tâches Windows. Pour tous les utilisateurs.",
-    "es": "Abrir RustWTM en lugar del Administrador de tareas de Windows. Se aplica a todos los usuarios."
+  "Open Kestrel whenever Windows starts Task Manager. Applies to all users.": {
+    "tr": "Windows Görev Yöneticisi yerine Kestrel açılsın. Tüm kullanıcılar için geçerlidir.",
+    "de": "Kestrel statt des Windows-Task-Managers öffnen. Gilt für alle Benutzer.",
+    "fr": "Ouvrir Kestrel à la place du Gestionnaire des tâches Windows. Pour tous les utilisateurs.",
+    "es": "Abrir Kestrel en lugar del Administrador de tareas de Windows. Se aplica a todos los usuarios."
   },
-  "Use RustWTM for Ctrl+Shift+Esc": {
-    "tr": "Ctrl+Shift+Esc ile RustWTM’i aç",
-    "de": "RustWTM mit Strg+Umschalt+Esc öffnen",
-    "fr": "Ouvrir RustWTM avec Ctrl+Maj+Échap",
-    "es": "Abrir RustWTM con Ctrl+Mayús+Esc"
+  "Use Kestrel for Ctrl+Shift+Esc": {
+    "tr": "Ctrl+Shift+Esc ile Kestrel’i aç",
+    "de": "Kestrel mit Strg+Umschalt+Esc öffnen",
+    "fr": "Ouvrir Kestrel avec Ctrl+Maj+Échap",
+    "es": "Abrir Kestrel con Ctrl+Mayús+Esc"
   },
   "Another application currently replaces Task Manager. Restore it there first.": {
     "tr": "Görev Yöneticisi’nin yerini başka bir uygulama almış. Önce o uygulamadan Windows Görev Yöneticisi’ne dönün.",
@@ -7133,17 +7133,17 @@
     "fr": "Une autre application contrôle le remplacement du Gestionnaire des tâches",
     "es": "Otra aplicación controla el reemplazo del Administrador de tareas"
   },
-  "Restart RustWTM as administrator to change the Task Manager replacement": {
-    "tr": "Görev Yöneticisi yönlendirmesini değiştirmek için RustWTM’i yönetici olarak yeniden başlatın",
-    "de": "RustWTM als Administrator neu starten, um den Task-Manager-Ersatz zu ändern",
-    "fr": "Redémarrez RustWTM en tant qu’administrateur pour modifier le remplacement du Gestionnaire des tâches",
-    "es": "Reinicie RustWTM como administrador para cambiar el reemplazo del Administrador de tareas"
+  "Restart Kestrel as administrator to change the Task Manager replacement": {
+    "tr": "Görev Yöneticisi yönlendirmesini değiştirmek için Kestrel’i yönetici olarak yeniden başlatın",
+    "de": "Kestrel als Administrator neu starten, um den Task-Manager-Ersatz zu ändern",
+    "fr": "Redémarrez Kestrel en tant qu’administrateur pour modifier le remplacement du Gestionnaire des tâches",
+    "es": "Reinicie Kestrel como administrador para cambiar el reemplazo del Administrador de tareas"
   },
-  "Task Manager replacement requires an administrator-protected RustWTM installation": {
-    "tr": "Görev Yöneticisi yönlendirmesi, yönetici korumalı bir RustWTM kurulumu gerektirir",
+  "Task Manager replacement requires an administrator-protected Kestrel installation": {
+    "tr": "Görev Yöneticisi yönlendirmesi, yönetici korumalı bir Kestrel kurulumu gerektirir",
     "de": "Der Task-Manager-Ersatz erfordert eine administratorgeschützte RustWTM-Installation",
-    "fr": "Le remplacement du Gestionnaire des tâches nécessite une installation de RustWTM protégée par l’administrateur",
-    "es": "El reemplazo del Administrador de tareas requiere una instalación de RustWTM protegida por el administrador"
+    "fr": "Le remplacement du Gestionnaire des tâches nécessite une installation de Kestrel protégée par l’administrateur",
+    "es": "El reemplazo del Administrador de tareas requiere una instalación de Kestrel protegida por el administrador"
   },
   "All services": {
     "tr": "Tüm servisler",
@@ -7877,11 +7877,11 @@
     "fr": "Profils de protection",
     "es": "Perfiles de protección"
   },
-  "Profiles change RustWTM policy settings after review; they do not silently change Windows power plans.": {
-    "tr": "Profiller incelemeden sonra RustWTM ilke ayarlarını değiştirir; Windows güç planlarını sessizce değiştirmez.",
+  "Profiles change Kestrel policy settings after review; they do not silently change Windows power plans.": {
+    "tr": "Profiller incelemeden sonra Kestrel ilke ayarlarını değiştirir; Windows güç planlarını sessizce değiştirmez.",
     "de": "Profile ändern nach Prüfung die RustWTM-Regeln; Windows-Energiepläne werden nicht unbemerkt geändert.",
-    "fr": "Les profils modifient les règles RustWTM après examen, sans modifier discrètement les modes d’alimentation Windows.",
-    "es": "Los perfiles cambian las políticas de RustWTM tras revisarlas, sin modificar silenciosamente los planes de energía de Windows."
+    "fr": "Les profils modifient les règles Kestrel après examen, sans modifier discrètement les modes d’alimentation Windows.",
+    "es": "Los perfiles cambian las políticas de Kestrel tras revisarlas, sin modificar silenciosamente los planes de energía de Windows."
   },
   "Saved rules": {
     "tr": "Kayıtlı kurallar",
@@ -8099,11 +8099,11 @@
     "fr": "Raccourcis clavier",
     "es": "Atajos de teclado"
   },
-  "Welcome to RustWTM": {
-    "tr": "RustWTM'e hoş geldiniz",
-    "de": "Willkommen bei RustWTM",
-    "fr": "Bienvenue dans RustWTM",
-    "es": "Bienvenido a RustWTM"
+  "Welcome to Kestrel": {
+    "tr": "Kestrel'e hoş geldiniz",
+    "de": "Willkommen bei Kestrel",
+    "fr": "Bienvenue dans Kestrel",
+    "es": "Bienvenido a Kestrel"
   },
   "Understand your PC, inspect changes and keep important work responsive.": {
     "tr": "Bilgisayarınızı tanıyın, değişiklikleri inceleyin, önemli işlerinizi akıcı tutun.",
@@ -8435,11 +8435,11 @@
     "fr": "Afficher les mesures dans des icônes numériques distinctes, même quand la fenêtre est masquée.",
     "es": "Mostrar las mediciones en iconos numéricos separados, incluso con la ventana oculta."
   },
-  "Keep the RustWTM logo icon": {
-    "tr": "RustWTM logo simgesini koru",
+  "Keep the Kestrel logo icon": {
+    "tr": "Kestrel logo simgesini koru",
     "de": "RustWTM-Logo beibehalten",
-    "fr": "Conserver l’icône du logo RustWTM",
-    "es": "Mantener el icono del logotipo RustWTM"
+    "fr": "Conserver l’icône du logo Kestrel",
+    "es": "Mantener el icono del logotipo Kestrel"
   },
   "The logo stays available if no number icon is active. Windows controls which icons are pinned.": {
     "tr": "Etkin sayı simgesi yoksa logo görünür kalır. Sabitlenen simgeleri Windows yönetir.",
@@ -8693,11 +8693,11 @@
     "fr": "L'utiliser depuis d'autres applis d'IA (MCP)",
     "es": "Usarlo desde otras apps de IA (MCP)"
   },
-  "Claude Desktop, Claude Code and other MCP clients can query RustWTM directly. Add this command as a stdio MCP server:": {
-    "tr": "Claude Desktop, Claude Code ve diğer MCP istemcileri RustWTM'yi doğrudan sorgulayabilir. Bu komutu stdio MCP sunucusu olarak ekleyin:",
-    "de": "Claude Desktop, Claude Code und andere MCP-Clients können RustWTM direkt abfragen. Fügen Sie diesen Befehl als stdio-MCP-Server hinzu:",
-    "fr": "Claude Desktop, Claude Code et d'autres clients MCP peuvent interroger RustWTM directement. Ajoutez cette commande comme serveur MCP stdio :",
-    "es": "Claude Desktop, Claude Code y otros clientes MCP pueden consultar RustWTM directamente. Agregue este comando como servidor MCP stdio:"
+  "Claude Desktop, Claude Code and other MCP clients can query Kestrel directly. Add this command as a stdio MCP server:": {
+    "tr": "Claude Desktop, Claude Code ve diğer MCP istemcileri Kestrel'yi doğrudan sorgulayabilir. Bu komutu stdio MCP sunucusu olarak ekleyin:",
+    "de": "Claude Desktop, Claude Code und andere MCP-Clients können Kestrel direkt abfragen. Fügen Sie diesen Befehl als stdio-MCP-Server hinzu:",
+    "fr": "Claude Desktop, Claude Code et d'autres clients MCP peuvent interroger Kestrel directement. Ajoutez cette commande comme serveur MCP stdio :",
+    "es": "Claude Desktop, Claude Code y otros clientes MCP pueden consultar Kestrel directamente. Agregue este comando como servidor MCP stdio:"
   },
   "Copy": {
     "tr": "Kopyala",
@@ -8879,11 +8879,11 @@
     "fr": "Quels programmes de démarrage puis-je désactiver sans risque ?",
     "es": "¿Qué programas de inicio puedo desactivar sin riesgo?"
   },
-  "Explain what RustWTM did recently": {
-    "tr": "RustWTM'nin son zamanlarda ne yaptığını açıkla",
-    "de": "Erkläre, was RustWTM zuletzt getan hat",
-    "fr": "Explique ce que RustWTM a fait récemment",
-    "es": "Explica qué hizo RustWTM recientemente"
+  "Explain what Kestrel did recently": {
+    "tr": "Kestrel'nin son zamanlarda ne yaptığını açıkla",
+    "de": "Erkläre, was Kestrel zuletzt getan hat",
+    "fr": "Explique ce que Kestrel a fait récemment",
+    "es": "Explica qué hizo Kestrel recientemente"
   },
   "Does anything look suspicious?": {
     "tr": "Şüpheli görünen bir şey var mı?",
@@ -9588,7 +9588,7 @@
     "es": "Abrir una vez el Administrador de tareas de Windows"
   },
   "Starts the real Task Manager this time; Ctrl+Shift+Esc still opens RustWTM.": {
-    "tr": "Bu kez gerçek Görev Yöneticisi'ni başlatır; Ctrl+Shift+Esc yine RustWTM'i açar.",
+    "tr": "Bu kez gerçek Görev Yöneticisi'ni başlatır; Ctrl+Shift+Esc yine Kestrel'i açar.",
     "de": "Startet diesmal den echten Task-Manager; Strg+Umschalt+Esc öffnet weiterhin RustWTM.",
     "fr": "Lance cette fois le vrai Gestionnaire des tâches ; Ctrl+Maj+Échap ouvre toujours RustWTM.",
     "es": "Inicia esta vez el Administrador de tareas real; Ctrl+Mayús+Esc sigue abriendo RustWTM."
@@ -10079,11 +10079,11 @@
     "fr": "Toujours au premier plan",
     "es": "Siempre visible"
   },
-  "Keeps the RustWTM window above other windows.": {
-    "tr": "RustWTM penceresini diğer pencerelerin üstünde tutar.",
+  "Keeps the Kestrel window above other windows.": {
+    "tr": "Kestrel penceresini diğer pencerelerin üstünde tutar.",
     "de": "Hält das RustWTM-Fenster über anderen Fenstern.",
-    "fr": "Garde la fenêtre RustWTM au-dessus des autres fenêtres.",
-    "es": "Mantiene la ventana de RustWTM sobre las demás ventanas."
+    "fr": "Garde la fenêtre Kestrel au-dessus des autres fenêtres.",
+    "es": "Mantiene la ventana de Kestrel sobre las demás ventanas."
   },
   "Peak working set": {
     "tr": "En yüksek çalışma kümesi",
@@ -10151,11 +10151,11 @@
     "fr": "Moteur GPU",
     "es": "Motor de GPU"
   },
-  "{0} \"{1}\" (PID {2})? A realtime process runs before Windows itself, so a busy one can make the mouse, keyboard and disk stop responding. Windows gives High instead unless RustWTM runs as administrator or through its service.": {
-    "tr": "{0}: \"{1}\" (PID {2})? Gerçek zamanlı bir işlem Windows'un kendisinden önce çalışır; meşgul olursa fare, klavye ve disk yanıt vermeyebilir. RustWTM yönetici olarak ya da servisi üzerinden çalışmıyorsa Windows bunun yerine Yüksek uygular.",
-    "de": "{0} \"{1}\" (PID {2})? Ein Echtzeitprozess läuft noch vor Windows selbst; ist er ausgelastet, reagieren Maus, Tastatur und Datenträger womöglich nicht mehr. Ohne Administratorrechte oder Dienst für RustWTM setzt Windows stattdessen Hoch.",
-    "fr": "{0} « {1} » (PID {2}) ? Un processus en temps réel passe avant Windows lui-même ; s'il est occupé, la souris, le clavier et le disque peuvent ne plus répondre. Sans droits administrateur ni service pour RustWTM, Windows applique Haute à la place.",
-    "es": "¿{0} \"{1}\" (PID {2})? Un proceso en tiempo real se ejecuta antes que el propio Windows; si está ocupado, el ratón, el teclado y el disco pueden dejar de responder. Si RustWTM no se ejecuta como administrador ni a través de su servicio, Windows aplica Alta en su lugar."
+  "{0} \"{1}\" (PID {2})? A realtime process runs before Windows itself, so a busy one can make the mouse, keyboard and disk stop responding. Windows gives High instead unless Kestrel runs as administrator or through its service.": {
+    "tr": "{0}: \"{1}\" (PID {2})? Gerçek zamanlı bir işlem Windows'un kendisinden önce çalışır; meşgul olursa fare, klavye ve disk yanıt vermeyebilir. Kestrel yönetici olarak ya da servisi üzerinden çalışmıyorsa Windows bunun yerine Yüksek uygular.",
+    "de": "{0} \"{1}\" (PID {2})? Ein Echtzeitprozess läuft noch vor Windows selbst; ist er ausgelastet, reagieren Maus, Tastatur und Datenträger womöglich nicht mehr. Ohne Administratorrechte oder Dienst für Kestrel setzt Windows stattdessen Hoch.",
+    "fr": "{0} « {1} » (PID {2}) ? Un processus en temps réel passe avant Windows lui-même ; s'il est occupé, la souris, le clavier et le disque peuvent ne plus répondre. Sans droits administrateur ni service pour Kestrel, Windows applique Haute à la place.",
+    "es": "¿{0} \"{1}\" (PID {2})? Un proceso en tiempo real se ejecuta antes que el propio Windows; si está ocupado, el ratón, el teclado y el disco pueden dejar de responder. Si Kestrel no se ejecuta como administrador ni a través de su servicio, Windows aplica Alta en su lugar."
   },
   "Default start page": {
     "tr": "Varsayılan açılış sayfası",
@@ -10223,11 +10223,11 @@
     "fr": "Processeur au démarrage : {0} · E/S disque au démarrage : {1}",
     "es": "CPU al inicio: {0} · E/S de disco al inicio: {1}"
   },
-  "Startup impact needs the RustWTM service or administrator rights.": {
-    "tr": "Başlangıç etkisi için RustWTM servisi veya yönetici hakları gerekir.",
+  "Startup impact needs the Kestrel service or administrator rights.": {
+    "tr": "Başlangıç etkisi için Kestrel servisi veya yönetici hakları gerekir.",
     "de": "Startauswirkungen erfordern den RustWTM-Dienst oder Administratorrechte.",
-    "fr": "L'impact au démarrage nécessite le service RustWTM ou les droits d'administrateur.",
-    "es": "El impacto de inicio requiere el servicio de RustWTM o derechos de administrador."
+    "fr": "L'impact au démarrage nécessite le service Kestrel ou les droits d'administrateur.",
+    "es": "El impacto de inicio requiere el servicio de Kestrel o derechos de administrador."
   },
   "Battery saver": {
     "tr": "Pil tasarrufu",
@@ -11669,11 +11669,11 @@
     "fr": "Toutes les sources",
     "es": "Todos los orígenes"
   },
-  "Logged by the RustWTM service at the time shown, and kept by the service while it runs.": {
-    "tr": "RustWTM servisi tarafından gösterilen zamanda kaydedildi; servis çalıştığı sürece saklanır.",
+  "Logged by the Kestrel service at the time shown, and kept by the service while it runs.": {
+    "tr": "Kestrel servisi tarafından gösterilen zamanda kaydedildi; servis çalıştığı sürece saklanır.",
     "de": "Vom RustWTM-Dienst zur angezeigten Zeit protokolliert und vom Dienst aufbewahrt, solange er läuft.",
-    "fr": "Consigné par le service RustWTM à l'heure indiquée, et conservé par le service tant qu'il fonctionne.",
-    "es": "Registrado por el servicio RustWTM a la hora indicada y conservado por el servicio mientras se ejecuta."
+    "fr": "Consigné par le service Kestrel à l'heure indiquée, et conservé par le service tant qu'il fonctionne.",
+    "es": "Registrado por el servicio Kestrel a la hora indicada y conservado por el servicio mientras se ejecuta."
   },
   "Done from this window without the service; kept only until the window closes.": {
     "tr": "Servis olmadan bu pencereden yapıldı; yalnızca pencere kapanana kadar saklanır.",
@@ -11771,9 +11771,9 @@
     "fr": "La mise à jour vers {0} a été arrêtée : le programme d'installation a changé après sa vérification. Rien n'a été installé.",
     "es": "Se detuvo la actualización a {0}: el instalador cambió después de comprobarse. No se instaló nada."
   },
-  "The update to {0} was stopped: the installer is not signed by this RustWTM's publisher. Nothing was installed; download it from the release page instead.": {
-    "tr": "{0} güncellemesi durduruldu: yükleyici bu RustWTM'nin yayıncısı tarafından imzalanmamış. Hiçbir şey kurulmadı; bunun yerine sürüm sayfasından indirin.",
-    "de": "Das Update auf {0} wurde gestoppt: Das Installationsprogramm ist nicht vom Herausgeber dieses RustWTM signiert. Nichts wurde installiert; laden Sie es stattdessen von der Release-Seite herunter.",
+  "The update to {0} was stopped: the installer is not signed by this Kestrel's publisher. Nothing was installed; download it from the release page instead.": {
+    "tr": "{0} güncellemesi durduruldu: yükleyici bu Kestrel'nin yayıncısı tarafından imzalanmamış. Hiçbir şey kurulmadı; bunun yerine sürüm sayfasından indirin.",
+    "de": "Das Update auf {0} wurde gestoppt: Das Installationsprogramm ist nicht vom Herausgeber dieses Kestrel signiert. Nichts wurde installiert; laden Sie es stattdessen von der Release-Seite herunter.",
     "fr": "La mise à jour vers {0} a été arrêtée : le programme d'installation n'est pas signé par l'éditeur de ce RustWTM. Rien n'a été installé ; téléchargez-le plutôt depuis la page de la version.",
     "es": "Se detuvo la actualización a {0}: el instalador no está firmado por el editor de este RustWTM. No se instaló nada; descárguelo desde la página de la versión."
   },
@@ -11789,11 +11789,11 @@
     "fr": "La mise à jour vers {0} n'a pas pu démarrer (erreur Windows {1}).",
     "es": "La actualización a {0} no pudo iniciarse (error de Windows {1})."
   },
-  "Downloads the installer, checks it against its published SHA-256 and, when this RustWTM is signed, that the same publisher signed it, installs it (Windows asks for administrator rights) and restarts RustWTM": {
-    "tr": "Yükleyiciyi indirir, yayımlanan SHA-256 değeriyle ve bu RustWTM imzalıysa aynı yayıncının imzaladığıyla denetler, kurar (Windows yönetici izni ister) ve RustWTM'yi yeniden başlatır",
-    "de": "Lädt das Installationsprogramm herunter, prüft es anhand seiner veröffentlichten SHA-256 und, wenn dieses RustWTM signiert ist, ob derselbe Herausgeber es signiert hat, installiert es (Windows fragt nach Administratorrechten) und startet RustWTM neu",
-    "fr": "Télécharge le programme d'installation, le vérifie avec son SHA-256 publié et, si ce RustWTM est signé, vérifie que le même éditeur l'a signé, l'installe (Windows demande les droits d'administrateur) et redémarre RustWTM",
-    "es": "Descarga el instalador, lo comprueba con su SHA-256 publicado y, si este RustWTM está firmado, que lo firmó el mismo editor, lo instala (Windows pide permisos de administrador) y reinicia RustWTM"
+  "Downloads the installer, checks it against its published SHA-256 and, when this Kestrel is signed, that the same publisher signed it, installs it (Windows asks for administrator rights) and restarts Kestrel": {
+    "tr": "Yükleyiciyi indirir, yayımlanan SHA-256 değeriyle ve bu Kestrel imzalıysa aynı yayıncının imzaladığıyla denetler, kurar (Windows yönetici izni ister) ve Kestrel'yi yeniden başlatır",
+    "de": "Lädt das Installationsprogramm herunter, prüft es anhand seiner veröffentlichten SHA-256 und, wenn dieses Kestrel signiert ist, ob derselbe Herausgeber es signiert hat, installiert es (Windows fragt nach Administratorrechten) und startet Kestrel neu",
+    "fr": "Télécharge le programme d'installation, le vérifie avec son SHA-256 publié et, si ce Kestrel est signé, vérifie que le même éditeur l'a signé, l'installe (Windows demande les droits d'administrateur) et redémarre Kestrel",
+    "es": "Descarga el instalador, lo comprueba con su SHA-256 publicado y, si este Kestrel está firmado, que lo firmó el mismo editor, lo instala (Windows pide permisos de administrador) y reinicia Kestrel"
   },
   "Choose which cores apps run on": {
     "tr": "Uygulamaların hangi çekirdeklerde çalışacağını seçin",
@@ -11813,11 +11813,11 @@
     "fr": "Surveillance seule : le placement sur les cœurs n'apparaît que dans le journal des événements. Choisissez « Actif » dans les paramètres.",
     "es": "Solo supervisión: la ubicación en núcleos solo se muestra en el registro de eventos. Cambie a \"Aplicando\" en Configuración."
   },
-  "Run RustWTM as administrator to change core placement.": {
-    "tr": "Çekirdek yerleşimini değiştirmek için RustWTM'i yönetici olarak çalıştırın.",
-    "de": "RustWTM als Administrator starten, um die Kernzuweisung zu ändern.",
-    "fr": "Exécutez RustWTM en administrateur pour modifier le placement sur les cœurs.",
-    "es": "Ejecute RustWTM como administrador para cambiar la ubicación en núcleos."
+  "Run Kestrel as administrator to change core placement.": {
+    "tr": "Çekirdek yerleşimini değiştirmek için Kestrel'i yönetici olarak çalıştırın.",
+    "de": "Kestrel als Administrator starten, um die Kernzuweisung zu ändern.",
+    "fr": "Exécutez Kestrel en administrateur pour modifier le placement sur les cœurs.",
+    "es": "Ejecute Kestrel como administrador para cambiar la ubicación en núcleos."
   },
   "Processors": {
     "tr": "İşlemciler",
@@ -11837,11 +11837,11 @@
     "fr": "Placés actuellement",
     "es": "Ubicados ahora"
   },
-  "The service does not report core placement. Start the RustWTM service to see it.": {
-    "tr": "Servis çekirdek yerleşimini bildirmiyor. Görmek için RustWTM servisini başlatın.",
+  "The service does not report core placement. Start the Kestrel service to see it.": {
+    "tr": "Servis çekirdek yerleşimini bildirmiyor. Görmek için Kestrel servisini başlatın.",
     "de": "Der Dienst meldet keine Kernzuweisung. Starten Sie den RustWTM-Dienst, um sie zu sehen.",
-    "fr": "Le service ne signale aucun placement sur les cœurs. Démarrez le service RustWTM pour le voir.",
-    "es": "El servicio no informa de la ubicación en núcleos. Inicie el servicio RustWTM para verla."
+    "fr": "Le service ne signale aucun placement sur les cœurs. Démarrez le service Kestrel pour le voir.",
+    "es": "El servicio no informa de la ubicación en núcleos. Inicie el servicio Kestrel para verla."
   },
   "Entries": {
     "tr": "Çekirdek kuralları",
@@ -12047,11 +12047,11 @@
     "fr": "Inclure les programmes qu'il lance",
     "es": "Incluir los programas que inicia"
   },
-  "Windows does not pass core choices on to child processes; RustWTM places them as well.": {
-    "tr": "Windows çekirdek seçimlerini alt işlemlere aktarmaz; RustWTM onları da yerleştirir.",
-    "de": "Windows gibt die Kernwahl nicht an Unterprozesse weiter; RustWTM weist ihnen die Kerne ebenfalls zu.",
-    "fr": "Windows ne transmet pas le choix des cœurs aux processus enfants ; RustWTM les place aussi.",
-    "es": "Windows no transmite la elección de núcleos a los procesos hijos; RustWTM también los ubica."
+  "Windows does not pass core choices on to child processes; Kestrel places them as well.": {
+    "tr": "Windows çekirdek seçimlerini alt işlemlere aktarmaz; Kestrel onları da yerleştirir.",
+    "de": "Windows gibt die Kernwahl nicht an Unterprozesse weiter; Kestrel weist ihnen die Kerne ebenfalls zu.",
+    "fr": "Windows ne transmet pas le choix des cœurs aux processus enfants ; Kestrel les place aussi.",
+    "es": "Windows no transmite la elección de núcleos a los procesos hijos; Kestrel también los ubica."
   },
   "The app runs only on its reserved cores": {
     "tr": "Uygulama yalnızca kendisine tahsis edilen çekirdeklerde çalışır",
@@ -12323,11 +12323,11 @@
     "fr": "L'ordinateur et l'écran",
     "es": "El equipo y la pantalla"
   },
-  "While one of an entry's programs runs, RustWTM switches to its power plan and can keep the computer awake. When they exit, the previous plan comes back, unless you chose another one meanwhile. Game mode's plan comes first, then the entries in this order.": {
-    "tr": "Bir kuralın programlarından biri çalışırken RustWTM o kuralın güç planına geçer ve bilgisayarı uyanık tutabilir. Programlar kapanınca önceki plan geri gelir; bu arada başka bir plan seçtiyseniz o kalır. Önce oyun modunun planı, sonra buradaki sırayla kurallar geçerli olur.",
-    "de": "Solange eines der Programme eines Eintrags läuft, wechselt RustWTM zu dessen Energieplan und kann den Computer wach halten. Werden sie beendet, kehrt der vorherige Plan zurück, außer Sie haben inzwischen einen anderen gewählt. Der Plan des Spielmodus hat Vorrang, danach folgen die Einträge in dieser Reihenfolge.",
-    "fr": "Tant qu'un des programmes d'une entrée s'exécute, RustWTM passe à son plan d'alimentation et peut garder l'ordinateur éveillé. Quand ils se ferment, le plan précédent revient, sauf si vous en avez choisi un autre entre-temps. Le plan du mode jeu passe en premier, puis les entrées dans cet ordre.",
-    "es": "Mientras se ejecuta uno de los programas de una entrada, RustWTM cambia a su plan de energía y puede mantener el equipo activo. Cuando se cierran, vuelve el plan anterior, salvo que haya elegido otro mientras tanto. Primero va el plan del modo juego y después las entradas en este orden."
+  "While one of an entry's programs runs, Kestrel switches to its power plan and can keep the computer awake. When they exit, the previous plan comes back, unless you chose another one meanwhile. Game mode's plan comes first, then the entries in this order.": {
+    "tr": "Bir kuralın programlarından biri çalışırken Kestrel o kuralın güç planına geçer ve bilgisayarı uyanık tutabilir. Programlar kapanınca önceki plan geri gelir; bu arada başka bir plan seçtiyseniz o kalır. Önce oyun modunun planı, sonra buradaki sırayla kurallar geçerli olur.",
+    "de": "Solange eines der Programme eines Eintrags läuft, wechselt Kestrel zu dessen Energieplan und kann den Computer wach halten. Werden sie beendet, kehrt der vorherige Plan zurück, außer Sie haben inzwischen einen anderen gewählt. Der Plan des Spielmodus hat Vorrang, danach folgen die Einträge in dieser Reihenfolge.",
+    "fr": "Tant qu'un des programmes d'une entrée s'exécute, Kestrel passe à son plan d'alimentation et peut garder l'ordinateur éveillé. Quand ils se ferment, le plan précédent revient, sauf si vous en avez choisi un autre entre-temps. Le plan du mode jeu passe en premier, puis les entrées dans cet ordre.",
+    "es": "Mientras se ejecuta uno de los programas de una entrada, Kestrel cambia a su plan de energía y puede mantener el equipo activo. Cuando se cierran, vuelve el plan anterior, salvo que haya elegido otro mientras tanto. Primero va el plan del modo juego y después las entradas en este orden."
   },
   "Monitoring only: power plans and keeping awake are only previewed in the event log. Switch to Enforcing in Settings.": {
     "tr": "Yalnızca izleme: güç planları ve uyanık tutma sadece olay günlüğünde gösterilir. Ayarlar'da \"Uygulanıyor\" seçeneğine geçin.",
@@ -12335,11 +12335,11 @@
     "fr": "Surveillance seule : les plans d'alimentation et le maintien en éveil n'apparaissent que dans le journal des événements. Choisissez « Actif » dans les paramètres.",
     "es": "Solo supervisión: los cambios de plan de energía y de suspensión solo se muestran en el registro de eventos. Cambie a \"Aplicando\" en Configuración."
   },
-  "Run RustWTM as administrator to change these entries.": {
-    "tr": "Bu kuralları değiştirmek için RustWTM'i yönetici olarak çalıştırın.",
-    "de": "RustWTM als Administrator starten, um diese Einträge zu ändern.",
-    "fr": "Exécutez RustWTM en administrateur pour modifier ces entrées.",
-    "es": "Ejecute RustWTM como administrador para cambiar estas entradas."
+  "Run Kestrel as administrator to change these entries.": {
+    "tr": "Bu kuralları değiştirmek için Kestrel'i yönetici olarak çalıştırın.",
+    "de": "Kestrel als Administrator starten, um diese Einträge zu ändern.",
+    "fr": "Exécutez Kestrel en administrateur pour modifier ces entrées.",
+    "es": "Ejecute Kestrel como administrador para cambiar estas entradas."
   },
   "Now": {
     "tr": "Şu an",
@@ -12377,11 +12377,11 @@
     "fr": "L'ordinateur et l'écran restent allumés pour {0}",
     "es": "El equipo y la pantalla siguen encendidos por {0}"
   },
-  "The screen stays on while the RustWTM window runs, also in the tray.": {
-    "tr": "RustWTM penceresi çalışırken ekran açık kalır, tepsideyken de.",
+  "The screen stays on while the Kestrel window runs, also in the tray.": {
+    "tr": "Kestrel penceresi çalışırken ekran açık kalır, tepsideyken de.",
     "de": "Der Bildschirm bleibt an, solange das RustWTM-Fenster läuft, auch im Infobereich.",
-    "fr": "L'écran reste allumé tant que la fenêtre de RustWTM est ouverte, même dans la zone de notification.",
-    "es": "La pantalla sigue encendida mientras la ventana de RustWTM esté abierta, también en el área de notificación."
+    "fr": "L'écran reste allumé tant que la fenêtre de Kestrel est ouverte, même dans la zone de notification.",
+    "es": "La pantalla sigue encendida mientras la ventana de Kestrel esté abierta, también en el área de notificación."
   },
   "{0}: its programs just exited": {
     "tr": "{0}: programları az önce kapandı",

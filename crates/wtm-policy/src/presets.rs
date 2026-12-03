@@ -199,7 +199,7 @@ mod tests {
             let text = set_preset(DEFAULT_CONFIG_TOML, p).unwrap();
             let c = Config::from_toml(&text).unwrap();
             assert_eq!(Preset::of(&c.governor), Some(p), "{p:?}");
-            assert!(text.contains("# RustWTM configuration"), "comments kept");
+            assert!(text.contains("# Kestrel configuration"), "comments kept");
             assert!(!p.label().is_empty() && !p.description().is_empty());
         }
         // Off keeps the tuned values, so switching back restores the level.

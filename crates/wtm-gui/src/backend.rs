@@ -73,8 +73,8 @@ pub type ThreadStack = (
 /// Per-app summaries plus the service's current long-term findings.
 pub type AppHistory = (Vec<AppStats>, Vec<Finding>);
 
-const NO_SERVICE: &str = "Usage history is recorded by the RustWTM service";
-const NO_CONFIG: &str = "The configuration belongs to the RustWTM service";
+const NO_SERVICE: &str = "Usage history is recorded by the Kestrel service";
+const NO_CONFIG: &str = "The configuration belongs to the Kestrel service";
 
 /// Why `what` (one of the constants above) is unavailable: the service is not
 /// running, or it is another version that this window cannot talk to.
@@ -113,11 +113,11 @@ impl ServiceProblem {
                 )
             }
             Self::Newer => crate::i18n::format(
-                "{0}, but the installed service is newer than this window ({1}). Restart RustWTM, or update it with the latest installer.",
+                "{0}, but the installed service is newer than this window ({1}). Restart Kestrel, or update it with the latest installer.",
                 &[what.to_string(), error.to_string()],
             ),
             Self::Impostor => crate::i18n::format(
-                "{0}, but another program answers in its place, so RustWTM does not use it.",
+                "{0}, but another program answers in its place, so Kestrel does not use it.",
                 &[what.to_string()],
             ),
             Self::NotRunning => {
@@ -133,7 +133,7 @@ pub fn service_problem(error: Option<&str>) -> ServiceProblem {
     let Some(error) = error else {
         return ServiceProblem::NotRunning;
     };
-    if error.contains("not served by the RustWTM service") {
+    if error.contains("not served by the Kestrel service") {
         return ServiceProblem::Impostor;
     }
     if let Some(rest) = error.strip_prefix("service speaks protocol ")
@@ -624,7 +624,7 @@ pub enum UiCommand {
     WatchExit(ProcessRef),
     /// Close and start again the Explorer that shows the desktop.
     RestartExplorer,
-    /// Open the real Windows Task Manager once, past RustWTM's replacement.
+    /// Open the real Windows Task Manager once, past Kestrel's replacement.
     OpenWindowsTaskManager,
     /// Disconnect or sign out a logon session.
     Session {
@@ -647,7 +647,7 @@ pub enum UiCommand {
         line: String,
         elevated: bool,
     },
-    /// Start RustWTM again with administrator rights and close this window.
+    /// Start Kestrel again with administrator rights and close this window.
     RestartElevated,
     /// Show a desktop notification with this already translated text.
     Notify(EventLevel, String),
@@ -838,7 +838,7 @@ struct Worker {
     local_hardware: Option<wtm_core::hardware::LocalHardware>,
     /// When startup impact was last read.
     startup_impact_at: Option<Instant>,
-    /// When the firewall rules RustWTM made were last read.
+    /// When the firewall rules Kestrel made were last read.
     firewall_at: Option<Instant>,
     /// Reads the threads panel's process while it is shown.
     threads: crate::threads_view::ThreadReader,
@@ -864,7 +864,7 @@ struct Worker {
     open: fn(&str) -> io::Result<()>,
     /// Runs a command line, optionally elevated.
     launch: fn(&str, bool) -> Result<(), String>,
-    /// Starts RustWTM elevated.
+    /// Starts Kestrel elevated.
     restart: fn() -> Result<(), String>,
     /// Restarts the desktop's Explorer.
     restart_explorer: fn() -> Result<wtm_sys::explorer::Restarted, String>,
@@ -898,7 +898,7 @@ fn unexpected(r: Response) -> io::Error {
 
 /// Shown when the service hangs up, which it does every time it restarts
 /// (an update, "Restart" in Services).
-const RECONNECTING: &str = "The RustWTM service went away (it may be restarting); reconnecting…";
+const RECONNECTING: &str = "The Kestrel service went away (it may be restarting); reconnecting…";
 
 /// The warning for a connection that failed during a tick.
 fn lost_connection(e: &io::Error) -> String {
@@ -942,7 +942,7 @@ fn gui_error(error: &str, elevated: bool) -> String {
             &[pid.to_owned()],
         ),
         Some(pid) => crate::i18n::format(
-            "access denied to process {0} (restart RustWTM as administrator)",
+            "access denied to process {0} (restart Kestrel as administrator)",
             &[pid.to_owned()],
         ),
         None => error.to_owned(),
@@ -1330,7 +1330,7 @@ impl Worker {
                         }
                     }
                     _ => Err(crate::i18n::tr(
-                        "Cooling needs the matching RustWTM service and an elevated window",
+                        "Cooling needs the matching Kestrel service and an elevated window",
                     )
                     .into()),
                 };
@@ -1472,7 +1472,7 @@ impl Worker {
                         Err(e) if e.is_access_denied() => (
                             EventLevel::Warn,
                             crate::i18n::format(
-                                "Session {0}: access denied (run RustWTM as administrator)",
+                                "Session {0}: access denied (run Kestrel as administrator)",
                                 &[id.to_string()],
                             ),
                         ),
@@ -1506,7 +1506,7 @@ impl Worker {
                     }),
                     Err(e) if e.is_access_denied() => (EventLevel::Warn, {
                         crate::i18n::format(
-                            "Session {0}: access denied (run RustWTM as administrator)",
+                            "Session {0}: access denied (run Kestrel as administrator)",
                             &[format!("{}", id)],
                         )
                     }),
@@ -2123,7 +2123,7 @@ impl Worker {
                     )
                 }),
             None => Err(crate::i18n::tr(
-                "Startup impact needs the RustWTM service or administrator rights.",
+                "Startup impact needs the Kestrel service or administrator rights.",
             )
             .to_owned()),
         }
@@ -2227,7 +2227,7 @@ impl Worker {
                     },
                     None if wtm_core::launch::is_elevated() => self.local_disk_activity(),
                     None => Err(crate::i18n::tr(
-                        "Which files are read and written needs the RustWTM service or administrator rights.",
+                        "Which files are read and written needs the Kestrel service or administrator rights.",
                     )
                     .to_owned()),
                 };
@@ -2411,7 +2411,7 @@ fn service_message(
         Ok(()) => (EventLevel::Info, format!("{op:?}: {name}")),
         Err(e) if e.is_access_denied() => (EventLevel::Warn, {
             crate::i18n::format(
-                "{0} {1}: access denied (run RustWTM as administrator)",
+                "{0} {1}: access denied (run Kestrel as administrator)",
                 &[format!("{:?}", op), name.to_string()],
             )
         }),
@@ -2704,7 +2704,7 @@ pub(crate) fn virustotal_url(sha256_hex: &str) -> String {
     format!("https://www.virustotal.com/gui/file/{sha256_hex}")
 }
 
-/// Shows the window above everything and keeps RustWTM responsive while
+/// Shows the window above everything and keeps Kestrel responsive while
 /// the machine is overloaded.
 fn raise_window(window: isize) {
     let _ = control::set_own_priority(wtm_core::control::PriorityClass::High);
@@ -3003,12 +3003,12 @@ fn trim<T>(q: &mut VecDeque<T>, max: usize) {
 
 fn notification(e: &Event) -> notify_rust::Notification {
     let title = match (&e.name, e.pid) {
-        (Some(name), Some(pid)) => format!("RustWTM: {name} ({pid})"),
-        _ => "RustWTM".to_owned(),
+        (Some(name), Some(pid)) => format!("Kestrel: {name} ({pid})"),
+        _ => "Kestrel".to_owned(),
     };
     notify_rust::Notification::new()
         .app_id(APP_ID)
-        .appname("RustWTM")
+        .appname("Kestrel")
         .summary(&title)
         .body(&crate::i18n::message(&e.message))
         .finalize()
@@ -3047,9 +3047,9 @@ fn container_event(notice: &crate::container_alerts::Notice) -> Event {
 pub fn blocked_notification(name: &str) -> notify_rust::Notification {
     notify_rust::Notification::new()
         .app_id(APP_ID)
-        .appname("RustWTM")
+        .appname("Kestrel")
         .summary(crate::i18n::tr("Program blocked"))
-        .body(&{ crate::i18n::format("RustWTM prevented {0} from starting.", &[name.to_string()]) })
+        .body(&{ crate::i18n::format("Kestrel prevented {0} from starting.", &[name.to_string()]) })
         .finalize()
 }
 
@@ -3075,14 +3075,14 @@ fn open_location(path: &str) -> io::Result<()> {
 /// AppUserModelID used for toast notifications.
 const APP_ID: &str = "RustWTM.TaskManager";
 
-/// Registers the AppUserModelID under HKCU so notifications show "RustWTM"
+/// Registers the AppUserModelID under HKCU so notifications show "Kestrel"
 /// as their source. Per-user, no elevation needed; failures are harmless.
 pub fn register_app_id() {
     use winreg::RegKey;
     use winreg::enums::HKEY_CURRENT_USER;
     let path = format!(r"Software\Classes\AppUserModelId\{APP_ID}");
     if let Ok((key, _)) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(path) {
-        let _ = key.set_value("DisplayName", &"RustWTM");
+        let _ = key.set_value("DisplayName", &"Kestrel");
     }
 }
 
@@ -4788,7 +4788,7 @@ mod tests {
             Older
         );
         assert_eq!(
-            service_problem(Some("the pipe is not served by the RustWTM service")),
+            service_problem(Some("the pipe is not served by the Kestrel service")),
             Impostor
         );
         let data = Mutex::new(Data {
@@ -4797,9 +4797,9 @@ mod tests {
         });
         let text = without_service(&data, NO_CONFIG);
         assert!(text.contains("newer than this window"), "{text}");
-        assert!(text.contains("Restart RustWTM"), "{text}");
+        assert!(text.contains("Restart Kestrel"), "{text}");
         data.lock().unwrap().service_error =
-            Some("the pipe is not served by the RustWTM service".into());
+            Some("the pipe is not served by the Kestrel service".into());
         assert!(without_service(&data, NO_CONFIG).contains("another program"));
     }
 
@@ -4808,7 +4808,7 @@ mod tests {
         let denied = "access denied to process 42 (try an elevated prompt)";
         assert_eq!(
             gui_error(denied, false),
-            "access denied to process 42 (restart RustWTM as administrator)"
+            "access denied to process 42 (restart Kestrel as administrator)"
         );
         assert_eq!(
             gui_error(denied, true),
@@ -4827,7 +4827,7 @@ mod tests {
         );
         let text = data.message.unwrap().1;
         assert!(
-            text.ends_with("(restart RustWTM as administrator)"),
+            text.ends_with("(restart Kestrel as administrator)"),
             "{text}"
         );
         assert!(data.events[0].message.ends_with("as administrator)"));
@@ -5056,10 +5056,10 @@ mod tests {
         let n = notification(&e);
         assert_eq!(
             (n.summary.as_str(), n.body.as_str()),
-            ("RustWTM: x.exe (5)", "body")
+            ("Kestrel: x.exe (5)", "body")
         );
         e.pid = None;
-        assert_eq!(notification(&e).summary, "RustWTM");
+        assert_eq!(notification(&e).summary, "Kestrel");
     }
 
     static OPENED: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -5111,7 +5111,7 @@ mod tests {
     fn blocked_notification_names_the_program() {
         let n = blocked_notification("xmrig.exe");
         assert_eq!(n.summary, "Program blocked");
-        assert_eq!(n.body, "RustWTM prevented xmrig.exe from starting.");
+        assert_eq!(n.body, "Kestrel prevented xmrig.exe from starting.");
     }
 
     #[test]
@@ -5231,7 +5231,7 @@ mod tests {
                 .descriptions
                 .get(&path)
                 .and_then(Option::as_deref),
-            Some("RustWTM task manager")
+            Some("Kestrel task manager")
         );
         // Nothing new: no further work.
         let before = data.lock().unwrap().icons.len();

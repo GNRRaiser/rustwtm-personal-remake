@@ -233,9 +233,9 @@ pub fn power_controls(ui: &mut Ui, data: &Data, view: &mut PowerView) -> Vec<UiC
             match &action {
                 Confirmation::Limit(request)=> {
                     ui.label({ let __wtm_i18n_0 = &(request.class); let __wtm_i18n_1 = &(request.source.label()); let __wtm_i18n_2 = &(request.mhz); crate::i18n::format("Windows policy class {0} · {1} · {2} MHz", &[format!("{}", __wtm_i18n_0), __wtm_i18n_1.to_string(), format!("{}", __wtm_i18n_2)]) });
-                    ui.label(crate::i18n::tr("This affects all apps using that policy class, not one PID. It persists after RustWTM closes. Original values are saved before writing; use Restore to undo it."));
+                    ui.label(crate::i18n::tr("This affects all apps using that policy class, not one PID. It persists after Kestrel closes. Original values are saved before writing; use Restore to undo it."));
                 }
-                Confirmation::Restore=>{ui.label(crate::i18n::tr("Restore the saved values on the original plan without switching plans. If another app changed these settings, RustWTM will refuse to overwrite them."));}
+                Confirmation::Restore=>{ui.label(crate::i18n::tr("Restore the saved values on the original plan without switching plans. If another app changed these settings, Kestrel will refuse to overwrite them."));}
             }
             if !still_possible {
                 ui.colored_label(crate::theme::text_color(ui, crate::theme::WARN), crate::i18n::tr("The settings changed while this was open; it cannot be applied now."));

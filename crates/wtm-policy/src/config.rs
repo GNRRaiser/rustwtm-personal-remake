@@ -28,7 +28,7 @@ pub struct Config {
     pub memory_guard: MemoryGuardConfig,
     /// Warns about hundreds of copies of one program.
     pub swarm: SwarmConfig,
-    /// CPU and memory kept for RustWTM itself.
+    /// CPU and memory kept for Kestrel itself.
     pub reserve: ReserveConfig,
     /// Calms background apps while a full-screen app is in front.
     pub game_mode: GameModeConfig,
@@ -272,11 +272,11 @@ fn validate_block(name: &str) -> Result<(), String> {
         return Err("must be at most 255 characters".into());
     }
     // Blocking these breaks signing in, elevation (and with it the way back:
-    // an elevated RustWTM or editor), services, consoles or installers,
-    // RustWTM's own updates included.
+    // an elevated Kestrel or editor), services, consoles or installers,
+    // Kestrel's own updates included.
     const NEVER: [&str; 15] = [
         "explorer.exe",
-        "rustwtm.exe",
+        "kestrel.exe",
         "wtm.exe",
         "wtm-service.exe",
         "consent.exe",

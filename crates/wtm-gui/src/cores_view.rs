@@ -574,7 +574,7 @@ pub fn cores_tab(ui: &mut Ui, data: &Data, view: &mut CoresView) -> Vec<UiComman
     }
     if !admin {
         ui.weak(crate::i18n::tr(
-            "Run RustWTM as administrator to change core placement.",
+            "Run Kestrel as administrator to change core placement.",
         ));
     }
 
@@ -601,7 +601,7 @@ pub fn cores_tab(ui: &mut Ui, data: &Data, view: &mut CoresView) -> Vec<UiComman
     match placement {
         None => {
             ui.weak(crate::i18n::tr(
-                "The service does not report core placement. Start the RustWTM service to see it.",
+                "The service does not report core placement. Start the Kestrel service to see it.",
             ));
         }
         Some(p) => placed(ui, p),
@@ -907,7 +907,7 @@ fn editor(
             icon::LINK,
             tree,
             crate::i18n::tr(
-                "Windows does not pass core choices on to child processes; RustWTM places them as well.",
+                "Windows does not pass core choices on to child processes; Kestrel places them as well.",
             ),
             |ui| crate::theme::switch(ui, &mut view.tree, tree),
         );

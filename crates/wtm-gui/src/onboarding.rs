@@ -119,7 +119,7 @@ impl View {
             ui.set_width(width);
             ui.horizontal_wrapped(|ui| {
                 ui.heading(i18n::tr(match session.reason {
-                    Reason::FirstRun => "Welcome to RustWTM",
+                    Reason::FirstRun => "Welcome to Kestrel",
                     Reason::Updated => "Welcome back",
                     Reason::Manual => "Quick setup",
                 }));

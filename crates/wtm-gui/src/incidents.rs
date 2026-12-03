@@ -76,7 +76,7 @@ impl View {
                 {
                     wtm_ipc::Response::Incidents(frames) => Ok(frames),
                     wtm_ipc::Response::Error(e) => Err(e),
-                    _ => Err("Incident history requires an updated RustWTM service".into()),
+                    _ => Err("Incident history requires an updated Kestrel service".into()),
                 }
             });
         }

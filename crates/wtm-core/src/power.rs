@@ -105,7 +105,7 @@ impl PowerApi for WindowsPower {
 fn directory() -> Result<PathBuf, String> {
     Ok(
         PathBuf::from(std::env::var_os("ProgramData").ok_or("ProgramData is unavailable")?)
-            .join("RustWTM/PowerLimits"),
+            .join("Kestrel/PowerLimits"),
     )
 }
 fn load(path: &Path) -> Result<Option<Journal>, String> {

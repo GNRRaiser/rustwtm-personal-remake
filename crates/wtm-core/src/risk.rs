@@ -188,7 +188,7 @@ pub fn assess_process_risk(
         return (RiskLevel::Unknown, String::new());
     }
     if is_self_path(exe_path) {
-        return (RiskLevel::Safe, "RustWTM".into());
+        return (RiskLevel::Safe, "Kestrel".into());
     }
     let stem = name.strip_suffix(".exe").unwrap_or(name).to_lowercase();
     let lower = exe_path.to_lowercase();
@@ -751,7 +751,7 @@ pub fn remediate_finding(
 
 fn move_to_quarantine(path: &str) -> Result<PathBuf, String> {
     let local = std::env::var("LOCALAPPDATA").map_err(|e| e.to_string())?;
-    let qdir = PathBuf::from(local).join("RustWTM").join("quarantine");
+    let qdir = PathBuf::from(local).join("Kestrel").join("quarantine");
     fs::create_dir_all(&qdir).map_err(|e| e.to_string())?;
 
     let src = Path::new(path);

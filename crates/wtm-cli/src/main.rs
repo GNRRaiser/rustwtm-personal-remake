@@ -20,7 +20,7 @@ use wtm_core::control::{self, EcoQos, PriorityClass};
 use wtm_core::{Sampler, SortKey, sort_processes};
 
 #[derive(Parser)]
-#[command(name = "wtm", version, about = "RustWTM - Windows task manager")]
+#[command(name = "wtm", version, about = "Kestrel - Windows task manager")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -189,7 +189,7 @@ enum Command {
         #[arg(long, short = 'n', default_value_t = 20)]
         limit: usize,
     },
-    /// Inspect or change this user's RustWTM administrator/startup preference
+    /// Inspect or change this user's Kestrel administrator/startup preference
     GuiStartup {
         #[arg(long, action = clap::ArgAction::Set)]
         administrator: Option<bool>,
@@ -326,13 +326,13 @@ fn service_connection_message(error: &io::Error) -> String {
         .and_then(|cause| cause.downcast_ref::<wtm_ipc::ProtocolMismatch>());
     if let Some(mismatch) = mismatch {
         let recovery = if mismatch.service < mismatch.client {
-            "Update the installed RustWTM package to match this CLI"
+            "Update the installed Kestrel package to match this CLI"
         } else {
             "Run wtm.exe from the same release as the service"
         };
-        format!("RustWTM service protocol mismatch ({error}). {recovery}")
+        format!("Kestrel service protocol mismatch ({error}). {recovery}")
     } else {
-        format!("RustWTM service not reachable ({error})")
+        format!("Kestrel service not reachable ({error})")
     }
 }
 
@@ -346,7 +346,7 @@ fn run_panic(yes: bool) -> anyhow::Result<ExitCode> {
     // took the pipe's name while the service is not running.
     anyhow::ensure!(
         client.is_verified(),
-        "the RustWTM pipe is not served by the installed service; its kill list is not used"
+        "the Kestrel pipe is not served by the installed service; its kill list is not used"
     );
     let text = kill::fetch(&mut client)?;
     let entries = wtm_policy::Config::from_toml(&text)?.kill;
@@ -1067,7 +1067,7 @@ mod tests {
         }
     }
 
-    /// Runs `test` unless the RustWTM service is installed, which makes the
+    /// Runs `test` unless the Kestrel service is installed, which makes the
     /// client (rightly) refuse fake servers.
     pub(crate) fn with_fake_service(test: impl FnOnce()) {
         if wtm_sys::services::service_pid(wtm_ipc::SERVICE_NAME).is_none() {
@@ -1171,7 +1171,7 @@ mod tests {
     fn history_points_to_the_right_recovery_for_both_protocol_mismatches() {
         let mut failures = Vec::new();
         for (version, guidance) in [
-            (PROTOCOL_VERSION - 1, "Update the installed RustWTM package"),
+            (PROTOCOL_VERSION - 1, "Update the installed Kestrel package"),
             (
                 PROTOCOL_VERSION + 1,
                 "Run wtm.exe from the same release as the service",

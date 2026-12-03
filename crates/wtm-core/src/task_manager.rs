@@ -7,14 +7,14 @@ use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_64KEY, KEY_WRITE, RE
 const KEY: &str =
     r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe";
 const OWNER: &str = "RustWTMTaskManager";
-const MARKER: &str = "RustWTM task manager v1";
+const MARKER: &str = "Kestrel task manager v1";
 pub const LAUNCH_ARG: &str = "--task-manager";
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
 pub enum State {
     #[default]
     Windows,
-    RustWTM,
+    Kestrel,
     Other,
 }
 
@@ -22,7 +22,7 @@ fn gui_path() -> Result<PathBuf, String> {
     std::env::current_exe()
         .map_err(|e| e.to_string())?
         .parent()
-        .map(|p| p.join("rustwtm.exe"))
+        .map(|p| p.join("kestrel.exe"))
         .ok_or_else(|| "Missing program directory".into())
 }
 
@@ -72,7 +72,7 @@ fn registration_state(key: Option<&RegKey>, expected: &str) -> io::Result<State>
     };
     Ok(
         if owner.as_deref() == Some(MARKER) && debugger.eq_ignore_ascii_case(expected) {
-            State::RustWTM
+            State::Kestrel
         } else {
             State::Other
         },
@@ -114,7 +114,7 @@ fn configure_in(root: &RegKey, path: &str, exe: &Path, enabled: bool) -> Result<
     if current == State::Other {
         if !enabled
             && registration_state(key.as_ref(), &expected).map_err(|e| e.to_string())?
-                == State::RustWTM
+                == State::Kestrel
         {
             let key = key.as_ref().expect("owned value requires a key");
             remove_owned(key)?;
@@ -136,12 +136,12 @@ fn configure_in(root: &RegKey, path: &str, exe: &Path, enabled: bool) -> Result<
         key.set_value(OWNER, &MARKER).map_err(|e| e.to_string())?;
         key.set_value("Debugger", &expected)
             .map_err(|e| e.to_string())?;
-    } else if !enabled && current == State::RustWTM {
+    } else if !enabled && current == State::Kestrel {
         let key = key.expect("owned value requires a key");
         remove_owned(&key)?;
     }
     Ok(if enabled {
-        State::RustWTM
+        State::Kestrel
     } else {
         State::Windows
     })
@@ -152,7 +152,7 @@ fn configure_in(root: &RegKey, path: &str, exe: &Path, enabled: bool) -> Result<
 pub fn configure(enabled: bool) -> Result<State, String> {
     if !crate::launch::is_elevated() {
         return Err(
-            "Restart RustWTM as administrator to change the Task Manager replacement".into(),
+            "Restart Kestrel as administrator to change the Task Manager replacement".into(),
         );
     }
     let exe = gui_path()?;
@@ -165,7 +165,7 @@ pub fn configure(enabled: bool) -> Result<State, String> {
 fn protected_installation(exe: &Path) -> Result<(), String> {
     if !exe.is_file() || !wtm_sys::security::only_admins_control(exe).map_err(|e| e.to_string())? {
         return Err(
-            "Task Manager replacement requires an administrator-protected RustWTM installation"
+            "Task Manager replacement requires an administrator-protected Kestrel installation"
                 .into(),
         );
     }
@@ -176,10 +176,10 @@ fn protected_installation(exe: &Path) -> Result<(), String> {
 /// [`open_windows_task_manager`]); used when that needs administrator rights.
 pub const NATIVE_ARG: &str = "--open-windows-task-manager";
 
-/// Opens the real Windows Task Manager once, even while RustWTM replaces it:
+/// Opens the real Windows Task Manager once, even while Kestrel replaces it:
 /// it is started past the redirect, which stays as it is. Task Manager wants
 /// administrator rights when the user has them; without them here, a copy
-/// of RustWTM is started through the UAC prompt to open it.
+/// of Kestrel is started through the UAC prompt to open it.
 pub fn open_windows_task_manager() -> Result<(), String> {
     match open_native() {
         Err(e) if e.code() == Some(ELEVATION_REQUIRED) => {
@@ -236,7 +236,7 @@ pub fn cleanup(exe: &Path) -> Result<(), String> {
 fn cleanup_in(root: &RegKey, path: &str, exe: &Path) -> Result<(), String> {
     let expected = command(exe)?;
     let key = open(root, path, false).map_err(|e| e.to_string())?;
-    if registration_state(key.as_ref(), &expected).map_err(|e| e.to_string())? == State::RustWTM {
+    if registration_state(key.as_ref(), &expected).map_err(|e| e.to_string())? == State::Kestrel {
         // Do not demand write access to a foreign registration. The mutating
         // path rechecks ownership after reopening the key for writing.
         configure_in(root, path, exe, false)?;
@@ -283,7 +283,7 @@ mod tests {
     #[test]
     fn registration_is_owned_reversible_and_preserves_other_values() {
         let scratch = Scratch::new("owned");
-        let exe = Path::new(r"C:\Program Files\RustWTM\rustwtm.exe");
+        let exe = Path::new(r"C:\Program Files\RustWTM\kestrel.exe");
         assert_eq!(
             configure_in(&scratch.root, &scratch.path, exe, false).unwrap(),
             State::Windows
@@ -292,13 +292,13 @@ mod tests {
         for _ in 0..2 {
             assert_eq!(
                 configure_in(&scratch.root, &scratch.path, exe, true).unwrap(),
-                State::RustWTM
+                State::Kestrel
             );
         }
         let key = open(&scratch.root, &scratch.path, true).unwrap().unwrap();
         assert_eq!(
             key.get_value::<String, _>("Debugger").unwrap(),
-            r#""C:\Program Files\RustWTM\rustwtm.exe" --task-manager"#
+            r#""C:\Program Files\RustWTM\kestrel.exe" --task-manager"#
         );
         key.set_value("GlobalFlag", &0u32).unwrap();
         for _ in 0..2 {
@@ -314,11 +314,11 @@ mod tests {
     #[test]
     fn foreign_and_replaced_debuggers_are_never_modified() {
         let scratch = Scratch::new("foreign");
-        let exe = Path::new(r"C:\Program Files\RustWTM\rustwtm.exe");
+        let exe = Path::new(r"C:\Program Files\RustWTM\kestrel.exe");
         let key = scratch.root.create_subkey(&scratch.path).unwrap().0;
         for debugger in [
             r#""C:\Other\manager.exe""#,
-            r#""C:\Other\rustwtm.exe" --task-manager"#,
+            r#""C:\Other\kestrel.exe" --task-manager"#,
         ] {
             key.set_value("Debugger", &debugger).unwrap();
             for enabled in [true, false] {
@@ -343,13 +343,13 @@ mod tests {
     #[test]
     fn installation_command_is_literal_and_rejects_invalid_paths() {
         assert_eq!(
-            command(Path::new(r"C:\Program Files\it's ’ app\rustwtm.exe")).unwrap(),
-            "\"C:\\Program Files\\it's ’ app\\rustwtm.exe\" --task-manager"
+            command(Path::new(r"C:\Program Files\it's ’ app\kestrel.exe")).unwrap(),
+            "\"C:\\Program Files\\it's ’ app\\kestrel.exe\" --task-manager"
         );
         for path in [
             "relative.exe",
-            "C:\\bad\"path\\rustwtm.exe",
-            "C:\\bad\npath\\rustwtm.exe",
+            "C:\\bad\"path\\kestrel.exe",
+            "C:\\bad\npath\\kestrel.exe",
         ] {
             assert!(command(Path::new(path)).is_err());
         }
@@ -370,7 +370,7 @@ mod tests {
     #[test]
     fn image_filters_are_not_overwritten_or_reported_as_active_replacement() {
         let scratch = Scratch::new("filters");
-        let exe = Path::new(r"C:\Program Files\RustWTM\rustwtm.exe");
+        let exe = Path::new(r"C:\Program Files\RustWTM\kestrel.exe");
         let key = scratch.root.create_subkey(&scratch.path).unwrap().0;
         key.set_value("UseFilter", &1u32).unwrap();
         assert!(configure_in(&scratch.root, &scratch.path, exe, true).is_err());

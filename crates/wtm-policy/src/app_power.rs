@@ -24,7 +24,7 @@ fn default_hold() -> u64 {
 pub enum KeepAwake {
     /// The computer does not go to sleep by itself.
     System,
-    /// Nor does the screen turn off (held by the RustWTM window: Windows
+    /// Nor does the screen turn off (held by the Kestrel window: Windows
     /// refuses it from the service).
     Display,
 }

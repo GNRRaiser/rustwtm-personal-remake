@@ -3,7 +3,7 @@
 //!
 //! A process started "under" another one inherits that parent's token: a
 //! program started under the desktop's Explorer runs with the user's
-//! standard rights even when RustWTM itself runs as administrator.
+//! standard rights even when Kestrel itself runs as administrator.
 
 use std::path::Path;
 use std::time::Duration;
@@ -161,7 +161,7 @@ pub fn with_parent(
 /// Starts `application` so that an Image File Execution Options "Debugger"
 /// value for it is not followed: it starts as a debuggee of this process,
 /// which lets go of it at once. Used to open the real Windows Task Manager
-/// once while RustWTM replaces it.
+/// once while Kestrel replaces it.
 pub fn bypassing_debugger(application: &Path, arguments: &str) -> Result<Spawned> {
     let startup = STARTUPINFOW {
         cb: size_of::<STARTUPINFOW>() as u32,

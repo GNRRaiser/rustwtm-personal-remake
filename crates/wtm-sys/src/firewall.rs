@@ -1,6 +1,6 @@
 //! Cutting a program off the network with Windows Firewall: two rules, in
 //! and out, that block its executable. They are named and grouped as
-//! RustWTM's, so they are easy to find in Windows' own firewall settings too.
+//! Kestrel's, so they are easy to find in Windows' own firewall settings too.
 //! Removing them gives the program its network back. Needs administrator
 //! rights.
 
@@ -20,7 +20,7 @@ use windows::core::{BSTR, Interface};
 use crate::Result;
 
 /// The rule group, as Windows' firewall settings show it.
-pub const GROUP: &str = "RustWTM";
+pub const GROUP: &str = "Kestrel";
 
 /// Blocks the program at `path` in both directions.
 pub fn block(path: &str) -> Result<()> {
@@ -57,7 +57,7 @@ pub fn unblock(path: &str) -> Result<()> {
     Ok(())
 }
 
-/// Removes every rule in RustWTM's group (on uninstall); returns how many
+/// Removes every rule in Kestrel's group (on uninstall); returns how many
 /// rule names were removed.
 pub fn unblock_all() -> Result<usize> {
     let _com = ComScope::enter();
@@ -72,7 +72,7 @@ pub fn unblock_all() -> Result<usize> {
     Ok(names.len())
 }
 
-/// Programs RustWTM has blocked: the paths of the rules in its group.
+/// Programs Kestrel has blocked: the paths of the rules in its group.
 pub fn blocked() -> Result<Vec<String>> {
     let _com = ComScope::enter();
     let rules = firewall_rules()?;
@@ -116,7 +116,7 @@ impl Drop for ComScope {
 /// The firewall's rule collection.
 struct Rules(INetFwRules);
 
-/// The parts of a RustWTM rule this module cares about.
+/// The parts of a Kestrel rule this module cares about.
 struct GroupRule {
     name: String,
     program: String,
@@ -245,7 +245,7 @@ mod tests {
         let _ = blocked();
     }
 
-    /// The tests that change RustWTM's rule group take turns: one removing
+    /// The tests that change Kestrel's rule group take turns: one removing
     /// the whole group would take the other's rules from under it.
     static GROUP_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
@@ -267,7 +267,7 @@ mod tests {
         assert!(!blocked().unwrap().iter().any(|p| same_program(p, &path)));
     }
 
-    /// Removes every RustWTM rule on the machine, so it only runs where
+    /// Removes every Kestrel rule on the machine, so it only runs where
     /// RUSTWTM_SCM_TESTS is set (an elevated, disposable CI machine).
     #[test]
     fn unblock_all_empties_the_group() {

@@ -73,13 +73,13 @@ impl Paths {
 pub fn default_data_dir() -> PathBuf {
     std::env::var_os("ProgramData")
         .map_or_else(|| PathBuf::from(r"C:\ProgramData"), PathBuf::from)
-        .join("RustWTM")
+        .join("Kestrel")
 }
 
 /// The command Windows runs instead of a blocked program: the GUI next to
 /// this executable, which tells the user and exits.
 fn block_debugger() -> Option<String> {
-    let gui = std::env::current_exe().ok()?.with_file_name("rustwtm.exe");
+    let gui = std::env::current_exe().ok()?.with_file_name("kestrel.exe");
     gui.exists()
         .then(|| format!("\"{}\" --blocked", gui.display()))
 }
@@ -88,7 +88,7 @@ fn open_blocker(root: &BlockRoot, debugger: Option<String>, events: &EventLog) -
     let Some(debugger) = debugger else {
         events.warn(
             None,
-            "program blocking disabled: rustwtm.exe not found next to the service",
+            "program blocking disabled: kestrel.exe not found next to the service",
         );
         return None;
     };
@@ -225,7 +225,7 @@ const NET_TRACE: &str = "RustWTM-Network";
 /// allows 64 in all.
 const TRACE_SWEEP_EVERY: Duration = Duration::from_secs(600);
 
-/// Stops the trace sessions of RustWTM processes that are gone: earlier
+/// Stops the trace sessions of Kestrel processes that are gone: earlier
 /// service runs and windows closed without stopping theirs.
 fn stop_trace_orphans() {
     for prefix in [
@@ -628,7 +628,7 @@ pub fn run(paths: &Paths, tx: Sender<EngineMsg>, rx: &Receiver<EngineMsg>) -> an
             shared.events.alert(
                 None,
                 format!(
-                    "{count} copies of {name} are running (started by {parents}); end them from RustWTM's Overview"
+                    "{count} copies of {name} are running (started by {parents}); end them from Kestrel's Overview"
                 ),
             );
         }
@@ -854,7 +854,7 @@ fn handle_control(
         Command::Suspend => vec![outcome(target, control::suspend(target))],
         Command::Resume => vec![outcome(target, control::resume(target))],
         // A hand-picked priority or efficiency mode is what a later rollback
-        // of RustWTM's own actions returns to.
+        // of Kestrel's own actions returns to.
         Command::Priority(p) => {
             let r = control::set_priority(target, p);
             if r.is_ok() {
@@ -929,7 +929,7 @@ fn handle_control(
 /// Why "remove limits" did nothing: nothing set by hand to remove.
 fn not_limited_by_hand(sources: &[Source]) -> String {
     if sources.is_empty() {
-        return "not limited by RustWTM in this session".into();
+        return "not limited by Kestrel in this session".into();
     }
     let names: Vec<String> = sources.iter().map(|s| format!("{s:?}")).collect();
     format!(
@@ -1428,7 +1428,7 @@ mod tests {
         sync_blocks(None, &Config::default(), &events);
         assert_eq!(
             messages(),
-            ["program blocking disabled: rustwtm.exe not found next to the service"]
+            ["program blocking disabled: kestrel.exe not found next to the service"]
         );
 
         let b = open_blocker(&root, Some("x --blocked".into()), &events).unwrap();
@@ -1864,7 +1864,7 @@ mod unit_tests {
         let r = handle_control(&mut executor, &procs, &shared, &t, Command::Unlimit);
         assert_eq!(
             r[0].result,
-            Err("not limited by RustWTM in this session".into())
+            Err("not limited by Kestrel in this session".into())
         );
 
         // The governor deprioritizes; the user then picks a priority by hand.
@@ -2133,7 +2133,7 @@ mod unit_tests {
         assert!(s.dry_run);
         assert_eq!(s.config_path, r"C:\x\config.toml");
         assert!(s.managed.is_empty());
-        assert!(default_data_dir().ends_with("RustWTM"));
+        assert!(default_data_dir().ends_with("Kestrel"));
         assert!(unix_now() > 1_700_000_000);
     }
 

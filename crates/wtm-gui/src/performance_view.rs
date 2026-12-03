@@ -12,7 +12,7 @@ pub enum Page {
     Gpu,
     Network,
     Disk,
-    /// A RustWTM addition: Task Manager has no battery page.
+    /// A Kestrel addition: Task Manager has no battery page.
     Battery,
     #[default]
     #[serde(other)]

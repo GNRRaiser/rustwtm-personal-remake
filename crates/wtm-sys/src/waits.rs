@@ -185,7 +185,7 @@ fn wait_chains_in(
     if pid == std::process::id() {
         return Err(windows::core::Error::new(
             windows::Win32::Foundation::E_INVALIDARG,
-            "RustWTM does not analyze its own wait chains",
+            "Kestrel does not analyze its own wait chains",
         )
         .into());
     }

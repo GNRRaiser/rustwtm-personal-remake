@@ -166,7 +166,7 @@ pub fn app_power_tab(ui: &mut Ui, data: &Data, view: &mut AppPowerView) -> Vec<U
     let plans = view.plans().to_vec();
 
     ui.label(crate::i18n::tr(
-        "While one of an entry's programs runs, RustWTM switches to its power plan and can keep \
+        "While one of an entry's programs runs, Kestrel switches to its power plan and can keep \
          the computer awake. When they exit, the previous plan comes back, unless you chose \
          another one meanwhile. Game mode's plan comes first, then the entries in this order.",
     ));
@@ -181,7 +181,7 @@ pub fn app_power_tab(ui: &mut Ui, data: &Data, view: &mut AppPowerView) -> Vec<U
     }
     if !admin {
         ui.weak(crate::i18n::tr(
-            "Run RustWTM as administrator to change these entries.",
+            "Run Kestrel as administrator to change these entries.",
         ));
     }
 
@@ -231,7 +231,7 @@ fn now(ui: &mut Ui, data: &Data) {
         });
         if *awake == KeepAwake::Display {
             ui.weak(crate::i18n::tr(
-                "The screen stays on while the RustWTM window runs, also in the tray.",
+                "The screen stays on while the Kestrel window runs, also in the tray.",
             ));
         }
     }
@@ -403,7 +403,7 @@ fn editor(
     });
     if view.awake == Awake::Display {
         ui.weak(crate::i18n::tr(
-            "The screen stays on while the RustWTM window runs, also in the tray.",
+            "The screen stays on while the Kestrel window runs, also in the tray.",
         ));
     }
     let entry = view.entry();

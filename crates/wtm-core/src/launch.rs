@@ -1,4 +1,4 @@
-//! "Run new task" and restarting RustWTM with administrator rights.
+//! "Run new task" and restarting Kestrel with administrator rights.
 
 use std::path::Path;
 
@@ -27,9 +27,9 @@ pub fn split_command(line: &str) -> Option<(String, String)> {
 }
 
 /// Starts `line` like the Run dialog, optionally elevated (UAC prompt).
-/// Without "as administrator", a RustWTM that runs elevated still starts it
+/// Without "as administrator", a Kestrel that runs elevated still starts it
 /// with the user's standard rights, through the desktop's Explorer; only
-/// when no Explorer shows the desktop does it start with RustWTM's rights.
+/// when no Explorer shows the desktop does it start with Kestrel's rights.
 pub fn run(line: &str, elevated: bool) -> Result<(), String> {
     run_with(line, elevated, is_elevated(), |file, args| {
         match wtm_sys::shell::launch_as_desktop_user(file, args) {
@@ -70,7 +70,7 @@ fn run_with(
     wtm_sys::shell::launch(&file, &args, elevated).map_err(|e| describe(&file, e.is_cancelled(), e))
 }
 
-/// A standard-rights request from an elevated RustWTM goes through the
+/// A standard-rights request from an elevated Kestrel goes through the
 /// desktop's Explorer; everything else is started directly.
 fn through_desktop(as_administrator: bool, running_elevated: bool) -> bool {
     !as_administrator && running_elevated

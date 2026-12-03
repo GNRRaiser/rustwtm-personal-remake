@@ -266,7 +266,7 @@ fn history_reads_from_a_running_engine() {
         return; // built by `cargo test --workspace`
     }
     // The console engine needs the real pipe, which an installed service owns.
-    if wtm_sys::services::service_pid("RustWTM").is_some() {
+    if wtm_sys::services::service_pid("Kestrel").is_some() {
         return;
     }
     let dir = std::env::temp_dir().join(format!("wtm-cli-history-{}", std::process::id()));

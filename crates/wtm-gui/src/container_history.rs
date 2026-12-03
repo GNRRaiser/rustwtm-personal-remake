@@ -2,7 +2,7 @@
 //! averages and peaks, kept by Docker context and container name so a
 //! restarted or re-created container goes on with its line.
 //!
-//! Only readings RustWTM already makes are recorded: while a page shows
+//! Only readings Kestrel already makes are recorded: while a page shows
 //! Docker, or while container alerts are on. Minutes without a reading stay
 //! missing; nothing is filled in. The file is written by the Docker reader,
 //! never the window, and only once Docker has been read.
@@ -32,7 +32,7 @@ pub fn path() -> Option<PathBuf> {
     }
     std::env::var_os("LOCALAPPDATA").map(|d| {
         PathBuf::from(d)
-            .join("RustWTM")
+            .join("Kestrel")
             .join("container-history.json")
     })
 }

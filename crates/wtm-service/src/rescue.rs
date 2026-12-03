@@ -1,5 +1,5 @@
 //! Applies core placement: the rescue core, which keeps a core free for
-//! RustWTM and Windows while the machine is overloaded, and the `[[pin]]`,
+//! Kestrel and Windows while the machine is overloaded, and the `[[pin]]`,
 //! `[[separate]]` and `[[reserve_cores]]` entries. One plan
 //! ([`wtm_policy::Placer`]) says where each process runs; this writes it
 //! with CPU Sets (hard affinity for `strict` entries), gives processes every
@@ -330,7 +330,7 @@ impl Rescue {
                     self.events.alert(
                         None,
                         format!(
-                            "CPU overloaded: {} {} free for RustWTM and Windows",
+                            "CPU overloaded: {} {} free for Kestrel and Windows",
                             cpu_names(split),
                             if self.dry_run {
                                 "would be kept (dry run)"

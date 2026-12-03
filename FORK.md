@@ -1,6 +1,6 @@
-# About this copy
+# Kestrel
 
-This is a personal build of [RustWTM](https://github.com/rustwtm/rustwtm)
+Kestrel is a personal build of [RustWTM](https://github.com/rustwtm/rustwtm)
 (MIT, © OXOGNET OÜ; see LICENSE), changed to never talk to the internet on its own.
 
 Removed:
@@ -30,5 +30,21 @@ The text redactor used by support bundles moved from `wtm-ai` to
    ("Desktop development with C++").
 2. In this folder: `cargo build --release -p wtm-gui`
    (rustup fetches the pinned toolchain from `rust-toolchain.toml` by itself).
-3. Run `target\release\rustwtm.exe`. It runs without the background service;
+3. Run `target\release\kestrel.exe`. It runs without the background service;
    don't install `wtm-service` unless you want the governor.
+
+## Name
+
+The app is called Kestrel, with its own icon (`assets/kestrel.ico`, drawn by
+`crates/wtm-gui/src/logo.rs`). Internal names stay as RustWTM so settings and
+the service keep working: `%ProgramData%\RustWTM`, `HKCU\Software\RustWTM`,
+the service name and its pipe. To use it in place of Task Manager, copy
+`kestrel.exe` into an admin-only folder such as `C:\Program Files\Kestrel`.
+
+## Added
+
+- **Check on VirusTotal** (process menu and details panel): hashes the file
+  locally (SHA-256) and opens its VirusTotal page in your browser. Nothing is uploaded.
+- **Thread call stacks**: the Stack button in a process's Threads panel walks
+  that thread's stack with dbghelp, using only symbols already on this PC
+  (no symbol server). 64-bit processes only.
