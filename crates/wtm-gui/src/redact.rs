@@ -68,7 +68,7 @@ fn value_end(c: char) -> bool {
     matches!(c, '&' | ';' | ',' | '"' | '\'')
 }
 
-/// What [`redact`] does, with the account name to hide given explicitly.
+/// What redacting does, with the account name to hide given explicitly.
 #[derive(Debug, Clone, Default)]
 pub struct Redactor {
     /// Replaced by `<user>` wherever it appears (3 characters or more).

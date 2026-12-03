@@ -111,16 +111,16 @@ function Invoke-PartialRemovalFixture($UninstallerAst, [string[]]$FileOrder, [st
     [pscustomobject]@{ Failure = $failure; Remaining = $remaining; RetryFailure = $retryFailure; Complete = -not $state.Present }
 }
 
-$removalResult = Invoke-PartialRemovalFixture $ast @('wtm-service.exe', 'uninstall.ps1', 'rustwtm.exe') 'rustwtm.exe'
-if ($removalResult.Failure -cne 'Fixture locked rustwtm.exe' -or
-    $removalResult.Remaining -cne 'wtm-service.exe|uninstall.ps1|rustwtm.exe' -or
+$removalResult = Invoke-PartialRemovalFixture $ast @('wtm-service.exe', 'uninstall.ps1', 'kestrel.exe') 'kestrel.exe'
+if ($removalResult.Failure -cne 'Fixture locked kestrel.exe' -or
+    $removalResult.Remaining -cne 'wtm-service.exe|uninstall.ps1|kestrel.exe' -or
     $removalResult.RetryFailure -or -not $removalResult.Complete) {
     throw "Uninstall could not resume after partial removal: $($removalResult | ConvertTo-Json -Compress)"
 }
 
 $ServiceName = 'RustWTM'
 $dir = Join-Path $env:ProgramFiles 'RustWTM [preview]'
-$gui = Join-Path $dir 'rustwtm.exe'
+$gui = Join-Path $dir 'kestrel.exe'
 $exe = Join-Path $dir 'wtm-service.exe'
 $script:registry = $null
 $script:linkPresent = $true
@@ -153,7 +153,7 @@ function Test-Path {
 }
 function Get-Process { param($Name, $ErrorAction)
     [pscustomobject]@{ Id = 1; Path = $gui.ToUpperInvariant() }
-    [pscustomobject]@{ Id = 2; Path = "$dir-sibling\rustwtm.exe" }
+    [pscustomobject]@{ Id = 2; Path = "$dir-sibling\kestrel.exe" }
     [pscustomobject]@{ Id = 3; Path = "$dir\nested\wtm.exe" }
     [pscustomobject]@{ Id = 4; Path = "$dir\wtm.exe" }
     [pscustomobject]@{ Id = 5; Path = $null }
@@ -204,7 +204,7 @@ if (($script:trace -join '|') -cne "cleanup|stop:1|stop:4|remove:$dir|remove:sho
 
 $script:trace.Clear()
 $script:registry = $matchingRegistration
-$script:linkTarget = "$dir-sibling\rustwtm.exe"
+$script:linkTarget = "$dir-sibling\kestrel.exe"
 $target = Get-UninstallTarget $dir
 & $remove
 if (($script:trace -join '|') -cne "uninstall|stop:1|stop:4|remove:$dir") { throw 'Uninstall touched an unrelated process or shortcut' }

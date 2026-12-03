@@ -8,7 +8,7 @@ if ($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_OS -cne 'Windows') {
 }
 $expected = [IO.Path]::GetFullPath((Join-Path $env:ProgramFiles 'RustWTM'))
 if ([IO.Path]::GetFullPath($InstallDir) -ine $expected -or
-    -not (Test-Path -LiteralPath (Join-Path $InstallDir 'rustwtm.exe'))) {
+    -not (Test-Path -LiteralPath (Join-Path $InstallDir 'kestrel.exe'))) {
     throw 'Expected the protected disposable RustWTM installation.'
 }
 $stage = Join-Path $env:RUNNER_TEMP 'rustwtm-ci-mesa-26.2.6'

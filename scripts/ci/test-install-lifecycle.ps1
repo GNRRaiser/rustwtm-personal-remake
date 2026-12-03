@@ -111,9 +111,9 @@ if ($script:openedServices -ne 3) { throw 'A refused service reached Get-Service
 
 $dir = Join-Path $env:ProgramFiles 'RustWTM [preview]'
 $script:processes = @(
-    [pscustomobject]@{ Id = 1; Path = "$dir\rustwtm.exe".ToUpperInvariant() },
-    [pscustomobject]@{ Id = 2; Path = "$dir-sibling\rustwtm.exe" },
-    [pscustomobject]@{ Id = 3; Path = "$dir\nested\rustwtm.exe" },
+    [pscustomobject]@{ Id = 1; Path = "$dir\kestrel.exe".ToUpperInvariant() },
+    [pscustomobject]@{ Id = 2; Path = "$dir-sibling\kestrel.exe" },
+    [pscustomobject]@{ Id = 3; Path = "$dir\nested\kestrel.exe" },
     [pscustomobject]@{ Id = 4; Path = $null }
 )
 Close-TargetGui $dir

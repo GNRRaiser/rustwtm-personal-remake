@@ -87,7 +87,7 @@ function Check-AdministratorTasks {
         $definition = $task.Definition
         $arguments = if ($kind -ceq 'Open') { '--scheduled-open' } else { '--scheduled-open --background' }
         Assert ((UserSid $definition.Principal.UserId) -ceq $sid -and $definition.Principal.LogonType -eq 3 -and $definition.Principal.RunLevel -eq 1) "$kind task uses current interactive user at highest privilege (user=$($definition.Principal.UserId), logon=$($definition.Principal.LogonType), level=$($definition.Principal.RunLevel))"
-        Assert ($definition.Actions.Count -eq 1 -and $definition.Actions.Item(1).Path -ieq (Join-Path $install 'rustwtm.exe') -and $definition.Actions.Item(1).Arguments -ceq $arguments) "$kind task uses fixed installed GUI and arguments"
+        Assert ($definition.Actions.Count -eq 1 -and $definition.Actions.Item(1).Path -ieq (Join-Path $install 'kestrel.exe') -and $definition.Actions.Item(1).Arguments -ceq $arguments) "$kind task uses fixed installed GUI and arguments"
         Assert ($definition.Triggers.Count -eq [int]($kind -ceq 'Logon')) "$kind task has only the expected trigger"
         if ($kind -ceq 'Logon') { Assert ((UserSid $definition.Triggers.Item(1).UserId) -ceq $sid) 'logon trigger belongs to the current user' }
         $security = [Security.AccessControl.RawSecurityDescriptor]::new($task.GetSecurityDescriptor(7))

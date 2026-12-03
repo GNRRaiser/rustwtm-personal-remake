@@ -44,7 +44,7 @@ and ordinary upgrades retain the fixed installation path and setting.
 
 The integration uses Windows Image File Execution Options for `taskmgr.exe`,
 with a product ownership marker and the quoted command
-`"<installation>\rustwtm.exe" --task-manager`. The native 64-bit registry view is
+`"<installation>\kestrel.exe" --task-manager`. The native 64-bit registry view is
 used. Microsoft documents the debugger launch mechanism in
 [Debug multi-process applications](https://learn.microsoft.com/en-us/visualstudio/debugger/debug-multiple-processes?view=visualstudio).
 

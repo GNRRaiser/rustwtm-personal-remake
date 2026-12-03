@@ -86,7 +86,7 @@ jobs:
         shell: pwsh
         run: |
           $stage = New-Item -ItemType Directory -Path dist/rustwtm -Force
-          Copy-Item target/release/rustwtm.exe, target/release/wtm.exe, target/release/wtm-service.exe $stage
+          Copy-Item target/release/kestrel.exe, target/release/wtm.exe, target/release/wtm-service.exe $stage
           Copy-Item target/release/hardware $stage -Recurse
           Copy-Item docs $stage -Recurse
           Copy-Item screenshots $stage -Recurse
@@ -167,7 +167,7 @@ jobs:
           New-Item -ItemType Directory -Path dist/signed -Force | Out-Null
           "version=$($env:TAG.TrimStart('v'))" | Out-File $env:GITHUB_OUTPUT -Append
           'files<<FILES' | Out-File $env:GITHUB_OUTPUT -Append
-          foreach ($file in 'rustwtm.exe','wtm.exe','wtm-service.exe','hardware/wtm-hardware.exe') {
+          foreach ($file in 'kestrel.exe','wtm.exe','wtm-service.exe','hardware/wtm-hardware.exe') {
             (Resolve-Path -LiteralPath (Join-Path dist/payload $file)).Path | Out-File $env:GITHUB_OUTPUT -Append
           }
           'FILES' | Out-File $env:GITHUB_OUTPUT -Append
@@ -189,7 +189,7 @@ jobs:
       - name: Verify signed payload and rebuild MSI
         shell: pwsh
         run: |
-          $files = 'rustwtm.exe','wtm.exe','wtm-service.exe','hardware/wtm-hardware.exe' | ForEach-Object { Join-Path dist/payload $_ }
+          $files = 'kestrel.exe','wtm.exe','wtm-service.exe','hardware/wtm-hardware.exe' | ForEach-Object { Join-Path dist/payload $_ }
           scripts/ci/verify-signatures.ps1 -Path $files -ExpectedPublisher $env:EXPECTED_PUBLISHER -RequireTimestamp
           dotnet tool restore
           dotnet wix extension add WixToolset.Util.wixext/5.0.2

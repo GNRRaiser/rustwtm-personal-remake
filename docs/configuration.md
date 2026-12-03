@@ -29,7 +29,7 @@ block = ["xmrig.exe", "SomeGame.exe"]
 ```
 
 Listed programs never start: the service registers them under *Image File
-Execution Options*, so Windows runs `rustwtm.exe --blocked` instead, which
+Execution Options*, so Windows runs `kestrel.exe --blocked` instead, which
 shows a notification and exits. Unlike a `kill` rule, the program never runs
 at all, not even for a moment.
 

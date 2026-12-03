@@ -44,7 +44,7 @@ service, run `wtm.exe` from the same release as the installed service.
 
 The release also includes `rustwtm-x86_64-pc-windows-msvc.zip`, its checksum and
 an attestation. Substitute the ZIP name for `$msi` in the verification commands
-above. Extract it and run `rustwtm.exe` for portable use.
+above. Extract it and run `kestrel.exe` for portable use.
 
 To choose install options, use the local `install.ps1` from the verified ZIP
 or a reviewed checkout. The script downloads the chosen tag's ZIP and checks

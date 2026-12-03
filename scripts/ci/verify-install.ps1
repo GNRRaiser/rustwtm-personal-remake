@@ -39,7 +39,7 @@ if ($Mode -eq 'msi') {
 }
 
 # --- verify ------------------------------------------------------------------
-foreach ($exe in 'rustwtm.exe', 'wtm.exe', 'wtm-service.exe') {
+foreach ($exe in 'kestrel.exe', 'wtm.exe', 'wtm-service.exe') {
     Assert (Test-Path (Join-Path $InstallDir $exe)) "$exe installed"
 }
 Assert (Test-Path (Join-Path $InstallDir 'hardware/wtm-hardware.exe')) 'hardware provider installed'
@@ -85,7 +85,7 @@ $wtm = Join-Path $InstallDir 'wtm.exe'
 & $wtm task-manager --enable
 Assert ($LASTEXITCODE -eq 0) 'Task Manager replacement enabled from the protected installation'
 $taskManagerKey = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe'
-Assert ((Get-ItemPropertyValue $taskManagerKey -Name Debugger) -ceq "`"$InstallDir\rustwtm.exe`" --task-manager") 'Ctrl+Shift+Esc replacement points to the fixed GUI command'
+Assert ((Get-ItemPropertyValue $taskManagerKey -Name Debugger) -ceq "`"$InstallDir\kestrel.exe`" --task-manager") 'Ctrl+Shift+Esc replacement points to the fixed GUI command'
 # Exercise Windows' real IFEO launch on this disposable VM. Forwarded taskmgr
 # arguments must not hide the replacement or create a second GUI instance.
 # This disposable profile reproduces a stale saved window that previously
@@ -112,12 +112,12 @@ try {
     foreach ($log in 'task-manager-launch.stdout.log','task-manager-launch.stderr.log') {
         if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log | Write-Host }
     }
-    Get-CimInstance Win32_Process -Filter "Name='rustwtm.exe' OR Name='taskmgr.exe'" |
+    Get-CimInstance Win32_Process -Filter "Name='kestrel.exe' OR Name='taskmgr.exe'" |
         Select-Object ProcessId, ParentProcessId, SessionId, ExecutablePath, CommandLine | Format-List | Out-Host
     throw
 }
 $gui = @(Get-Process rustwtm -ErrorAction SilentlyContinue)
-Assert ($gui.Count -eq 1 -and $gui[0].Path -ieq (Join-Path $InstallDir 'rustwtm.exe')) 'Windows launched the installed replacement visibly'
+Assert ($gui.Count -eq 1 -and $gui[0].Path -ieq (Join-Path $InstallDir 'kestrel.exe')) 'Windows launched the installed replacement visibly'
 Add-Type @'
 using System;
 using System.Runtime.InteropServices;
@@ -151,7 +151,7 @@ Assert $true 'wtm history reaches the service'
 # rule, as RustWTM makes them. Uninstalling must remove both.
 $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\rustwtm-cleanup-test.exe'
 New-Item -Path $ifeo -Force | Out-Null
-New-ItemProperty -Path $ifeo -Name Debugger -Value "`"$InstallDir\rustwtm.exe`" --blocked" | Out-Null
+New-ItemProperty -Path $ifeo -Name Debugger -Value "`"$InstallDir\kestrel.exe`" --blocked" | Out-Null
 New-ItemProperty -Path $ifeo -Name RustWTMBlock -Value 1 -PropertyType DWord | Out-Null
 New-NetFirewallRule -DisplayName 'RustWTM: block outbound for rustwtm-cleanup-test.exe' -Group 'RustWTM' `
     -Direction Outbound -Action Block -Program 'C:\rustwtm-cleanup-test.exe' | Out-Null

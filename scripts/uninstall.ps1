@@ -45,7 +45,7 @@ function Get-UninstallTarget([string]$Dir) {
         throw 'Choose the RustWTM installation directory inside the drive or share.'
     }
     $exe = Join-Path $dir 'wtm-service.exe'
-    $gui = Join-Path $dir 'rustwtm.exe'
+    $gui = Join-Path $dir 'kestrel.exe'
     $link = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'RustWTM.lnk'
     $registration = Get-CimInstance -ClassName Win32_Service -Filter "Name = '$ServiceName'"
     if ($registration) {

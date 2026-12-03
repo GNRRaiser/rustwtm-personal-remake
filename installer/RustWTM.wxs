@@ -20,7 +20,7 @@
     <MajorUpgrade DowngradeErrorMessage="A newer version of RustWTM is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
-    <Icon Id="RustWTM.ico" SourceFile="assets\rustwtm.ico" />
+    <Icon Id="RustWTM.ico" SourceFile="assets\kestrel.ico" />
     <Property Id="ARPPRODUCTICON" Value="RustWTM.ico" />
     <Property Id="ARPURLINFOABOUT" Value="https://rustwtm.com" />
     <Property Id="ARPHELPLINK" Value="https://github.com/rustwtm/rustwtm/issues" />
@@ -29,7 +29,7 @@
       <Directory Id="INSTALLFOLDER" Name="RustWTM">
 
         <Component Id="Gui">
-          <File Id="GuiExe" Source="$(BinDir)\rustwtm.exe" KeyPath="yes" />
+          <File Id="GuiExe" Source="$(BinDir)\kestrel.exe" KeyPath="yes" />
         </Component>
 
         <Directory Id="HardwareFolder" Name="hardware">
@@ -123,14 +123,14 @@
         <Shortcut Id="GuiShortcut"
                   Name="RustWTM"
                   Description="RustWTM task manager"
-                  Target="[INSTALLFOLDER]rustwtm.exe"
+                  Target="[INSTALLFOLDER]kestrel.exe"
                   Icon="RustWTM.ico"
                   WorkingDirectory="INSTALLFOLDER" />
         <RegistryValue Root="HKLM" Key="Software\RustWTM" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </StandardDirectory>
 
-    <!-- The tray app holds rustwtm.exe open; ask it to quit (WM_CLOSE, then
+    <!-- The tray app holds kestrel.exe open; ask it to quit (WM_CLOSE, then
          WM_QUERYENDSESSION/WM_ENDSESSION, sent from the user's context)
          before files are removed or replaced, so an upgrade or uninstall
          needs no reboot. The util extension schedules this before
@@ -139,14 +139,14 @@
          before cleanup and RemoveFiles, still inside the script phase it needs.
          Close first so the window cannot save a new replacement after cleanup. -->
     <util:CloseApplication Id="CloseGui"
-                           Target="rustwtm.exe"
+                           Target="kestrel.exe"
                            CloseMessage="yes"
                            EndSessionMessage="yes"
                            RebootPrompt="no" />
 
     <!-- On a full uninstall (not an upgrade), remove the blocked-program
          entries and firewall rules RustWTM made: the entries would keep
-         sending blocked programs to a deleted rustwtm.exe. Runs as SYSTEM
+         sending blocked programs to a deleted kestrel.exe. Runs as SYSTEM
          after the service stopped and before its files go. A cleanup failure
          keeps installation files so an owned Task Manager redirect cannot
          point to a deleted program. -->

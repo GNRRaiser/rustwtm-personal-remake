@@ -49,7 +49,7 @@ $ProgressPreference = 'SilentlyContinue'
 # Stable repository identity: follows the existing project through transfers.
 $RepositoryId = 1425760656
 $Asset = 'rustwtm-x86_64-pc-windows-msvc.zip'
-$Binaries = 'rustwtm.exe', 'wtm.exe', 'wtm-service.exe'
+$Binaries = 'kestrel.exe', 'wtm.exe', 'wtm-service.exe'
 $ServiceName = 'RustWTM'
 # The download is checked and copied from a folder only SYSTEM and
 # administrators can reach.
@@ -124,7 +124,7 @@ function Get-InstallService([string]$Executable, [switch]$WithoutService) {
 }
 
 function Close-TargetGui([string]$Dir, [switch]$Portable) {
-    $gui = Join-Path $Dir 'rustwtm.exe'
+    $gui = Join-Path $Dir 'kestrel.exe'
     $cli = Join-Path $Dir 'wtm.exe'
     $service = Join-Path $Dir 'wtm-service.exe'
     $running = @(Get-Process -Name 'rustwtm', 'wtm', 'wtm-service' -ErrorAction SilentlyContinue |
@@ -275,7 +275,7 @@ try {
     }
 
     Add-ToMachinePath $InstallDir
-    New-StartMenuShortcut (Join-Path $InstallDir 'rustwtm.exe')
+    New-StartMenuShortcut (Join-Path $InstallDir 'kestrel.exe')
 
     if (-not $NoService) {
         if (-not (Get-InstallService $svcExe)) {

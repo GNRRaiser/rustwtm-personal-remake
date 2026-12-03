@@ -124,7 +124,7 @@ source; it is separate from Windows Authenticode publisher trust.
 To verify a future release after downloading it:
 
 ```powershell
-scripts/ci/verify-signatures.ps1 -Path .\rustwtm.exe,.\wtm.exe,.\wtm-service.exe,.\hardware\wtm-hardware.exe -ExpectedPublisher 'EXACT VALIDATED COMPANY NAME' -RequireTimestamp
+scripts/ci/verify-signatures.ps1 -Path .\kestrel.exe,.\wtm.exe,.\wtm-service.exe,.\hardware\wtm-hardware.exe -ExpectedPublisher 'EXACT VALIDATED COMPANY NAME' -RequireTimestamp
 scripts/ci/verify-signatures.ps1 -Path .\RustWTM-VERSION-x64.msi -ExpectedPublisher 'EXACT VALIDATED COMPANY NAME' -RequireTimestamp
 gh attestation verify .\RustWTM-VERSION-x64.msi --repo rustwtm/rustwtm --signer-workflow rustwtm/rustwtm/.github/workflows/release.yml --deny-self-hosted-runners
 ```

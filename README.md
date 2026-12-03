@@ -27,7 +27,7 @@ RustWTM supports 64-bit Windows 10 1809 or later and Windows 11. Download the ve
 MSI from [GitHub Releases](https://github.com/rustwtm/rustwtm/releases/latest).
 The MSI requests administrator approval, installs to `C:\Program Files\RustWTM`,
 and starts the governor service. To run the app without installing a service,
-extract the release ZIP and open `rustwtm.exe`.
+extract the release ZIP and open `kestrel.exe`.
 
 [Verify a download, use the install script, or uninstall](docs/installation.md).
 
@@ -86,7 +86,7 @@ elevated app or validate and apply them with `wtm config check` and
 | `wtm-ipc` | Local named-pipe protocol and client |
 | `wtm-service` | Windows governor, executor, history and privileged request handlers |
 | `wtm-ai` | Per-user AI provider settings, request construction and adapters |
-| `wtm-gui` | egui desktop app (`rustwtm.exe`) |
+| `wtm-gui` | egui desktop app (`kestrel.exe`) |
 | `wtm-cli` | CLI and local stdio MCP server (`wtm.exe`) |
 
 The service runs as LocalSystem. Local pipe control requests require an
