@@ -627,6 +627,9 @@ pub enum UiCommand {
     },
     /// Show the process's executable in Explorer.
     OpenLocation(ProcessRef),
+    /// SHA-256 the process's executable here and open its VirusTotal report
+    /// in the browser. Only the hash goes into the URL; nothing is uploaded.
+    VirusTotal(ProcessRef),
     /// Start a program like the Run dialog, optionally as administrator.
     Run {
         line: String,
@@ -1233,8 +1236,6 @@ impl Worker {
         });
     }
 
-    /// Runs `job` on its own thread with its own connection to the service,
-    /// so a slow request does not hold up the samples of the main one.
     /// Sends a control request to the service. Requests go one after another
     /// over one connection: a burst (the panic button, ending a swarm)
     /// never exceeds the service's client limit and loses requests. Those
@@ -1519,6 +1520,34 @@ impl Worker {
                         )
                     }));
                 }
+            }
+            UiCommand::VirusTotal(target) => {
+                let ctx = self.ctx.clone();
+                self.in_background(move || {
+                    let digest = control::image_path(&target)
+                        .map_err(|e| e.to_string())
+                        .and_then(|path| {
+                            wtm_sys::filehash::sha256_file(std::path::Path::new(&path)).map_err(|e| e.to_string())
+                        });
+                    Some(match digest {
+                        Ok(digest) => {
+                            let hex = wtm_sys::filehash::hex(&digest);
+                            ctx.open_url(egui::OpenUrl::new_tab(virustotal_url(&hex)));
+                            (EventLevel::Info, {
+                                crate::i18n::format(
+                                    "SHA-256 of {0}: {1}. Its VirusTotal report opened in your browser.",
+                                    &[target.name.clone(), hex],
+                                )
+                            })
+                        }
+                        Err(e) => (EventLevel::Error, {
+                            crate::i18n::format(
+                                "Cannot check {0} on VirusTotal: {1}",
+                                &[target.name.clone(), e],
+                            )
+                        }),
+                    })
+                });
             }
             UiCommand::Run { line, elevated } => {
                 let launch = self.launch;
@@ -2638,6 +2667,11 @@ fn measured_at(now: Instant, unix_now: u64, taken_at_ms: u64) -> Instant {
     }
     now.checked_sub(Duration::from_millis(unix_now.saturating_sub(taken_at_ms)))
         .unwrap_or(now)
+}
+
+/// VirusTotal's report page for a SHA-256 digest (lowercase hex).
+pub(crate) fn virustotal_url(sha256_hex: &str) -> String {
+    format!("https://www.virustotal.com/gui/file/{sha256_hex}")
 }
 
 /// Shows the window above everything and keeps RustWTM responsive while
@@ -4776,6 +4810,15 @@ mod tests {
         assert_eq!(
             lost_connection(&odd),
             "Lost connection to service: unexpected response: Done"
+        );
+    }
+
+    #[test]
+    fn virustotal_links_carry_only_the_hash() {
+        let hex = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert_eq!(
+            virustotal_url(hex),
+            format!("https://www.virustotal.com/gui/file/{hex}")
         );
     }
 

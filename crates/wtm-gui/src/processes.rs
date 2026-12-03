@@ -537,6 +537,8 @@ pub enum Intent {
     OpenLocation(ProcessRef),
     /// Scan the process executable with Microsoft Defender.
     DefenderScan(ProcessRef),
+    /// Hash the executable and open its VirusTotal report in the browser.
+    VirusTotal(ProcessRef),
     /// Open the Limits tab with a new limit for this image name.
     LimitApp(String),
     /// Select the process and show it in the Processes tab.
@@ -3176,6 +3178,16 @@ pub fn context_menu(
         .clicked()
     {
         intents.push(Intent::DefenderScan(t.clone()));
+        ui.close();
+    }
+    if ui
+        .button(crate::i18n::tr("Check on VirusTotal"))
+        .on_hover_text(crate::i18n::tr(
+            "Hashes the file on this PC and opens its VirusTotal report in your browser. The file is not uploaded.",
+        ))
+        .clicked()
+    {
+        intents.push(Intent::VirusTotal(t.clone()));
         ui.close();
     }
     let mut cmd = |ui: &mut Ui, label: &str, command: Command, confirm: bool| {

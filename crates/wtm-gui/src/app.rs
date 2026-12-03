@@ -2474,6 +2474,7 @@ impl eframe::App for App {
                     state.toolkit.scan_process(&ctx, &target);
                     state.tab = Tab::Toolkit;
                 }
+                Intent::VirusTotal(target) => backend.send(UiCommand::VirusTotal(target)),
                 Intent::ShowToolkit(subtab) => {
                     state.toolkit.open_subtab(subtab);
                     state.tab = Tab::Toolkit;
@@ -3604,6 +3605,15 @@ fn details_panel(
         });
         if ui.button(crate::i18n::tr("Open file location")).clicked() {
             intents.push(Intent::OpenLocation(sel.clone()));
+        }
+        if ui
+            .button(crate::i18n::tr("Check on VirusTotal"))
+            .on_hover_text(crate::i18n::tr(
+                "Hashes the file on this PC and opens its VirusTotal report in your browser. The file is not uploaded.",
+            ))
+            .clicked()
+        {
+            intents.push(Intent::VirusTotal(sel.clone()));
         }
         // An icon: as a word it wrapped onto a row of its own in Turkish.
         if crate::theme::icon_button(
@@ -9152,6 +9162,7 @@ mod tests {
             UiCommand::RestartExplorer => "restart explorer".into(),
             UiCommand::OpenWindowsTaskManager => "open windows task manager".into(),
             UiCommand::OpenLocation(t) => format!("open {}", t.pid),
+            UiCommand::VirusTotal(t) => format!("virustotal {}", t.pid),
             UiCommand::Run { line, elevated } => format!("run {line} {elevated}"),
             UiCommand::RestartElevated => "restart elevated".into(),
             UiCommand::Notify(level, text) => format!("notify {level:?} {text}"),

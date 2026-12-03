@@ -13120,5 +13120,29 @@
     "de": "Zum Schließen loslassen",
     "fr": "Relâchez pour fermer",
     "es": "Suelta para cerrar"
+  },
+  "Check on VirusTotal": {
+    "tr": "VirusTotal'da denetle",
+    "de": "Bei VirusTotal prüfen",
+    "fr": "Vérifier sur VirusTotal",
+    "es": "Comprobar en VirusTotal"
+  },
+  "Hashes the file on this PC and opens its VirusTotal report in your browser. The file is not uploaded.": {
+    "tr": "Dosyanın karmasını bu bilgisayarda hesaplar ve VirusTotal raporunu tarayıcınızda açar. Dosya yüklenmez.",
+    "de": "Berechnet den Hash der Datei auf diesem PC und öffnet ihren VirusTotal-Bericht im Browser. Die Datei wird nicht hochgeladen.",
+    "fr": "Calcule l'empreinte du fichier sur ce PC et ouvre son rapport VirusTotal dans votre navigateur. Le fichier n'est pas envoyé.",
+    "es": "Calcula el hash del archivo en este PC y abre su informe de VirusTotal en el navegador. El archivo no se sube."
+  },
+  "SHA-256 of {0}: {1}. Its VirusTotal report opened in your browser.": {
+    "tr": "{0} SHA-256: {1}. VirusTotal raporu tarayıcınızda açıldı.",
+    "de": "SHA-256 von {0}: {1}. Der VirusTotal-Bericht wurde im Browser geöffnet.",
+    "fr": "SHA-256 de {0} : {1}. Son rapport VirusTotal s'est ouvert dans votre navigateur.",
+    "es": "SHA-256 de {0}: {1}. Su informe de VirusTotal se abrió en el navegador."
+  },
+  "Cannot check {0} on VirusTotal: {1}": {
+    "tr": "{0}, VirusTotal'da denetlenemiyor: {1}",
+    "de": "{0} kann nicht bei VirusTotal geprüft werden: {1}",
+    "fr": "Impossible de vérifier {0} sur VirusTotal : {1}",
+    "es": "No se puede comprobar {0} en VirusTotal: {1}"
   }
 }
