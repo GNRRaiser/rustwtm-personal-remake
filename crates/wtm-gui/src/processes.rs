@@ -2787,7 +2787,9 @@ impl ProcessView {
                 (rows, members.len())
             }
             ViewMode::Sections => {
-                let members: Vec<usize> = matching().collect();
+                // Like Task Manager's Processes tab, leave out the System
+                // Idle Process: its "CPU use" is the CPU nobody uses.
+                let members: Vec<usize> = matching().filter(|&i| procs[i].pid != 0).collect();
                 groups = section_groups(procs, &members, extra, &self.system);
                 let mut rows = Vec::with_capacity(members.len() + groups.len());
                 for (i, g) in groups.iter().enumerate() {
