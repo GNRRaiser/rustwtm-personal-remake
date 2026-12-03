@@ -417,7 +417,7 @@ fn nav(ui: &mut Ui, state: &mut UiState, collapsed: bool) {
             Tab::Overview => Some(crate::i18n::tr("MONITOR")),
             Tab::Governor => Some(crate::i18n::tr("PROTECT")),
             Tab::InstalledApps => Some(crate::i18n::tr("SYSTEM")),
-            Tab::Settings => Some("RUSTWTM"),
+            Tab::Settings => Some("KESTREL"),
             _ => None,
         };
         if let Some(group) = group {
