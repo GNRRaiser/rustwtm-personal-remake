@@ -2810,9 +2810,16 @@ impl ProcessView {
                     // single process is listed as that process.
                     let mut apps = app_groups(procs, &groups[s].members);
                     apps.sort_by(|a, b| {
+                        // A single process was listed as a process row, so
+                        // its held place is under the process.
                         let rank = |g: &AppGroup| {
                             stable
-                                .and_then(|s| s.apps.get(&g.key))
+                                .and_then(|s| match g.members[..] {
+                                    [only] => {
+                                        s.processes.get(&(procs[only].pid, procs[only].create_time))
+                                    }
+                                    _ => s.apps.get(&g.key),
+                                })
                                 .copied()
                                 .unwrap_or(usize::MAX)
                         };
