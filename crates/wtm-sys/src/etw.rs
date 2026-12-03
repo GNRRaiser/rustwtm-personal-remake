@@ -502,21 +502,21 @@ mod tests {
 
     #[test]
     fn parses_the_owner_from_session_names() {
-        let owner = |name| owner(name, "RustWTM-Disk");
-        assert_eq!(owner("RustWTM-Disk-1234"), Some((1234, None)));
-        assert_eq!(owner("RustWTM-Disk-1234-names"), Some((1234, None)));
-        assert_eq!(owner("RustWTM-Disk-1234.99"), Some((1234, Some(99))));
-        assert_eq!(owner("RustWTM-Disk-1234.99-names"), Some((1234, Some(99))));
+        let owner = |name| owner(name, "Kestrel-Disk");
+        assert_eq!(owner("Kestrel-Disk-1234"), Some((1234, None)));
+        assert_eq!(owner("Kestrel-Disk-1234-names"), Some((1234, None)));
+        assert_eq!(owner("Kestrel-Disk-1234.99"), Some((1234, Some(99))));
+        assert_eq!(owner("Kestrel-Disk-1234.99-names"), Some((1234, Some(99))));
         for odd in [
-            "RustWTM-Disk",
-            "RustWTM-Disk-",
-            "RustWTM-Disk-x1",
-            "RustWTM-Disk-1.",
-            "RustWTM-Disk-.5",
-            "RustWTM-Disk-1.x",
-            "RustWTM-Disk-99999999999",
-            "RustWTM-Disk2-5",
-            "RustWTM-GUI-Disk-5",
+            "Kestrel-Disk",
+            "Kestrel-Disk-",
+            "Kestrel-Disk-x1",
+            "Kestrel-Disk-1.",
+            "Kestrel-Disk-.5",
+            "Kestrel-Disk-1.x",
+            "Kestrel-Disk-99999999999",
+            "Kestrel-Disk2-5",
+            "Kestrel-GUI-Disk-5",
         ] {
             assert_eq!(owner(odd), None, "{odd}");
         }
@@ -524,8 +524,8 @@ mod tests {
 
     #[test]
     fn a_session_outlives_its_name_only_with_its_owner() {
-        let name = owned_name("RustWTM-Disk");
-        let (pid, started) = owner(&name, "RustWTM-Disk").unwrap();
+        let name = owned_name("Kestrel-Disk");
+        let (pid, started) = owner(&name, "Kestrel-Disk").unwrap();
         assert_eq!(pid, std::process::id());
         assert!(started.is_some(), "{name}");
         assert!(!owner_gone(pid, started));
@@ -564,14 +564,14 @@ mod tests {
 
     #[test]
     fn stopping_orphans_with_an_unused_prefix_is_harmless() {
-        stop_orphans(&format!("RustWTM-test-none-{}", std::process::id()));
+        stop_orphans(&format!("Kestrel-test-none-{}", std::process::id()));
     }
 
     #[test]
     fn needs_rights_or_runs_a_session() {
         // Sessions of crashed earlier runs would use up the kernel's slots.
-        stop_orphans("RustWTM-test-etw");
-        let name = format!("RustWTM-test-etw-{}", std::process::id());
+        stop_orphans("Kestrel-test-etw");
+        let name = format!("Kestrel-test-etw-{}", std::process::id());
         let elevated = crate::shell::is_elevated().unwrap_or(false);
         match Session::start(&name) {
             Ok(session) => {

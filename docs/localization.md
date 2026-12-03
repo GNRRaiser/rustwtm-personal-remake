@@ -28,7 +28,7 @@ UI). For Chinese, Japanese and Korean the GUI loads the matching Windows font
 characters take the forms of the selected language, not the Windows locale's. Only
 that one font is loaded, and it is replaced when the language changes.
 
-The saved choice is `HKCU\Software\RustWTM\Language` (a JSON-encoded language
+The saved choice is `HKCU\Software\Kestrel\Language` (a JSON-encoded language
 enum). Both normal launches and blocked-program notification launches read it.
 The service continues to store its original events; the GUI translates known
 event templates when displaying them. Unknown Windows, driver and provider

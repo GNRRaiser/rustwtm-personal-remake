@@ -2,7 +2,7 @@
 //!
 //! Security-critical protections (Defender, Windows Update, UAC, CPU
 //! mitigations) are intentionally excluded. Every change records its previous
-//! value in `%LOCALAPPDATA%\RustWTM\tweak-backup.json` so it can be undone.
+//! value in `%LOCALAPPDATA%\Kestrel\tweak-backup.json` so it can be undone.
 
 use std::collections::BTreeMap;
 use std::fs;

@@ -277,8 +277,8 @@ fn validate_block(name: &str) -> Result<(), String> {
     const NEVER: [&str; 15] = [
         "explorer.exe",
         "kestrel.exe",
-        "wtm.exe",
-        "wtm-service.exe",
+        "kestrel-cli.exe",
+        "kestrel-service.exe",
         "consent.exe",
         "userinit.exe",
         "logonui.exe",

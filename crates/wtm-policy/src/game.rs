@@ -11,7 +11,7 @@ use wtm_core::{ProcessInfo, protection_reason};
 use crate::{Action, Decision, Key, PriorityLevel, Source, glob_match};
 
 /// Kestrel's own programs, never calmed.
-const OWN_IMAGES: [&str; 3] = ["kestrel.exe", "wtm.exe", "wtm-service.exe"];
+const OWN_IMAGES: [&str; 3] = ["kestrel.exe", "kestrel-cli.exe", "kestrel-service.exe"];
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]

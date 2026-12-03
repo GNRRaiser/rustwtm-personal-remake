@@ -221,7 +221,7 @@ pub fn install() -> anyhow::Result<()> {
             actions: Some(vec![restart(5), restart(30), restart(120)]),
         })
         .context("setting recovery actions")?;
-    println!("Installed service '{SERVICE_NAME}'. Start it with `wtm-service start`.");
+    println!("Installed service '{SERVICE_NAME}'. Start it with `kestrel-service start`.");
     println!(
         "Config: {}",
         Paths::under(&engine::default_data_dir()).config.display()
@@ -358,7 +358,7 @@ mod tests {
     fn cleanup_reports_each_step_and_keeps_going() {
         use winreg::RegKey;
         use winreg::enums::HKEY_CURRENT_USER;
-        let path = format!(r"Software\RustWTM-test-cleanup-{}", std::process::id());
+        let path = format!(r"Software\Kestrel-test-cleanup-{}", std::process::id());
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
         let blocker = || {
             Blocker::at(

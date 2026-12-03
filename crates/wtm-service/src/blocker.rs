@@ -12,7 +12,7 @@ use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_ALL_ACCESS};
 
 pub const IFEO: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options";
 /// DWORD value identifying entries Kestrel created.
-const MARKER: &str = "RustWTMBlock";
+const MARKER: &str = "KestrelBlock";
 const DEBUGGER: &str = "Debugger";
 /// How Kestrel's debugger command ends (see the service's `block_debugger`).
 const BLOCKED_ARG: &str = "--blocked";
@@ -138,11 +138,11 @@ mod tests {
 
     impl Scratch {
         fn new(test: &str) -> Self {
-            let path = format!(r"Software\RustWTM-test-ifeo-{test}-{}", std::process::id());
+            let path = format!(r"Software\Kestrel-test-ifeo-{test}-{}", std::process::id());
             let blocker = Blocker::at(
                 RegKey::predef(HKEY_CURRENT_USER),
                 &path,
-                r#""C:\RustWTM\kestrel.exe" --blocked"#.into(),
+                r#""C:\Kestrel\kestrel.exe" --blocked"#.into(),
             )
             .unwrap();
             Self { path, blocker }
@@ -274,7 +274,7 @@ mod tests {
 
     #[test]
     fn unblocking_takes_back_the_debugger_this_blocker_wrote() {
-        let path = format!(r"Software\RustWTM-test-ifeo-own-{}", std::process::id());
+        let path = format!(r"Software\Kestrel-test-ifeo-own-{}", std::process::id());
         let root = RegKey::predef(HKEY_CURRENT_USER);
         // A debugger of another shape than Kestrel's `--blocked` one.
         let b = Blocker::at(

@@ -1,6 +1,6 @@
 [package]
 name = "wtm-policy"
-description = "Configuration, rule engine and CPU governor decisions for RustWTM"
+description = "Configuration, rule engine and CPU governor decisions for Kestrel"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

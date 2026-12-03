@@ -31,15 +31,18 @@ The text redactor used by support bundles moved from `wtm-ai` to
 2. In this folder: `cargo build --release -p wtm-gui`
    (rustup fetches the pinned toolchain from `rust-toolchain.toml` by itself).
 3. Run `target\release\kestrel.exe`. It runs without the background service;
-   don't install `wtm-service` unless you want the governor.
+   don't install `kestrel-service` unless you want the governor.
 
 ## Name
 
 The app is called Kestrel, with its own icon (`assets/kestrel.ico`, drawn by
-`crates/wtm-gui/src/logo.rs`). Internal names stay as RustWTM so settings and
-the service keep working: `%ProgramData%\RustWTM`, `HKCU\Software\RustWTM`,
-the service name and its pipe. To use it in place of Task Manager, copy
-`kestrel.exe` into an admin-only folder such as `C:\Program Files\Kestrel`.
+`crates/wtm-gui/src/logo.rs`). The programs are `kestrel.exe` (the app),
+`kestrel-cli.exe` (command line, upstream's `wtm.exe`) and `kestrel-service.exe`
+(upstream's `wtm-service.exe`). The Windows service, its pipe and the settings
+folders (`%ProgramData%\Kestrel`, `%LOCALAPPDATA%\Kestrel`, `HKCU\Software\Kestrel`)
+use the Kestrel name too. The Rust crates keep their `wtm-*` names so upstream
+changes still merge. To use it in place of Task Manager, copy `kestrel.exe` into
+an admin-only folder such as `C:\Program Files\Kestrel`.
 
 ## Added
 

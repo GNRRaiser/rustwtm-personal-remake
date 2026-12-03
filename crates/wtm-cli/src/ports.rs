@@ -1,4 +1,4 @@
-//! `wtm ports` and `wtm free-port`: who listens on which port, and ending
+//! `kestrel-cli ports` and `kestrel-cli free-port`: who listens on which port, and ending
 //! whatever keeps a port busy.
 
 use std::io::Write;
@@ -20,7 +20,7 @@ fn shown(uses: &[PortUse], udp: bool, known: bool) -> Vec<&PortUse> {
         .collect()
 }
 
-/// `wtm ports --json`: the rows of [`render`] as objects.
+/// `kestrel-cli ports --json`: the rows of [`render`] as objects.
 pub fn json(uses: &[PortUse], procs: &[ProcessInfo], udp: bool, known: bool) -> serde_json::Value {
     shown(uses, udp, known)
         .into_iter()
@@ -125,7 +125,7 @@ pub fn free_port(
     if !yes && endable > 0 {
         writeln!(
             out,
-            "\nRun `wtm free-port {port} --yes` to end {} now.",
+            "\nRun `kestrel-cli free-port {port} --yes` to end {} now.",
             if endable == 1 { "it" } else { "them" }
         )?;
     }

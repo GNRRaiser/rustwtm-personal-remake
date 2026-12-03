@@ -140,7 +140,7 @@ mod tests {
         let _com = Apartment::enter();
         let prepared = Prepared::new(
             "Save support bundle",
-            "RustWTM-support-20261117-1200.txt",
+            "Kestrel-support-20261117-1200.txt",
             "txt",
             &[FileType {
                 name: "Text file",
@@ -156,7 +156,7 @@ mod tests {
             CoTaskMemFree(Some(raw.0 as *const _));
             name
         };
-        assert_eq!(name, "RustWTM-support-20261117-1200.txt");
+        assert_eq!(name, "Kestrel-support-20261117-1200.txt");
         drop(prepared);
     }
 }

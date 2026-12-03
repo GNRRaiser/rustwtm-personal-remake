@@ -10,7 +10,7 @@ a planned item is not an implemented feature.
 | Applications | Current-user Store inventory, exact-ID WinGet discovery and reviewed selected updates | Implemented; discovery verified locally, installer execution requires disposable VM validation |
 | Incident history | Bounded persistent system/top-process replay, protection-event correlation, reviewed JSON copy | Implemented; persistence and failure-path tests included |
 | File locks | File/folder input/drop, Restart Manager owners and process navigation | Implemented with explicit partial-result limits; full handle/current-directory enumeration remains future work |
-| Policies | Visual rule editor, pure-engine preview, reviewed Work/Game/Battery profiles | Implemented; profile labels describe RustWTM policies, not Windows power plans |
+| Policies | Visual rule editor, pure-engine preview, reviewed Work/Game/Battery profiles | Implemented; profile labels describe Kestrel policies, not Windows power plans |
 | Experience | First-run guide, shortcut help, opt-in global show/hide, window refresh preferences, chart network units | Implemented; native global shortcut activation is not automated on the developer desktop |
 | Numeric tray | Independently enabled CPU/RAM percentages and selectable temperature, hidden-window updates, saved preferences | Implemented; selection/render/settings tests, native shell display remains a manual check |
 

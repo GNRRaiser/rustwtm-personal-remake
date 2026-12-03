@@ -134,7 +134,7 @@ tests continue to cover the surrounding pages.
 | `git diff --check` | Passed |
 | Repository PowerShell script parser checks | Passed |
 | `cargo build --workspace --release --locked -j 2` | Passed; final optimized GUI rebuild completed in 3m 05s |
-| Release executable smoke | `wtm 0.21.0`, `wtm-service 0.21.0`; read-only `wtm list --json --limit 3 --sample-ms 150` returned three rows and valid CPU topology |
+| Release executable smoke | `wtm 0.21.0`, `wtm-service 0.21.0`; read-only `kestrel-cli list --json --limit 3 --sample-ms 150` returned three rows and valid CPU topology |
 | Final GPU screenshot generation | Passed: 80 English images and 24 each in Turkish and German, across light/dark themes and 1440×1000 / 820×500 layouts |
 
 The final renderer was run with:
@@ -175,8 +175,8 @@ publish a release. The following digests identify the Round-44 build:
 | Executable | SHA-256 |
 | --- | --- |
 | `rustwtm.exe` | `e742c6c046c20eef693ba527a0b3af47480ee80986c5ba64c0dc5d9022fe0cc5` |
-| `wtm.exe` | `40ea80dd5ab432bb82322ceb274db22533ee59d2232b2ac7529bd8c864f61db0` |
-| `wtm-service.exe` | `5ab9538c8754e297432c1d876d9b29d8dd60b587e70f54d6bd80ca816a36c47b` |
+| `kestrel-cli.exe` | `40ea80dd5ab432bb82322ceb274db22533ee59d2232b2ac7529bd8c864f61db0` |
+| `kestrel-service.exe` | `5ab9538c8754e297432c1d876d9b29d8dd60b587e70f54d6bd80ca816a36c47b` |
 
 ## Boundaries
 

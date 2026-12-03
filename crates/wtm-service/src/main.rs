@@ -50,7 +50,7 @@ use clap::{Parser, Subcommand};
 use crate::ipc_server::EngineMsg;
 
 #[derive(Parser)]
-#[command(name = "wtm-service", version, about = "Kestrel governor service")]
+#[command(name = "kestrel-service", version, about = "Kestrel governor service")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -71,7 +71,7 @@ enum Command {
     Stop,
     /// Run the engine in the foreground; Ctrl+C stops and rolls back
     Console {
-        /// Directory holding config.toml and logs (default: %ProgramData%\RustWTM)
+        /// Directory holding config.toml and logs (default: %ProgramData%\Kestrel)
         #[arg(long)]
         data_dir: Option<PathBuf>,
     },
@@ -123,7 +123,7 @@ mod tests {
 
     #[test]
     fn parses_every_subcommand() {
-        let parse = |args: &[&str]| Cli::try_parse_from(["wtm-service"].iter().chain(args));
+        let parse = |args: &[&str]| Cli::try_parse_from(["kestrel-service"].iter().chain(args));
         for (args, expected) in [
             (&["install"][..], "Install"),
             (&["uninstall"], "Uninstall"),
@@ -133,7 +133,7 @@ mod tests {
             (&["service"], "Service"),
             (&["console"], "Console"),
             (
-                &["prepare-install-dir", r"C:\Program Files\RustWTM"],
+                &["prepare-install-dir", r"C:\Program Files\Kestrel"],
                 "PrepareInstallDir",
             ),
         ] {
@@ -145,7 +145,7 @@ mod tests {
                 Command::Stop => "Stop",
                 Command::Service => "Service",
                 Command::PrepareInstallDir { dir } => {
-                    assert_eq!(dir, PathBuf::from(r"C:\Program Files\RustWTM"));
+                    assert_eq!(dir, PathBuf::from(r"C:\Program Files\Kestrel"));
                     "PrepareInstallDir"
                 }
                 Command::Console { data_dir } => {

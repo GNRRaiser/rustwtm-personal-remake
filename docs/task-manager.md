@@ -1,15 +1,15 @@
 # Windows Task Manager integration
 
-RustWTM can optionally open in place of Windows Task Manager. Enable **Settings
-→ This window → Windows Task Manager → Use RustWTM for Ctrl+Shift+Esc** from an
+Kestrel can optionally open in place of Windows Task Manager. Enable **Settings
+→ This window → Windows Task Manager → Use Kestrel for Ctrl+Shift+Esc** from an
 administrator window. The integration applies to all users and is off by
 default. A protected installed copy is required; temporary, development and
 writable portable paths cannot be registered.
 
 Windows Task Manager entry points, including Ctrl+Shift+Esc, use a fixed
-RustWTM launch command. An existing session window is brought forward; otherwise
+Kestrel launch command. An existing session window is brought forward; otherwise
 a visible window starts. Arguments Windows appends for Task Manager are ignored
-rather than interpreted as RustWTM startup or process-control switches.
+rather than interpreted as Kestrel startup or process-control switches.
 
 ## Restore and recovery
 
@@ -17,10 +17,10 @@ Turn the setting off to return to Windows Task Manager. If the window cannot
 open, use an elevated PowerShell terminal:
 
 ```powershell
-& "$env:ProgramFiles\RustWTM\wtm.exe" task-manager --restore
+& "$env:ProgramFiles\Kestrel\kestrel-cli.exe" task-manager --restore
 ```
 
-For a custom installation, use that installation's `wtm.exe`. The status command
+For a custom installation, use that installation's `kestrel-cli.exe`. The status command
 does not change the machine:
 
 ```powershell
@@ -32,7 +32,7 @@ wtm task-manager --restore
 The commands are mutually exclusive. Enabling and restoring require elevation.
 Existing third-party registrations and image-filter settings are not overwritten.
 If another application controls the entry, restore it there first and select
-**Refresh** in RustWTM. Unknown or unreadable state is reported as an error.
+**Refresh** in Kestrel. Unknown or unreadable state is reported as an error.
 
 Uninstall removes only the owned debugger command for this installation,
 preserving unrelated registry values and third-party replacements. Cleanup also

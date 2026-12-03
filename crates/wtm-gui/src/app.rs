@@ -2881,7 +2881,7 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
                     && ui
                         .button(crate::i18n::tr("Open Windows Task Manager once"))
                         .on_hover_text(crate::i18n::tr(
-                            "Starts the real Task Manager this time; Ctrl+Shift+Esc still opens RustWTM.",
+                            "Starts the real Task Manager this time; Ctrl+Shift+Esc still opens Kestrel.",
                         ))
                         .clicked()
                 {
@@ -3034,7 +3034,7 @@ fn mode_badge(
             crate::i18n::tr("● Console instance"),
             WARN,
             crate::i18n::tr(
-                "Connected to a Kestrel engine that is not the installed service (e.g. `wtm-service console`).",
+                "Connected to a Kestrel engine that is not the installed service (e.g. `kestrel-service console`).",
             ),
         ),
         Mode::Service { admin: true, .. } => (
@@ -4804,7 +4804,7 @@ fn governor(ui: &mut Ui, data: &Data, intents: &mut Vec<Intent>) {
                 ),
             );
             ui.add_space(0.0);
-            ui.code("wtm-service install\nwtm-service start");
+            ui.code("kestrel-service install\nkestrel-service start");
         });
         return;
     };
@@ -11652,7 +11652,7 @@ o-such-folder",
             verified: true,
         };
         d.config = Some(Ok((
-            r"C:\ProgramData\RustWTM\config.toml".into(),
+            r"C:\ProgramData\Kestrel\config.toml".into(),
             wtm_policy::DEFAULT_CONFIG_TOML.into(),
         )));
         let (backend, rx) = Backend::offline(d);

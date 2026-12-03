@@ -1,4 +1,4 @@
-//! Configuration, rule engine and CPU governor for RustWTM.
+//! Configuration, rule engine and CPU governor for Kestrel.
 //!
 //! Everything here is pure decision logic: it consumes snapshots and emits
 //! [`Decision`]s. Applying them (or only logging them in dry-run mode) is the

@@ -1,4 +1,4 @@
-//! Process model, sampling and control for RustWTM.
+//! Process model, sampling and control for Kestrel.
 
 #![forbid(unsafe_code)]
 
@@ -46,8 +46,8 @@ pub use wtm_sys::etw::{owned_name as trace_session_name, stop_orphans as stop_tr
 
 /// Prefixes of the trace sessions a window started as administrator runs
 /// without the service. The service clears those a closed window left.
-pub const GUI_DISK_TRACE: &str = "RustWTM-GUI-Disk";
-pub const GUI_NET_TRACE: &str = "RustWTM-GUI-Network";
+pub const GUI_DISK_TRACE: &str = "Kestrel-GUI-Disk";
+pub const GUI_NET_TRACE: &str = "Kestrel-GUI-Network";
 pub use wtm_sys::firewall;
 pub use wtm_sys::icon::{IconImage, small_icon};
 pub use wtm_sys::modules::{Module, Signature, process_modules, signature};

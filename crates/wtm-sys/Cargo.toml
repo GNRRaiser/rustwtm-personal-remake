@@ -1,6 +1,6 @@
 [package]
 name = "wtm-sys"
-description = "Safe wrappers over the Win32 / NT APIs used by RustWTM"
+description = "Safe wrappers over the Win32 / NT APIs used by Kestrel"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

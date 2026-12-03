@@ -2,7 +2,7 @@
 
 ## GUI
 
-Start **RustWTM** from the Start Menu. Right-click a process for actions.
+Start **Kestrel** from the Start Menu. Right-click a process for actions.
 The badge in the top-right corner shows whether the GUI is connected to the
 service; run it as administrator to send commands through the service.
 
@@ -18,7 +18,7 @@ wtm power show                    shared Windows frequency policy (read-only)
 wtm top                            live view (c/m/d/p/n to sort, q to quit)
 wtm info chrome                    details of every chrome.exe
 wtm kill 1234 --tree               end a process and its descendants
-wtm suspend notepad / wtm resume notepad
+wtm suspend notepad / kestrel-cli resume notepad
 wtm trim chrome                    trim the working sets of chrome.exe processes
 wtm dump 1234                      full memory dump file, for debugging
 wtm priority 1234 below-normal
@@ -36,14 +36,14 @@ wtm config apply my.toml           validate and apply it (elevated)
 wtm mcp [--allow-control]          MCP server for AI assistants (stdio)
 wtm ai setup --provider anthropic  choose an AI provider (and agree to send facts)
 wtm ai key                         store its API key (typed hidden, or piped)
-wtm ai models / wtm ai test        list models, check the key
+wtm ai models / kestrel-cli ai test        list models, check the key
 wtm ai explain chrome              what is it, is it safe, should I end it?
 wtm ai advise "why is my fan loud?"   advice about the whole PC
 wtm ai explain 1234 --dry-run      print what would be sent, send nothing
 wtm ai setup --provider anthropic --lookups off   answer only from the facts sent
 ```
 
-`wtm ai` and the window share `%APPDATA%\RustWTM\ai.toml`. Providers:
+`kestrel-cli ai` and the window share `%APPDATA%\Kestrel\ai.toml`. Providers:
 `anthropic`, `openai`, `gemini`, `openrouter`, `groq`, `deepseek`, `mistral`,
 `xai`, `ollama`, `lmstudio` and `custom` (any OpenAI-compatible `--base-url`).
 The key can also come from `RUSTWTM_AI_KEY` or the provider's own variable
@@ -52,14 +52,14 @@ your session with your key, never from the service; keys travel only over
 HTTPS (or to this PC), and redirects are refused so a key never reaches
 another host.
 
-To let an MCP client use it, add RustWTM to its server list, e.g. in Claude
+To let an MCP client use it, add Kestrel to its server list, e.g. in Claude
 Desktop's `claude_desktop_config.json`:
 
 ```json
-{ "mcpServers": { "rustwtm": { "command": "C:\\Program Files\\RustWTM\\wtm.exe", "args": ["mcp"] } } }
+{ "mcpServers": { "rustwtm": { "command": "C:\\Program Files\\Kestrel\\kestrel-cli.exe", "args": ["mcp"] } } }
 ```
 
-or with Claude Code: `claude mcp add rustwtm -- "C:\Program Files\RustWTM\wtm.exe" mcp`.
+or with Claude Code: `claude mcp add rustwtm -- "C:\Program Files\Kestrel\kestrel-cli.exe" mcp`.
 Tools: `system_overview`, `list_processes`, `process_details`,
 `process_report` (usage, path, signature, parent and children, hosted services,
 ports, startup entries in one call), `process_tree`, `process_modules`,
@@ -76,9 +76,9 @@ Targets are PIDs or image names (`.exe` optional, case-insensitive).
 ## Service
 
 ```text
-wtm-service install | uninstall | start | stop
-wtm-service cleanup                remove RustWTM's program blocks and firewall rules
-wtm-service console --data-dir .\data    run the engine in the foreground
+kestrel-service install | uninstall | start | stop
+wtm-service cleanup                remove Kestrel's program blocks and firewall rules
+kestrel-service console --data-dir .\data    run the engine in the foreground
 ```
 
 The service runs as SYSTEM, so `install` refuses a folder that others than

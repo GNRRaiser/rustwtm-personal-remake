@@ -250,7 +250,7 @@ impl Language {
     }
 }
 
-const REGISTRY: &str = r"Software\RustWTM";
+const REGISTRY: &str = r"Software\Kestrel";
 static ACTIVE: AtomicU8 = AtomicU8::new(0);
 thread_local! { static LOCAL: Cell<Option<u8>> = const { Cell::new(None) }; }
 #[derive(serde::Deserialize)]
@@ -1028,7 +1028,7 @@ mod tests {
     fn persisted_language_round_trips_and_invalid_preferences_use_windows() {
         use winreg::{RegKey, enums::HKEY_CURRENT_USER};
         let root = RegKey::predef(HKEY_CURRENT_USER);
-        let path = format!(r"Software\RustWTM-tests-language-{}", std::process::id());
+        let path = format!(r"Software\Kestrel-tests-language-{}", std::process::id());
         let (key, _) = root.create_subkey(&path).unwrap();
         for language in Language::ALL {
             write_preference(&key, language).unwrap();

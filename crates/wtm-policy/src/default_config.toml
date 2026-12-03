@@ -1,4 +1,4 @@
-# RustWTM configuration. Changes are picked up automatically.
+# Kestrel configuration. Changes are picked up automatically.
 
 # Log what would be done without touching any process.
 # Review the log, then set to false to enforce.
@@ -47,11 +47,11 @@ ladder = [
 ]
 
 # Image names (wildcards allowed) the governor never touches.
-# Core Windows processes and RustWTM itself are always protected.
+# Core Windows processes and Kestrel itself are always protected.
 exempt = ["explorer.exe", "Taskmgr.exe"]
 
 # Never throttle the app you are working in (the foreground window, reported
-# by the RustWTM window while it runs) or the processes it started.
+# by the Kestrel window while it runs) or the processes it started.
 protect_foreground = true
 
 # Long-term insights: every few minutes the service analyses the history
@@ -105,7 +105,7 @@ exempt = []
 
 # Swarms: a warning (desktop notification) when one program runs in at least
 # min_count copies, typically a tool that keeps starting helpers and never
-# waits for them. Nothing is ended; RustWTM's Overview offers to end them.
+# waits for them. Nothing is ended; Kestrel's Overview offers to end them.
 [swarm]
 enabled = true
 min_count = 150
@@ -114,11 +114,11 @@ exempt = []
 # started): a helper that should take seconds is stuck by then. 0 = only warn.
 end_after_mins = 0
 
-# Reserve: resources kept for RustWTM itself, so it stays usable when the
+# Reserve: resources kept for Kestrel itself, so it stays usable when the
 # machine is pinned at 100% CPU or out of memory. While system CPU stays at or
 # above trigger_cpu_percent for sustain_secs, every other program (except core
 # Windows processes and `exempt`) is moved off one core with CPU Sets, leaving
-# it to RustWTM and Windows; it is handed back once CPU stays at or below
+# it to Kestrel and Windows; it is handed back once CPU stays at or below
 # release_cpu_percent for release_secs. working_set_mb of the service is
 # never paged out.
 [reserve]
@@ -144,7 +144,7 @@ exempt = ["obs*.exe", "discord.exe", "audiodg.exe", "explorer.exe"]
 # App limits: every process of an app and everything it starts share a CPU
 # and/or memory budget (job object). scope = "each" gives every top-level
 # instance its own budget. Edit them in the GUI's Limits tab or with
-# `wtm app-limit`.
+# `kestrel-cli app-limit`.
 #
 # [[limit]]
 # name = "node.exe"
@@ -157,7 +157,7 @@ exempt = ["obs*.exe", "discord.exe", "audiodg.exe", "explorer.exe"]
 # ?). With `cpu_above` (a share of the whole machine; one busy core on 8
 # logical processors is 12.5%) the service ends it once it keeps that up for
 # `for_secs`, optionally only while the whole PC is above `system_cpu_above`.
-# The panic button (GUI, Ctrl+Shift+K) and `wtm panic --yes` end every entry
+# The panic button (GUI, Ctrl+Shift+K) and `kestrel-cli panic --yes` end every entry
 # at once. `tree` (default true) also ends what it started.
 #
 # [[kill]]

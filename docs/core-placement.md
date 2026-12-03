@@ -102,7 +102,7 @@ plan(topology, running processes, entries, rescue state) -> {process: cpus, why}
 3. **Reserved cores** of each running owner come next: the owner gets
    them (or keeps all cores, `owner_only = false`), and every other
    process that the rescue core would confine (`ReserveConfig::confines`:
-   not protected, not RustWTM, not exempt) is kept off them. Two owners
+   not protected, not Kestrel, not exempt) is kept off them. Two owners
    asking for the same core: the earlier entry wins; the later one gets
    what is left and an event says so.
 4. **Separation groups.** The running members split the cores left:
@@ -171,7 +171,7 @@ reserved cores that would leave fewer than one core for everything else.
   put back. A process the plan places shows its manual choice as "chose
   its own cores" and is left alone. Whether manual choices should become
   recorded and undone is an open question.
-- `wtm cores` prints the topology and the current plan; `wtm cores
+- `kestrel-cli cores` prints the topology and the current plan; `kestrel-cli cores
   explain <pid>` says why a process has its cores.
 - A **Cores** page under *Protect*: physical cores as tiles (tier,
   processor numbers, load), outlined in the colour of the reservation or
@@ -182,7 +182,7 @@ reserved cores that would leave fewer than one core for everything else.
   is saved the editor runs the plan on the processes running now and says
   which apps would get which processors. The page calls the three kinds
   *Keep on cores*, *Keep apart* and *Reserve cores*; the event log and
-  `wtm cores` keep the TOML names (`pin`, `separate`, `reserve_cores`),
+  `kestrel-cli cores` keep the TOML names (`pin`, `separate`, `reserve_cores`),
   which the window translates. In all 26 languages.
 
 ## Phases
@@ -192,7 +192,7 @@ reserved cores that would leave fewer than one core for everything else.
 2. `wtm-service` placement executor with its crash record, the rescue
    core's writes moved into it (its tests unchanged), events and restore
    paths. Done.
-3. Protocol 19, status, `wtm cores`. Done.
+3. Protocol 19, status, `kestrel-cli cores`. Done.
 4. The Cores page, its editor and preview; translations. Done.
 5. Review renders in English, Turkish and German; 0.37.0.
 

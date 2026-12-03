@@ -6,7 +6,7 @@ use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_64KEY, KEY_WRITE, RE
 
 const KEY: &str =
     r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe";
-const OWNER: &str = "RustWTMTaskManager";
+const OWNER: &str = "KestrelTaskManager";
 const MARKER: &str = "Kestrel task manager v1";
 pub const LAUNCH_ARG: &str = "--task-manager";
 
@@ -268,7 +268,7 @@ mod tests {
             Self {
                 root: RegKey::predef(HKEY_CURRENT_USER),
                 path: format!(
-                    r"Software\RustWTM-test-task-manager-{name}-{}",
+                    r"Software\Kestrel-test-task-manager-{name}-{}",
                     std::process::id()
                 ),
             }
@@ -283,7 +283,7 @@ mod tests {
     #[test]
     fn registration_is_owned_reversible_and_preserves_other_values() {
         let scratch = Scratch::new("owned");
-        let exe = Path::new(r"C:\Program Files\RustWTM\kestrel.exe");
+        let exe = Path::new(r"C:\Program Files\Kestrel\kestrel.exe");
         assert_eq!(
             configure_in(&scratch.root, &scratch.path, exe, false).unwrap(),
             State::Windows
@@ -298,7 +298,7 @@ mod tests {
         let key = open(&scratch.root, &scratch.path, true).unwrap().unwrap();
         assert_eq!(
             key.get_value::<String, _>("Debugger").unwrap(),
-            r#""C:\Program Files\RustWTM\kestrel.exe" --task-manager"#
+            r#""C:\Program Files\Kestrel\kestrel.exe" --task-manager"#
         );
         key.set_value("GlobalFlag", &0u32).unwrap();
         for _ in 0..2 {
@@ -314,7 +314,7 @@ mod tests {
     #[test]
     fn foreign_and_replaced_debuggers_are_never_modified() {
         let scratch = Scratch::new("foreign");
-        let exe = Path::new(r"C:\Program Files\RustWTM\kestrel.exe");
+        let exe = Path::new(r"C:\Program Files\Kestrel\kestrel.exe");
         let key = scratch.root.create_subkey(&scratch.path).unwrap().0;
         for debugger in [
             r#""C:\Other\manager.exe""#,
@@ -370,7 +370,7 @@ mod tests {
     #[test]
     fn image_filters_are_not_overwritten_or_reported_as_active_replacement() {
         let scratch = Scratch::new("filters");
-        let exe = Path::new(r"C:\Program Files\RustWTM\kestrel.exe");
+        let exe = Path::new(r"C:\Program Files\Kestrel\kestrel.exe");
         let key = scratch.root.create_subkey(&scratch.path).unwrap().0;
         key.set_value("UseFilter", &1u32).unwrap();
         assert!(configure_in(&scratch.root, &scratch.path, exe, true).is_err());

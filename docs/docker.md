@@ -1,14 +1,14 @@
 # Docker container monitoring
 
-RustWTM 0.24.0 adds a read-only **Containers** page and an Overview summary.
+Kestrel 0.24.0 adds a read-only **Containers** page and an Overview summary.
 Docker is optional. The process sampler, governor and service keep working when
 Docker is missing, busy or unavailable.
 
 ## Connection
 
 Start Docker Desktop or a local Docker Engine exposing a Windows named pipe.
-RustWTM reads the interactive user's active context. It opens the Engine pipe
-with the window's own rights, never through the privileged RustWTM service.
+Kestrel reads the interactive user's active context. It opens the Engine pipe
+with the window's own rights, never through the privileged Kestrel service.
 No Docker CLI installation or TCP API exposure is required.
 
 Resolution follows `DOCKER_CONTEXT`, then `DOCKER_HOST`, then `currentContext`
@@ -19,7 +19,7 @@ The default pipe is `npipe:////./pipe/docker_engine`; Docker Desktop's
 `desktop-linux` context normally uses `dockerDesktopLinuxEngine`.
 
 Only local `npipe` endpoints are supported. TCP, SSH, Unix-socket and remote
-Windows pipe contexts show an explicit unsupported-context message. RustWTM
+Windows pipe contexts show an explicit unsupported-context message. Kestrel
 never changes contexts or falls back silently to a different daemon. The Engine
 must support API 1.41 or newer; the client negotiates a compatible version up to
 1.53. No credentials are requested, sent or saved by this integration.
@@ -74,7 +74,7 @@ listing cut at 512 containers or a change of Docker context restarts the wait
 and never raises or ends an alert. After an alert ends, the same container and
 resource stay quiet for five minutes.
 
-The alerts run in the RustWTM window, also while it waits in the tray, and stop
+The alerts run in the Kestrel window, also while it waits in the tray, and stop
 when it exits; the service does not read Docker.
 
 ## Last 24 hours
@@ -82,14 +82,14 @@ when it exits; the service does not read Docker.
 A container's details show its last 24 hours, a minute at a time: CPU (Docker's
 figure, 100% per core for Linux containers) and memory, the average as a line
 and the peak behind it. Hovering shows the time, average and peak of a minute.
-Only readings RustWTM already makes are recorded: while Containers or Overview
+Only readings Kestrel already makes are recorded: while Containers or Overview
 is open, or while container alerts are on (every 10 s). Minutes without a
 reading stay empty, never filled in, and the caption says how much of the day
 was recorded. Each measurement counts once, however often Docker repeats it.
 
 The history is kept by Docker context and container name, so a restarted or
 re-created container goes on with its line. It is saved by the Docker reader,
-never the window, to `%LOCALAPPDATA%\RustWTM\container-history.json`: every
+never the window, to `%LOCALAPPDATA%\Kestrel\container-history.json`: every
 five minutes while it changes, at once after *Clear history*, and when the
 window closes (minutes since the last save can be lost if it does not close
 cleanly). The file holds container names and contexts, minute times and the

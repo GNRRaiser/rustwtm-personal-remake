@@ -18,7 +18,7 @@ use wtm_core::control::{EcoQos, Limits, PriorityClass, ProcessDetails, ProcessRe
 use wtm_policy::{AppStats, Finding, MinuteRow, Source};
 use wtm_sys::services::Presence;
 
-pub const PIPE_NAME: &str = r"\\.\pipe\RustWTM";
+pub const PIPE_NAME: &str = r"\\.\pipe\Kestrel";
 
 /// Name of the Windows service that owns [`PIPE_NAME`].
 pub const SERVICE_NAME: &str = "Kestrel";

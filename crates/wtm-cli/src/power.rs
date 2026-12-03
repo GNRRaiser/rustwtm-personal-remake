@@ -69,7 +69,7 @@ pub fn run(command: PowerCommand) -> anyhow::Result<ExitCode> {
                 }
                 if let Some(plan) = report.backup_plan {
                     println!(
-                        "Original settings saved for plan {plan}; use wtm power restore --yes"
+                        "Original settings saved for plan {plan}; use kestrel-cli power restore --yes"
                     );
                 }
                 if let Some(error) = report.backup_error {
@@ -88,7 +88,7 @@ pub fn run(command: PowerCommand) -> anyhow::Result<ExitCode> {
         } => {
             anyhow::ensure!(
                 yes,
-                "This changes a shared Windows power plan for all workloads, not one PID. Pass --yes to confirm; originals are saved for wtm power restore --yes"
+                "This changes a shared Windows power plan for all workloads, not one PID. Pass --yes to confirm; originals are saved for kestrel-cli power restore --yes"
             );
             power::set_frequency(&FrequencyRequest {
                 plan: power::frequency_report().map_err(anyhow::Error::msg)?.plan,
@@ -98,7 +98,7 @@ pub fn run(command: PowerCommand) -> anyhow::Result<ExitCode> {
             })
             .map_err(anyhow::Error::msg)?;
             println!(
-                "Shared frequency limit saved. Use wtm power restore --yes to restore original settings."
+                "Shared frequency limit saved. Use kestrel-cli power restore --yes to restore original settings."
             );
         }
         PowerCommand::Restore { yes } => {

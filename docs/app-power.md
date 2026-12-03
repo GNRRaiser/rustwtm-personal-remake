@@ -1,7 +1,7 @@
 # App power: a power plan and keeping awake while an app runs
 
 Process Lasso offers per-app power profiles and a "prevent sleep" option.
-RustWTM 0.38 does both with `[[while_running]]` entries ([configuration
+Kestrel 0.38 does both with `[[while_running]]` entries ([configuration
 reference](configuration.md#while_running--app-power)), and adds two rule
 actions that lower a process's I/O and memory priority.
 
@@ -20,7 +20,7 @@ was read while both held and after they ended.
 | User session | accepted | accepted, listed under `DISPLAY` |
 
 Both requests disappeared when the probes ended. So the service keeps the
-computer awake, and the RustWTM window (also while hidden in the tray)
+computer awake, and the Kestrel window (also while hidden in the tray)
 keeps the screen on when an entry asks for it; with the window closed the
 screen turns off as usual.
 
@@ -46,11 +46,11 @@ applied.
 - **Hold.** An entry stays active `hold_secs` (5 s) after its apps exit, so
   an app restarting itself does not switch the plan back and forth.
 - **Requests, not `SetThreadExecutionState`.** A power request belongs to a
-  handle, carries a reason that `powercfg /requests` shows ("RustWTM:
+  handle, carries a reason that `powercfg /requests` shows ("Kestrel:
   'Render'"), and ends with the process, so a crash leaves nothing behind.
 - **I/O and memory priority only go down.** They join the executor like
   priority and efficiency mode: the lowest requested wins, the original is
-  read when RustWTM first takes the setting, and each source rolls back
+  read when Kestrel first takes the setting, and each source rolls back
   only its own.
 - **Tests never touch the machine.** The keeper switches plans and holds
   requests through a `PowerSystem` seam; its tests use a machine in memory.

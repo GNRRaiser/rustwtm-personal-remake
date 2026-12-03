@@ -5,14 +5,14 @@ $path = Join-Path (Split-Path $PSScriptRoot -Parent) 'uninstall.ps1'
 $parseErrors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$parseErrors)
 if ($parseErrors) { throw 'Uninstaller syntax is invalid' }
-foreach ($name in 'Get-UninstallTarget', 'Invoke-RustWTMMaintenance', 'Remove-RustWTMRegistration', 'Stop-TargetPrograms', 'Invoke-UninstallCopy') {
+foreach ($name in 'Get-UninstallTarget', 'Invoke-KestrelMaintenance', 'Remove-KestrelRegistration', 'Stop-TargetPrograms', 'Invoke-UninstallCopy') {
     $definition = $ast.Find({
         param($node)
         $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name
     }, $true)
     if (-not $definition) { throw "Missing uninstaller function $name" }
     $body = $definition.Extent.Text
-    if ($name -eq 'Invoke-RustWTMMaintenance') {
+    if ($name -eq 'Invoke-KestrelMaintenance') {
         if (-not $body.Contains('& $Exe $Command')) { throw 'Native-command seam has changed' }
         $body = $body.Replace('& $Exe $Command', 'Invoke-NativeFixture $Exe $Command')
     }
@@ -22,7 +22,7 @@ foreach ($name in 'Get-UninstallTarget', 'Invoke-RustWTMMaintenance', 'Remove-Ru
 # Keep the production ordering around cleanup and recursive removal, while
 # leaving the host PATH update out of the fixture.
 $statements = @($ast.EndBlock.Statements | ForEach-Object { $_.Extent.Text })
-$first = [array]::IndexOf($statements, 'Remove-RustWTMRegistration $target')
+$first = [array]::IndexOf($statements, 'Remove-KestrelRegistration $target')
 $last = [array]::IndexOf($statements, '$entries = @(Get-InstallPathEntries)')
 if ($first -lt 0 -or $last -le $first) { throw 'Uninstall teardown fixture cannot locate its boundaries' }
 $remove = [scriptblock]::Create(($statements[$first..($last - 1)] -join "`n"))
@@ -60,7 +60,7 @@ function Invoke-PartialRemovalFixture($UninstallerAst, [string[]]$FileOrder, [st
     if (@($statement).Count -ne 1) { throw 'Install directory teardown statement not found' }
     $action = [scriptblock]::Create($statement.Extent.Text)
     if ($action.ToString() -match '(?i)::(?:Delete|SetEnvironmentVariable)\(') { throw 'Teardown fixture contains a direct host mutation' }
-    $ServiceName = 'RustWTM'
+    $ServiceName = 'Kestrel'
     $InstallDir = 'C:\fixture-uninstall'
     $state = @{ Files = [Collections.Generic.List[string]]::new(); Blocked = $BlockedFile; Present = $true }
     foreach ($name in $FileOrder) { $state.Files.Add($name) }
@@ -111,17 +111,17 @@ function Invoke-PartialRemovalFixture($UninstallerAst, [string[]]$FileOrder, [st
     [pscustomobject]@{ Failure = $failure; Remaining = $remaining; RetryFailure = $retryFailure; Complete = -not $state.Present }
 }
 
-$removalResult = Invoke-PartialRemovalFixture $ast @('wtm-service.exe', 'uninstall.ps1', 'kestrel.exe') 'kestrel.exe'
+$removalResult = Invoke-PartialRemovalFixture $ast @('kestrel-service.exe', 'uninstall.ps1', 'kestrel.exe') 'kestrel.exe'
 if ($removalResult.Failure -cne 'Fixture locked kestrel.exe' -or
-    $removalResult.Remaining -cne 'wtm-service.exe|uninstall.ps1|kestrel.exe' -or
+    $removalResult.Remaining -cne 'kestrel-service.exe|uninstall.ps1|kestrel.exe' -or
     $removalResult.RetryFailure -or -not $removalResult.Complete) {
     throw "Uninstall could not resume after partial removal: $($removalResult | ConvertTo-Json -Compress)"
 }
 
-$ServiceName = 'RustWTM'
-$dir = Join-Path $env:ProgramFiles 'RustWTM [preview]'
+$ServiceName = 'Kestrel'
+$dir = Join-Path $env:ProgramFiles 'Kestrel [preview]'
 $gui = Join-Path $dir 'kestrel.exe'
-$exe = Join-Path $dir 'wtm-service.exe'
+$exe = Join-Path $dir 'kestrel-service.exe'
 $script:registry = $null
 $script:linkPresent = $true
 $script:linkTarget = $gui
@@ -133,7 +133,7 @@ $script:deleteServiceBeforeFailure = $false
 $script:trace = [Collections.Generic.List[string]]::new()
 
 function Get-CimInstance { param($ClassName, $Filter)
-    if ($ClassName -cne 'Win32_Service' -or $Filter -cne "Name = 'RustWTM'") { throw 'Unexpected service lookup' }
+    if ($ClassName -cne 'Win32_Service' -or $Filter -cne "Name = 'Kestrel'") { throw 'Unexpected service lookup' }
     $script:registry
 }
 function Get-InstallPathEntries { $script:pathEntries }
@@ -154,8 +154,8 @@ function Test-Path {
 function Get-Process { param($Name, $ErrorAction)
     [pscustomobject]@{ Id = 1; Path = $gui.ToUpperInvariant() }
     [pscustomobject]@{ Id = 2; Path = "$dir-sibling\kestrel.exe" }
-    [pscustomobject]@{ Id = 3; Path = "$dir\nested\wtm.exe" }
-    [pscustomobject]@{ Id = 4; Path = "$dir\wtm.exe" }
+    [pscustomobject]@{ Id = 3; Path = "$dir\nested\kestrel-cli.exe" }
+    [pscustomobject]@{ Id = 4; Path = "$dir\kestrel-cli.exe" }
     [pscustomobject]@{ Id = 5; Path = $null }
 }
 function Stop-Process { param([Parameter(ValueFromPipeline)]$InputObject, [switch]$Force)
@@ -172,14 +172,14 @@ function Remove-Item { param($LiteralPath, [switch]$Force) $script:trace.Add('re
 function Write-Step { param($Message) }
 function Write-Host { param($Object, $ForegroundColor) }
 
-Assert-Rejected { Get-UninstallTarget ([IO.Path]::GetPathRoot($dir)) } 'Choose the RustWTM installation directory*'
-$script:registry = [pscustomobject]@{ PathName = ('"' + "$dir-sibling\wtm-service.exe" + '" service') }
-Assert-Rejected { Get-UninstallTarget $dir } 'The RustWTM service is registered at a different path*'
+Assert-Rejected { Get-UninstallTarget ([IO.Path]::GetPathRoot($dir)) } 'Choose the Kestrel installation directory*'
+$script:registry = [pscustomobject]@{ PathName = ('"' + "$dir-sibling\kestrel-service.exe" + '" service') }
+Assert-Rejected { Get-UninstallTarget $dir } 'The Kestrel service is registered at a different path*'
 $script:registry.PathName = '"unclosed.exe'
-Assert-Rejected { Get-UninstallTarget $dir } 'Could not identify the registered RustWTM service executable*'
-$script:registry.PathName = '"%ProgramFiles%\RustWTM [preview]\wtm-service.exe" service'
+Assert-Rejected { Get-UninstallTarget $dir } 'Could not identify the registered Kestrel service executable*'
+$script:registry.PathName = '"%ProgramFiles%\Kestrel [preview]\kestrel-service.exe" service'
 $script:helperPresent = $false
-Assert-Rejected { Get-UninstallTarget $dir } 'The RustWTM cleanup binary is missing*'
+Assert-Rejected { Get-UninstallTarget $dir } 'The Kestrel cleanup binary is missing*'
 $script:helperPresent = $true
 
 $target = Get-UninstallTarget "$dir\"
@@ -211,10 +211,10 @@ if (($script:trace -join '|') -cne "uninstall|stop:1|stop:4|remove:$dir") { thro
 
 $script:trace.Clear()
 $script:registry = $null
-Assert-Rejected { Get-UninstallTarget $dir } 'The RustWTM shortcut belongs to another installation*'
+Assert-Rejected { Get-UninstallTarget $dir } 'The Kestrel shortcut belongs to another installation*'
 $script:linkPresent = $false
 $script:pathEntries = @("$dir-sibling")
-Assert-Rejected { Get-UninstallTarget $dir } 'RustWTM installation ownership could not be verified*'
+Assert-Rejected { Get-UninstallTarget $dir } 'Kestrel installation ownership could not be verified*'
 $script:pathEntries = @("$dir\")
 $target = Get-UninstallTarget $dir
 if ($target.HasService) { throw 'Retry selected a service that has already been removed' }

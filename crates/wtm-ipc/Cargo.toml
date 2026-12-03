@@ -1,6 +1,6 @@
 [package]
 name = "wtm-ipc"
-description = "Protocol between the RustWTM service and its clients"
+description = "Protocol between the Kestrel service and its clients"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::process::{Command, Output};
 use std::time::{Duration, Instant};
 
-const EXE: &str = env!("CARGO_BIN_EXE_wtm-service");
+const EXE: &str = env!("CARGO_BIN_EXE_kestrel-service");
 const SERVICE: &str = "Kestrel";
 
 fn wtm(arg: &str) -> Output {

@@ -103,7 +103,7 @@ fn read_end(path: &Path) -> std::io::Result<String> {
     })
 }
 
-/// `%ProgramData%\RustWTM\logs`, where the service writes its log.
+/// `%ProgramData%\Kestrel\logs`, where the service writes its log.
 pub fn service_logs_dir() -> PathBuf {
     if cfg!(test) {
         // Tests never read this PC's real log.
@@ -652,7 +652,7 @@ impl View {
         let slot = Arc::new(Mutex::new(None));
         let (out, ctx2, text, ask) = (slot.clone(), ctx.clone(), self.text.clone(), self.ask);
         let suggested = format!(
-            "RustWTM-support-{}.txt",
+            "Kestrel-support-{}.txt",
             chrono::Local::now().format("%Y%m%d-%H%M")
         );
         let job = Box::new(move || {
@@ -1119,7 +1119,7 @@ mod tests {
     #[test]
     fn what_is_saved_is_what_was_shown() {
         fn ask(_: isize, suggested: &str) -> Result<Option<PathBuf>, String> {
-            assert!(suggested.starts_with("RustWTM-support-") && suggested.ends_with(".txt"));
+            assert!(suggested.starts_with("Kestrel-support-") && suggested.ends_with(".txt"));
             Ok(Some(save_target()))
         }
         let mut h = harness(View::with_seams(ask, inline));

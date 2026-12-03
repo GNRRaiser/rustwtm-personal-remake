@@ -1,4 +1,4 @@
-# RustWTM screenshots
+# Kestrel screenshots
 
 ## Processes
 

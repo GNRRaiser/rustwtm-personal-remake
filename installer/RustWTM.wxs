@@ -1,32 +1,32 @@
 <!--
-  RustWTM MSI package (WiX Toolset 5).
+  Kestrel MSI package (WiX Toolset 5).
 
   Build after a release build of the workspace:
     pwsh scripts/build-hardware.ps1 -OutputDir target/release/hardware
     dotnet tool restore
     dotnet wix extension add WixToolset.Util.wixext/5.0.2
-    dotnet wix build installer/RustWTM.wxs -ext WixToolset.Util.wixext -arch x64 -d Version=0.26.1 -d BinDir=target/release -o dist/RustWTM-0.26.1-x64.msi
+    dotnet wix build installer/Kestrel.wxs -ext WixToolset.Util.wixext -arch x64 -d Version=0.26.1 -d BinDir=target/release -o dist/Kestrel-0.26.1-x64.msi
   (XML comments cannot contain two consecutive hyphens, hence no flags here.)
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
-  <Package Name="RustWTM"
+  <Package Name="Kestrel"
            Manufacturer="OXOGNET OÜ"
            Version="$(Version)"
            UpgradeCode="31A0E74F-195E-4454-8EFF-60024395D197"
            Scope="perMachine"
            Compressed="yes">
 
-    <MajorUpgrade DowngradeErrorMessage="A newer version of RustWTM is already installed." />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Kestrel is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
-    <Icon Id="RustWTM.ico" SourceFile="assets\kestrel.ico" />
-    <Property Id="ARPPRODUCTICON" Value="RustWTM.ico" />
+    <Icon Id="Kestrel.ico" SourceFile="assets\kestrel.ico" />
+    <Property Id="ARPPRODUCTICON" Value="Kestrel.ico" />
     <Property Id="ARPURLINFOABOUT" Value="https://rustwtm.com" />
     <Property Id="ARPHELPLINK" Value="https://github.com/rustwtm/rustwtm/issues" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
-      <Directory Id="INSTALLFOLDER" Name="RustWTM">
+      <Directory Id="INSTALLFOLDER" Name="Kestrel">
 
         <Component Id="Gui">
           <File Id="GuiExe" Source="$(BinDir)\kestrel.exe" KeyPath="yes" />
@@ -75,14 +75,14 @@
         </Directory>
 
         <Component Id="Cli">
-          <File Id="CliExe" Source="$(BinDir)\wtm.exe" KeyPath="yes" />
+          <File Id="CliExe" Source="$(BinDir)\kestrel-cli.exe" KeyPath="yes" />
         </Component>
 
         <Component Id="Service">
-          <File Id="ServiceExe" Source="$(BinDir)\wtm-service.exe" KeyPath="yes" />
-          <ServiceInstall Id="RustWTMService"
-                          Name="RustWTM"
-                          DisplayName="RustWTM Governor"
+          <File Id="ServiceExe" Source="$(BinDir)\kestrel-service.exe" KeyPath="yes" />
+          <ServiceInstall Id="KestrelService"
+                          Name="Kestrel"
+                          DisplayName="Kestrel Governor"
                           Description="Keeps the system responsive by throttling processes that overload the CPU."
                           Type="ownProcess"
                           Start="auto"
@@ -97,7 +97,7 @@
                                 ResetPeriodInDays="1" />
           </ServiceInstall>
           <!-- Stopping the service rolls back every limit it applied. -->
-          <ServiceControl Id="RustWTMServiceControl" Name="RustWTM" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+          <ServiceControl Id="KestrelServiceControl" Name="Kestrel" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
         </Component>
 
         <Component Id="Readme">
@@ -112,7 +112,7 @@
 
         <Component Id="PathEntry">
           <Environment Id="PathAppend" Name="PATH" Value="[INSTALLFOLDER]" Part="last" Action="set" System="yes" />
-          <RegistryValue Root="HKLM" Key="Software\RustWTM" Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+          <RegistryValue Root="HKLM" Key="Software\Kestrel" Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
         </Component>
 
       </Directory>
@@ -121,12 +121,12 @@
     <StandardDirectory Id="ProgramMenuFolder">
       <Component Id="StartMenuShortcut">
         <Shortcut Id="GuiShortcut"
-                  Name="RustWTM"
-                  Description="RustWTM task manager"
+                  Name="Kestrel"
+                  Description="Kestrel task manager"
                   Target="[INSTALLFOLDER]kestrel.exe"
-                  Icon="RustWTM.ico"
+                  Icon="Kestrel.ico"
                   WorkingDirectory="INSTALLFOLDER" />
-        <RegistryValue Root="HKLM" Key="Software\RustWTM" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+        <RegistryValue Root="HKLM" Key="Software\Kestrel" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </StandardDirectory>
 
@@ -145,12 +145,12 @@
                            RebootPrompt="no" />
 
     <!-- On a full uninstall (not an upgrade), remove the blocked-program
-         entries and firewall rules RustWTM made: the entries would keep
+         entries and firewall rules Kestrel made: the entries would keep
          sending blocked programs to a deleted kestrel.exe. Runs as SYSTEM
          after the service stopped and before its files go. A cleanup failure
          keeps installation files so an owned Task Manager redirect cannot
          point to a deleted program. -->
-    <CustomAction Id="RustWTMCleanup"
+    <CustomAction Id="KestrelCleanup"
                   FileRef="ServiceExe"
                   ExeCommand="cleanup"
                   Execute="deferred"
@@ -158,14 +158,14 @@
                   Return="check" />
     <InstallExecuteSequence>
       <Custom Action="override Wix4CloseApplications_$(sys.BUILDARCHSHORT)"
-              Before="RustWTMCleanup"
+              Before="KestrelCleanup"
               Condition="VersionNT &gt; 400" />
-      <Custom Action="RustWTMCleanup"
+      <Custom Action="KestrelCleanup"
               Before="RemoveFiles"
               Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
     </InstallExecuteSequence>
 
-    <Feature Id="Main" Title="RustWTM">
+    <Feature Id="Main" Title="Kestrel">
       <ComponentRef Id="Gui" />
       <ComponentRef Id="HardwareProvider" />
       <ComponentRef Id="HardwareDocumentation" />

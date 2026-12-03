@@ -6,7 +6,7 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 use winreg::{RegKey, enums::HKEY_CURRENT_USER};
 
-const KEY: &str = r"Software\RustWTM";
+const KEY: &str = r"Software\Kestrel";
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const MARKER: &str = "Kestrel administrator launch v1";
 pub const SCHEDULED_OPEN: &str = "--scheduled-open";
@@ -170,7 +170,7 @@ function Owned($name,$arguments) {{
 }}
 function SetTask($kind,$arguments,$enabled,$logon) {{
     if($sid -in @('S-1-5-18','S-1-5-19','S-1-5-20')) {{throw 'An interactive user is required'}}
-    $name='RustWTM-Administrator-'+$kind+'-'+$sid
+    $name='Kestrel-Administrator-'+$kind+'-'+$sid
     $existing=Owned $name $arguments
     if(-not $enabled) {{if($existing){{$folder.DeleteTask($name,0)}};return}}
     $d=$service.NewTask(0)
@@ -260,7 +260,7 @@ pub fn launch_task(background: bool) -> Result<(), String> {
     run(&script(
         &exe,
         &format!(
-            "$task=Owned ('RustWTM-Administrator-{kind}-'+$sid) '{args}';if(-not $task){{throw 'Launch task is missing'}};$task.Run($null) | Out-Null"
+            "$task=Owned ('Kestrel-Administrator-{kind}-'+$sid) '{args}';if(-not $task){{throw 'Launch task is missing'}};$task.Run($null) | Out-Null"
         ),
     ))
 }
@@ -288,7 +288,7 @@ pub fn cleanup_tasks(exe: &Path) -> Result<(), String> {
         $d=$task.Definition
         if($d.RegistrationInfo.Description -cne $marker) {{continue}}
         try {{$owner=UserSid $d.Principal.UserId}} catch {{continue}}
-        if($task.Name -cin @(('RustWTM-Administrator-Open-'+$owner),('RustWTM-Administrator-Logon-'+$owner)) -and $d.Principal.LogonType -eq 3 -and $d.Principal.RunLevel -eq 1 -and $d.Actions.Count -eq 1 -and $d.Actions.Item(1).Path -ieq $exe -and $d.Actions.Item(1).Arguments -cin @('{SCHEDULED_OPEN}','{SCHEDULED_BACKGROUND}')) {{$folder.DeleteTask($task.Name,0)}}
+        if($task.Name -cin @(('Kestrel-Administrator-Open-'+$owner),('Kestrel-Administrator-Logon-'+$owner)) -and $d.Principal.LogonType -eq 3 -and $d.Principal.RunLevel -eq 1 -and $d.Actions.Count -eq 1 -and $d.Actions.Item(1).Path -ieq $exe -and $d.Actions.Item(1).Arguments -cin @('{SCHEDULED_OPEN}','{SCHEDULED_BACKGROUND}')) {{$folder.DeleteTask($task.Name,0)}}
     }}"#
     );
     run(&script(exe, &operation))
@@ -299,9 +299,9 @@ mod tests {
     use super::*;
     #[test]
     fn autostart_entry_is_quoted_reversible_and_idempotent() {
-        let path = format!(r"Software\RustWTM-test-gui-startup-{}", std::process::id());
+        let path = format!(r"Software\Kestrel-test-gui-startup-{}", std::process::id());
         let root = RegKey::predef(HKEY_CURRENT_USER);
-        let exe = Path::new(r"C:\Program Files\RustWTM\kestrel.exe");
+        let exe = Path::new(r"C:\Program Files\Kestrel\kestrel.exe");
         regular_start_in(&path, exe, true).unwrap();
         let value: String = root
             .open_subkey(&path)

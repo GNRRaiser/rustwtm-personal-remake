@@ -8,7 +8,7 @@
 ## Transfer verified on 2026-11-10
 
 The GitHub transfer completed. The repository now resolves as
-`RustWTM/RustWTM` (URLs are case-insensitive), retaining ID **1425760656**, main
+`Kestrel/Kestrel` (URLs are case-insensitive), retaining ID **1425760656**, main
 commit `621b8e10f227a7ab5dbbb9ebec9df3b51b9221a4`, and the original 0.28.0 tag.
 The original named API redirects to the new location. An unauthenticated native
 update check found 0.28.0 with the new release URL. The transferred checksum files
@@ -84,7 +84,7 @@ another repository or bypass verification to make an update appear available.
 5. Review organization Actions permissions, environments, variables, signing
    approvals, branch protections and any external integration policies.
    If Azure signing is enabled, its external OIDC subject must match
-   `repo:RustWTM/RustWTM:environment:windows-signing`. Do not assume an external
+   `repo:Kestrel/Kestrel:environment:windows-signing`. Do not assume an external
    identity provider is updated by a GitHub transfer.
 6. Retain pre-transfer artifact attestations and exact source/digest evidence.
    Check verification of old artifacts after transfer; historical signer/source

@@ -450,7 +450,7 @@ pub fn data() -> Data {
             high_cpu_percent: 90.0,
             recover_cpu_percent: 70.0,
             rules: 2,
-            config_path: r"C:\ProgramData\RustWTM\config.toml".into(),
+            config_path: r"C:\ProgramData\Kestrel\config.toml".into(),
             managed: vec![Managed {
                 target: alpha.clone(),
                 sources: vec![Source::Governor],

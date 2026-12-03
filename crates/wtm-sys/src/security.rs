@@ -661,7 +661,7 @@ mod tests {
         // A program in the user's temp folder: anyone running as the user
         // could replace it.
         let dir = scratch("program");
-        let exe = dir.join("wtm-service.exe");
+        let exe = dir.join("kestrel-service.exe");
         std::fs::write(&exe, b"MZ").unwrap();
         assert!(!only_admins_control(&exe).unwrap());
         std::fs::remove_dir_all(&dir).unwrap();

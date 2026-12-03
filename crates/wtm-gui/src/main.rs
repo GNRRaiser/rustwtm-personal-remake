@@ -225,7 +225,7 @@ fn launch_arguments(args: Vec<String>) -> Vec<String> {
 }
 
 /// Held by the running Kestrel window of this session.
-const INSTANCE_MUTEX: &str = r"Local\RustWTM-GUI";
+const INSTANCE_MUTEX: &str = r"Local\Kestrel-GUI";
 
 /// How long a new copy waits for the one it replaces to exit.
 const REPLACE_WAIT: std::time::Duration = std::time::Duration::from_secs(10);

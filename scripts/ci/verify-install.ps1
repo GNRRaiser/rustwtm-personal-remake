@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    CI only: installs RustWTM for real (MSI or install script), verifies the
+    CI only: installs Kestrel for real (MSI or install script), verifies the
     installation and the running service, then uninstalls and verifies the
     cleanup. Requires an elevated, disposable machine.
 #>
@@ -14,8 +14,8 @@ $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_OS -cne 'Windows') {
     throw 'This machine-changing verification runs only on a disposable GitHub Windows runner.'
 }
-$InstallDir = Join-Path $env:ProgramFiles 'RustWTM'
-$DataDir = Join-Path $env:ProgramData 'RustWTM'
+$InstallDir = Join-Path $env:ProgramFiles 'Kestrel'
+$DataDir = Join-Path $env:ProgramData 'Kestrel'
 
 function Assert([bool]$Condition, [string]$Message) {
     if (-not $Condition) { throw "ASSERTION FAILED: $Message" }
@@ -39,7 +39,7 @@ if ($Mode -eq 'msi') {
 }
 
 # --- verify ------------------------------------------------------------------
-foreach ($exe in 'kestrel.exe', 'wtm.exe', 'wtm-service.exe') {
+foreach ($exe in 'kestrel.exe', 'kestrel-cli.exe', 'kestrel-service.exe') {
     Assert (Test-Path (Join-Path $InstallDir $exe)) "$exe installed"
 }
 Assert (Test-Path (Join-Path $InstallDir 'hardware/wtm-hardware.exe')) 'hardware provider installed'
@@ -59,15 +59,15 @@ if ($Mode -eq 'script') {
 }
 $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine') -split ';'
 Assert ($machinePath -contains $InstallDir -or $machinePath -contains "$InstallDir\") 'install dir is on the machine PATH'
-$shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'RustWTM.lnk'
+$shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'Kestrel.lnk'
 Assert (Test-Path $shortcut) 'Start Menu shortcut exists'
 
-Wait-Until { (Get-Service RustWTM -ErrorAction SilentlyContinue).Status -eq 'Running' } 'service to run'
+Wait-Until { (Get-Service Kestrel -ErrorAction SilentlyContinue).Status -eq 'Running' } 'service to run'
 Assert $true 'service is running'
-$svc = Get-CimInstance Win32_Service -Filter "Name='RustWTM'"
+$svc = Get-CimInstance Win32_Service -Filter "Name='Kestrel'"
 Assert ($svc.StartMode -eq 'Auto') 'service starts automatically'
 Assert ($svc.StartName -eq 'LocalSystem') 'service runs as LocalSystem'
-$recovery = sc.exe qfailure RustWTM | Out-String
+$recovery = sc.exe qfailure Kestrel | Out-String
 Assert ($recovery -match 'RESTART') 'service restarts on failure'
 
 Wait-Until { Test-Path (Join-Path $DataDir 'config.toml') } 'default config'
@@ -80,7 +80,7 @@ $writers = $acl.Access | Where-Object {
 Assert (-not ($writers | Where-Object { $_ -match 'Users$|Everyone' })) "standard users cannot write the data directory ($($writers -join ', '))"
 
 # The CLI talks to the real (verified) service over the pipe.
-$wtm = Join-Path $InstallDir 'wtm.exe'
+$wtm = Join-Path $InstallDir 'kestrel-cli.exe'
 & (Join-Path $PSScriptRoot 'enable-software-opengl.ps1') -InstallDir $InstallDir
 & $wtm task-manager --enable
 Assert ($LASTEXITCODE -eq 0) 'Task Manager replacement enabled from the protected installation'
@@ -90,7 +90,7 @@ Assert ((Get-ItemPropertyValue $taskManagerKey -Name Debugger) -ceq "`"$InstallD
 # arguments must not hide the replacement or create a second GUI instance.
 # This disposable profile reproduces a stale saved window that previously
 # opened at 64x64 and caused negative-width layout panics on native startup.
-$guiProfile = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'RustWTM/data/app.ron'
+$guiProfile = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'Kestrel/data/app.ron'
 Assert (-not (Test-Path -LiteralPath $guiProfile)) 'GUI geometry fixture owns a clean profile'
 New-Item -ItemType Directory -Path (Split-Path $guiProfile -Parent) -Force | Out-Null
 @'
@@ -144,18 +144,18 @@ Assert ($LASTEXITCODE -eq 0) 'Windows Task Manager restored explicitly'
 Assert ($null -eq (Get-ItemProperty $taskManagerKey -Name Debugger -ErrorAction SilentlyContinue)) 'owned debugger removed on restore'
 & $wtm task-manager --enable
 Assert ($LASTEXITCODE -eq 0) 'replacement reenabled for uninstall cleanup verification'
-Wait-Until { & $wtm history --hours 1 -n 3 *> $null; $LASTEXITCODE -eq 0 } 'wtm history via the service' 30
-Assert $true 'wtm history reaches the service'
+Wait-Until { & $wtm history --hours 1 -n 3 *> $null; $LASTEXITCODE -eq 0 } 'kestrel-cli history via the service' 30
+Assert $true 'kestrel-cli history reaches the service'
 
 # What the service leaves outside its files: a blocked program and a firewall
-# rule, as RustWTM makes them. Uninstalling must remove both.
+# rule, as Kestrel makes them. Uninstalling must remove both.
 $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\rustwtm-cleanup-test.exe'
 New-Item -Path $ifeo -Force | Out-Null
 New-ItemProperty -Path $ifeo -Name Debugger -Value "`"$InstallDir\kestrel.exe`" --blocked" | Out-Null
-New-ItemProperty -Path $ifeo -Name RustWTMBlock -Value 1 -PropertyType DWord | Out-Null
-New-NetFirewallRule -DisplayName 'RustWTM: block outbound for rustwtm-cleanup-test.exe' -Group 'RustWTM' `
+New-ItemProperty -Path $ifeo -Name KestrelBlock -Value 1 -PropertyType DWord | Out-Null
+New-NetFirewallRule -DisplayName 'Kestrel: block outbound for rustwtm-cleanup-test.exe' -Group 'Kestrel' `
     -Direction Outbound -Action Block -Program 'C:\rustwtm-cleanup-test.exe' | Out-Null
-Assert ([bool](Get-NetFirewallRule -Group 'RustWTM' -ErrorAction SilentlyContinue)) 'test firewall rule added'
+Assert ([bool](Get-NetFirewallRule -Group 'Kestrel' -ErrorAction SilentlyContinue)) 'test firewall rule added'
 
 # --- uninstall ---------------------------------------------------------------
 if ($Mode -eq 'msi') {
@@ -165,14 +165,14 @@ if ($Mode -eq 'msi') {
     & (Join-Path $InstallDir 'uninstall.ps1')
 }
 
-Wait-Until { -not (Get-Service RustWTM -ErrorAction SilentlyContinue) } 'service removal'
+Wait-Until { -not (Get-Service Kestrel -ErrorAction SilentlyContinue) } 'service removal'
 Assert $true 'service removed'
-Assert (-not (Test-Path (Join-Path $InstallDir 'wtm-service.exe'))) 'binaries removed'
+Assert (-not (Test-Path (Join-Path $InstallDir 'kestrel-service.exe'))) 'binaries removed'
 Assert (-not (Test-Path $shortcut)) 'shortcut removed'
 Assert ($null -eq (Get-ItemProperty $taskManagerKey -Name Debugger -ErrorAction SilentlyContinue)) 'Windows Task Manager restored on uninstall'
 $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine') -split ';'
 Assert (-not ($machinePath -contains $InstallDir)) 'PATH entry removed'
 Assert (Test-Path (Join-Path $DataDir 'config.toml')) 'configuration kept after uninstall'
 Assert (-not (Test-Path $ifeo)) 'blocked-program entries removed'
-Assert (-not (Get-NetFirewallRule -Group 'RustWTM' -ErrorAction SilentlyContinue)) 'RustWTM firewall rules removed'
+Assert (-not (Get-NetFirewallRule -Group 'Kestrel' -ErrorAction SilentlyContinue)) 'Kestrel firewall rules removed'
 Write-Host "Install / uninstall verification passed ($Mode)." -ForegroundColor Green

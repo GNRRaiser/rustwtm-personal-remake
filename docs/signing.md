@@ -66,7 +66,7 @@ with Microsoft before step 1.
    GitHub OIDC federated credential with issuer
    `https://token.actions.githubusercontent.com`, audience
    `api://AzureADTokenExchange` and subject
-   `repo:RustWTM/RustWTM:environment:windows-signing`.
+   `repo:Kestrel/Kestrel:environment:windows-signing`.
 5. Assign that principal **Artifact Signing Certificate Profile Signer** at
    the specific certificate-profile scope. Do not use a client secret or export
    a certificate/private key for this workflow.
@@ -77,7 +77,7 @@ with Microsoft before step 1.
 
 ## Corporate metadata
 
-RustWTM is maintained by OXOGNET OÜ, Estonia. Windows
+Kestrel is maintained by OXOGNET OÜ, Estonia. Windows
 CompanyName and MSI Manufacturer identify that maintainer. Authenticode publisher
 verification still uses the exact subject of the configured signing certificate;
 metadata alone does not issue or change a certificate. Use the actual-case
@@ -124,16 +124,16 @@ source; it is separate from Windows Authenticode publisher trust.
 To verify a future release after downloading it:
 
 ```powershell
-scripts/ci/verify-signatures.ps1 -Path .\kestrel.exe,.\wtm.exe,.\wtm-service.exe,.\hardware\wtm-hardware.exe -ExpectedPublisher 'EXACT VALIDATED COMPANY NAME' -RequireTimestamp
-scripts/ci/verify-signatures.ps1 -Path .\RustWTM-VERSION-x64.msi -ExpectedPublisher 'EXACT VALIDATED COMPANY NAME' -RequireTimestamp
-gh attestation verify .\RustWTM-VERSION-x64.msi --repo rustwtm/rustwtm --signer-workflow rustwtm/rustwtm/.github/workflows/release.yml --deny-self-hosted-runners
+scripts/ci/verify-signatures.ps1 -Path .\kestrel.exe,.\kestrel-cli.exe,.\kestrel-service.exe,.\hardware\wtm-hardware.exe -ExpectedPublisher 'EXACT VALIDATED COMPANY NAME' -RequireTimestamp
+scripts/ci/verify-signatures.ps1 -Path .\Kestrel-VERSION-x64.msi -ExpectedPublisher 'EXACT VALIDATED COMPANY NAME' -RequireTimestamp
+gh attestation verify .\Kestrel-VERSION-x64.msi --repo rustwtm/rustwtm --signer-workflow rustwtm/rustwtm/.github/workflows/release.yml --deny-self-hosted-runners
 ```
 
 No real Azure signing can be certified until the owner completes validation,
 configures the variables and a signed release passes downloaded-asset checks.
 ## Publisher policy of the updater
 
-The in-app updater holds an update to the publisher of the RustWTM that runs
+The in-app updater holds an update to the publisher of the Kestrel that runs
 it. It reads the Authenticode signature of its own executable and of the
 downloaded MSI (offline, through `WinVerifyTrust`):
 
@@ -157,14 +157,14 @@ Unsigned to signed is therefore allowed once, with the first signed release;
 from then on, signed to unsigned or to another publisher is refused. The
 elevated step checks again on the copy it installs, in a folder only SYSTEM
 and administrators can write to: first the SHA-256, then, when a publisher is
-pinned, `Get-AuthenticodeSignature` on the copy and on the running RustWTM
+pinned, `Get-AuthenticodeSignature` on the copy and on the running Kestrel
 (both `Valid`, the copy's type `Authenticode`, the same `Subject`). A mismatch
 exits before `msiexec` runs. That step uses Windows PowerShell's own modules,
 whatever module path it inherits (from a PowerShell 7 terminal, it would not
 load the signature cmdlet).
 
 What became of the update is written by the launcher, as the user, to
-`%TEMP%\RustWTM-update\outcome.txt`, and told by the RustWTM it starts again,
+`%TEMP%\Kestrel-update\outcome.txt`, and told by the Kestrel it starts again,
 in the status bar and in Events: installed, installed with a restart of
 Windows needed, canceled (the administrator prompt declined, or the
 installer canceled), stopped because the copy changed or had another

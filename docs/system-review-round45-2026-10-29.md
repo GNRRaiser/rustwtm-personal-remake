@@ -156,8 +156,8 @@ file. These digests identify the final local artifacts from this round:
 | Executable | SHA-256 |
 | --- | --- |
 | `rustwtm.exe` | `276c61b9f02c578104d592c10a5ee85bd2a2c767be8820c04631e5621660045f` |
-| `wtm.exe` | `40ea80dd5ab432bb82322ceb274db22533ee59d2232b2ac7529bd8c864f61db0` |
-| `wtm-service.exe` | `5ab9538c8754e297432c1d876d9b29d8dd60b587e70f54d6bd80ca816a36c47b` |
+| `kestrel-cli.exe` | `40ea80dd5ab432bb82322ceb274db22533ee59d2232b2ac7529bd8c864f61db0` |
+| `kestrel-service.exe` | `5ab9538c8754e297432c1d876d9b29d8dd60b587e70f54d6bd80ca816a36c47b` |
 
 ## Boundaries
 

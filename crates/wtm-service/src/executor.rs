@@ -400,7 +400,7 @@ fn reconcile(limiter: &mut Limiter, t: &mut Touched) -> Result<(), String> {
 
     // What the process has when Kestrel takes a setting over is what a
     // rollback returns to; an earlier touch for another reason (a cap) may
-    // predate a change made outside RustWTM.
+    // predate a change made outside Kestrel.
     let takes_priority = new.priority.is_some() && old.priority.is_none();
     let takes_eco = new.eco_qos && !old.eco_qos;
     let takes_io = new.io.is_some() && old.io.is_none();

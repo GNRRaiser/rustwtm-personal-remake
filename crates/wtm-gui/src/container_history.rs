@@ -25,7 +25,7 @@ pub const SAVE_EVERY: Duration = Duration::from_secs(5 * 60);
 const FILE_BYTES: u64 = 16 * 1024 * 1024;
 const VERSION: u32 = 1;
 
-/// `%LOCALAPPDATA%\RustWTM\container-history.json`; none in tests.
+/// `%LOCALAPPDATA%\Kestrel\container-history.json`; none in tests.
 pub fn path() -> Option<PathBuf> {
     if cfg!(test) {
         return None;

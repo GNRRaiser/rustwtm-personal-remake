@@ -1,6 +1,6 @@
 [package]
 name = "wtm-gui"
-description = "RustWTM graphical task manager"
+description = "Kestrel graphical task manager"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

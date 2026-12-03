@@ -69,7 +69,7 @@ impl Paths {
     }
 }
 
-/// `%ProgramData%\RustWTM`.
+/// `%ProgramData%\Kestrel`.
 pub fn default_data_dir() -> PathBuf {
     std::env::var_os("ProgramData")
         .map_or_else(|| PathBuf::from(r"C:\ProgramData"), PathBuf::from)
@@ -220,7 +220,7 @@ const DISK_TRACE_IDLE: Duration = Duration::from_secs(30);
 const HARDWARE_IDLE: Duration = Duration::from_secs(30);
 
 /// Prefix of the ETW session that counts network bytes per process.
-const NET_TRACE: &str = "RustWTM-Network";
+const NET_TRACE: &str = "Kestrel-Network";
 /// How often trace sessions left by ended processes are cleared: Windows
 /// allows 64 in all.
 const TRACE_SWEEP_EVERY: Duration = Duration::from_secs(600);
@@ -1216,7 +1216,7 @@ mod tests {
         let swarm = dir.join("wtm-engine-swarm.exe");
         std::fs::copy(r"C:\Windows\System32\cmd.exe", &swarm).unwrap();
 
-        let block_key = format!(r"Software\RustWTM-test-engine-block-{}", std::process::id());
+        let block_key = format!(r"Software\Kestrel-test-engine-block-{}", std::process::id());
         let paths = Paths {
             pipe: format!(r"\\.\pipe\wtm-engine-test-{}", std::process::id()),
             block_root: BlockRoot::User(block_key.clone()),
@@ -1414,7 +1414,7 @@ mod tests {
 
     #[test]
     fn block_list_follows_dry_run_and_reports_problems() {
-        let key = format!(r"Software\RustWTM-test-engine-sync-{}", std::process::id());
+        let key = format!(r"Software\Kestrel-test-engine-sync-{}", std::process::id());
         let root = BlockRoot::User(key.clone());
         let events = EventLog::default();
         let messages = || {
@@ -1461,7 +1461,7 @@ mod tests {
 
         // A marked entry whose debugger vanished is still taken out.
         let (broken, _) = hkcu.create_subkey(format!(r"{key}\c.exe")).unwrap();
-        broken.set_value("RustWTMBlock", &1u32).unwrap();
+        broken.set_value("KestrelBlock", &1u32).unwrap();
         sync_blocks(Some(&b), &Config::default(), &events);
         assert_eq!(messages().last().unwrap(), "no longer blocked: c.exe");
 

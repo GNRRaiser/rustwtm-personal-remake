@@ -139,7 +139,7 @@ impl Rules {
             let rule: INetFwRule = CoCreateInstance(&NetFwRule, None, CLSCTX_INPROC_SERVER)?;
             rule.SetName(&BSTR::from(rule_name(path, direction).as_str()))?;
             rule.SetDescription(&BSTR::from(
-                "Network access blocked from RustWTM. Unblock it there, or delete this rule.",
+                "Network access blocked from Kestrel. Unblock it there, or delete this rule.",
             ))?;
             rule.SetApplicationName(&BSTR::from(path))?;
             rule.SetDirection(direction)?;
@@ -258,7 +258,7 @@ mod tests {
         let _turn = GROUP_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let path = format!(r"C:\RustWTM-test-{}\does-not-exist.exe", std::process::id());
+        let path = format!(r"C:\Kestrel-test-{}\does-not-exist.exe", std::process::id());
         block(&path).unwrap();
         block(&path).unwrap(); // idempotent
         let listed = blocked().unwrap();
@@ -277,7 +277,7 @@ mod tests {
         let _turn = GROUP_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let path = format!(r"C:\RustWTM-test-{}\all.exe", std::process::id());
+        let path = format!(r"C:\Kestrel-test-{}\all.exe", std::process::id());
         block(&path).unwrap();
         assert!(unblock_all().unwrap() >= 2, "in and out");
         assert!(blocked().unwrap().is_empty());

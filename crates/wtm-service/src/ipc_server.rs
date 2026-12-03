@@ -75,7 +75,7 @@ fn keep_session(
 }
 
 /// Prefix of the per-file disk trace session.
-pub const DISK_TRACE: &str = "RustWTM-Disk";
+pub const DISK_TRACE: &str = "Kestrel-Disk";
 
 /// File paths reveal what other users work on, so a client without
 /// administrator rights sees only the processes of its own session.

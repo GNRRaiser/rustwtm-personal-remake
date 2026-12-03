@@ -1,4 +1,4 @@
-# RustWTM desktop experience plan
+# Kestrel desktop experience plan
 
 Status: roadmap with an initial visual subset implemented in source; see below.
 Current source has since added the [product expansion](product-expansion.md):
@@ -52,7 +52,7 @@ for the exact delivered subset and remaining boundaries.
 
 ## Outcome
 
-Make RustWTM easier to read, inspect and diagnose during everyday use while
+Make Kestrel easier to read, inspect and diagnose during everyday use while
 preserving its governor, rescue core, process protections and low overhead.
 Keep the existing Rust/egui architecture, orange brand accent and resource
 palette. Build original components within the current application.
@@ -385,7 +385,7 @@ fire while being edited or trigger destructive actions from a text field.
 
 Acceptance: hotkey collision, disabled hotkey, minimize/restore, session lock,
 tray-only mode and reconnect. Prove hidden-mode savings using bounded
-measurements of RustWTM itself, while protection/alerts continue correctly.
+measurements of Kestrel itself, while protection/alerts continue correctly.
 
 ### M8 — Hardware information completeness (P2, L)
 

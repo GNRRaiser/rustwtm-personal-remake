@@ -634,7 +634,7 @@ mod tests {
 
     #[test]
     fn names_its_own_event_file_and_process_handles() {
-        let event_name = format!("RustWTM-handles-test-{}", std::process::id());
+        let event_name = format!("Kestrel-handles-test-{}", std::process::id());
         let wide: Vec<u16> = event_name.encode_utf16().chain(Some(0)).collect();
         // SAFETY: `wide` is NUL-terminated; the event is closed by the guard.
         let event = OwnedHandle::new(unsafe {
@@ -797,7 +797,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("rustwtm-untyped-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = std::fs::File::create(dir.join("a.txt")).unwrap();
-        let wide: Vec<u16> = format!("RustWTM-untyped-{}", std::process::id())
+        let wide: Vec<u16> = format!("Kestrel-untyped-{}", std::process::id())
             .encode_utf16()
             .chain(Some(0))
             .collect();
@@ -839,7 +839,7 @@ mod tests {
                 .name
                 .as_deref()
                 .unwrap()
-                .contains("RustWTM-untyped-")
+                .contains("Kestrel-untyped-")
         );
         drop(file);
         let _ = std::fs::remove_dir_all(&dir);

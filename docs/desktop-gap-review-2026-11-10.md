@@ -1,6 +1,6 @@
 # Desktop capability review — 2026-11-10
 
-Baseline: RustWTM 0.27.0 plus the current workspace changes. This review
+Baseline: Kestrel 0.27.0 plus the current workspace changes. This review
 separates presentation improvements from missing measurement and persistence
 capabilities. A decorative card does not implement its underlying data source.
 

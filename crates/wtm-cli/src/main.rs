@@ -20,7 +20,11 @@ use wtm_core::control::{self, EcoQos, PriorityClass};
 use wtm_core::{Sampler, SortKey, sort_processes};
 
 #[derive(Parser)]
-#[command(name = "wtm", version, about = "Kestrel - Windows task manager")]
+#[command(
+    name = "kestrel-cli",
+    version,
+    about = "Kestrel - Windows task manager"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -202,7 +206,7 @@ enum Command {
         action: config::LimitAction,
     },
     /// The kill list: programs the service may end (automatically when they
-    /// keep eating CPU, or all at once with `wtm panic`)
+    /// keep eating CPU, or all at once with `kestrel-cli panic`)
     KillList {
         #[command(subcommand)]
         action: kill::KillAction,
@@ -223,7 +227,7 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
-    /// End whatever keeps a port busy, e.g. `wtm free-port 3000` (preview
+    /// End whatever keeps a port busy, e.g. `kestrel-cli free-port 3000` (preview
     /// without --yes)
     FreePort {
         #[arg(value_parser = parse_port)]
@@ -328,7 +332,7 @@ fn service_connection_message(error: &io::Error) -> String {
         let recovery = if mismatch.service < mismatch.client {
             "Update the installed Kestrel package to match this CLI"
         } else {
-            "Run wtm.exe from the same release as the service"
+            "Run kestrel-cli.exe from the same release as the service"
         };
         format!("Kestrel service protocol mismatch ({error}). {recovery}")
     } else {
@@ -647,7 +651,7 @@ fn list(
     Ok(())
 }
 
-/// `wtm list --json`: the snapshot, with network rates `null` when they
+/// `kestrel-cli list --json`: the snapshot, with network rates `null` when they
 /// were not measured (not 0) and, with `cmdline`, each command line.
 fn list_json(
     snap: &wtm_core::Snapshot,
@@ -776,7 +780,7 @@ mod tests {
 
     #[test]
     fn task_manager_registration_requires_explicit_mutually_exclusive_flags() {
-        let cli = Cli::try_parse_from(["wtm", "task-manager"]).unwrap();
+        let cli = Cli::try_parse_from(["kestrel-cli", "task-manager"]).unwrap();
         assert!(matches!(
             cli.command,
             Command::TaskManager {
@@ -785,14 +789,16 @@ mod tests {
             }
         ));
         for flag in ["--enable", "--restore"] {
-            assert!(Cli::try_parse_from(["wtm", "task-manager", flag]).is_ok());
+            assert!(Cli::try_parse_from(["kestrel-cli", "task-manager", flag]).is_ok());
         }
-        assert!(Cli::try_parse_from(["wtm", "task-manager", "--enable", "--restore"]).is_err());
+        assert!(
+            Cli::try_parse_from(["kestrel-cli", "task-manager", "--enable", "--restore"]).is_err()
+        );
     }
 
     #[test]
     fn parses_explicit_gui_startup_preferences() {
-        let cli = Cli::try_parse_from(["wtm", "gui-startup"]).unwrap();
+        let cli = Cli::try_parse_from(["kestrel-cli", "gui-startup"]).unwrap();
         assert!(matches!(
             cli.command,
             Command::GuiStartup {
@@ -820,18 +826,23 @@ mod tests {
             assert_eq!(administrator, Some(value == "true"));
             assert_eq!(autostart, administrator);
         }
-        assert!(Cli::try_parse_from(["wtm", "gui-startup", "--administrator"]).is_err());
-        assert!(Cli::try_parse_from(["wtm", "gui-startup", "--autostart", "maybe"]).is_err());
+        assert!(Cli::try_parse_from(["kestrel-cli", "gui-startup", "--administrator"]).is_err());
+        assert!(
+            Cli::try_parse_from(["kestrel-cli", "gui-startup", "--autostart", "maybe"]).is_err()
+        );
     }
 
     #[test]
     fn parses_commands() {
         for flag in ["--pcores", "--ecores", "--lp-ecores", "--all-cores"] {
-            assert!(Cli::try_parse_from(["wtm", "affinity", "1234", flag]).is_ok());
-            assert!(Cli::try_parse_from(["wtm", "affinity", "1234", "0-3", flag]).is_err());
+            assert!(Cli::try_parse_from(["kestrel-cli", "affinity", "1234", flag]).is_ok());
+            assert!(Cli::try_parse_from(["kestrel-cli", "affinity", "1234", "0-3", flag]).is_err());
         }
-        assert!(Cli::try_parse_from(["wtm", "affinity", "1234", "--pcores", "--ecores"]).is_err());
-        assert!(Cli::try_parse_from(["wtm", "cores", "--json"]).is_ok());
+        assert!(
+            Cli::try_parse_from(["kestrel-cli", "affinity", "1234", "--pcores", "--ecores"])
+                .is_err()
+        );
+        assert!(Cli::try_parse_from(["kestrel-cli", "cores", "--json"]).is_ok());
         assert!(
             Cli::try_parse_from([
                 "wtm", "power", "limit", "--class", "0", "--mhz", "1800", "--source", "both",
@@ -851,7 +862,7 @@ mod tests {
             ])
             .is_err()
         );
-        let cli = Cli::try_parse_from(["wtm", "eco", "notepad"]).unwrap();
+        let cli = Cli::try_parse_from(["kestrel-cli", "eco", "notepad"]).unwrap();
         assert!(matches!(
             cli.command,
             Command::Eco {
@@ -859,7 +870,7 @@ mod tests {
                 ..
             }
         ));
-        let cli = Cli::try_parse_from(["wtm", "history"]).unwrap();
+        let cli = Cli::try_parse_from(["kestrel-cli", "history"]).unwrap();
         assert!(matches!(
             cli.command,
             Command::History {
@@ -867,15 +878,15 @@ mod tests {
                 limit: 20
             }
         ));
-        assert!(Cli::try_parse_from(["wtm", "kill"]).is_err());
-        let cli = Cli::try_parse_from(["wtm", "dump", "app", "-d", "C:/dumps"]).unwrap();
+        assert!(Cli::try_parse_from(["kestrel-cli", "kill"]).is_err());
+        let cli = Cli::try_parse_from(["kestrel-cli", "dump", "app", "-d", "C:/dumps"]).unwrap();
         assert!(
             matches!(cli.command, Command::Dump { targets, dir: Some(d) } if targets == ["app"] && d.ends_with("dumps"))
         );
-        assert!(Cli::try_parse_from(["wtm", "dump"]).is_err());
-        let cli = Cli::try_parse_from(["wtm", "panic", "--yes"]).unwrap();
+        assert!(Cli::try_parse_from(["kestrel-cli", "dump"]).is_err());
+        let cli = Cli::try_parse_from(["kestrel-cli", "panic", "--yes"]).unwrap();
         assert!(matches!(cli.command, Command::Panic { yes: true }));
-        let cli = Cli::try_parse_from(["wtm", "free-port", ":3000", "--yes"]).unwrap();
+        let cli = Cli::try_parse_from(["kestrel-cli", "free-port", ":3000", "--yes"]).unwrap();
         assert!(matches!(
             cli.command,
             Command::FreePort {
@@ -884,8 +895,8 @@ mod tests {
                 tree: false
             }
         ));
-        assert!(Cli::try_parse_from(["wtm", "free-port", "0"]).is_err());
-        let cli = Cli::try_parse_from(["wtm", "ports", "-uk"]).unwrap();
+        assert!(Cli::try_parse_from(["kestrel-cli", "free-port", "0"]).is_err());
+        let cli = Cli::try_parse_from(["kestrel-cli", "ports", "-uk"]).unwrap();
         assert!(matches!(
             cli.command,
             Command::Ports {
@@ -894,9 +905,9 @@ mod tests {
                 json: false
             }
         ));
-        let cli = Cli::try_parse_from(["wtm", "ports", "--json"]).unwrap();
+        let cli = Cli::try_parse_from(["kestrel-cli", "ports", "--json"]).unwrap();
         assert!(matches!(cli.command, Command::Ports { json: true, .. }));
-        let cli = Cli::try_parse_from(["wtm", "list", "--json", "-n", "3"]).unwrap();
+        let cli = Cli::try_parse_from(["kestrel-cli", "list", "--json", "-n", "3"]).unwrap();
         assert!(matches!(
             cli.command,
             Command::List {
@@ -905,7 +916,7 @@ mod tests {
                 ..
             }
         ));
-        let cli = Cli::try_parse_from(["wtm", "info", "notepad", "--json"]).unwrap();
+        let cli = Cli::try_parse_from(["kestrel-cli", "info", "notepad", "--json"]).unwrap();
         assert!(matches!(cli.command, Command::Info { json: true, .. }));
         let cli = Cli::try_parse_from([
             "wtm",
@@ -1174,7 +1185,7 @@ mod tests {
             (PROTOCOL_VERSION - 1, "Update the installed Kestrel package"),
             (
                 PROTOCOL_VERSION + 1,
-                "Run wtm.exe from the same release as the service",
+                "Run kestrel-cli.exe from the same release as the service",
             ),
         ] {
             let mut out = Vec::new();
@@ -1217,7 +1228,7 @@ mod tests {
         assert!(text.contains("GROUP  CPU  CORE"), "{text}");
         assert!(text.contains("Core placement unknown"), "{text}");
         assert!(
-            text.contains("Run wtm.exe from the same release as the service"),
+            text.contains("Run kestrel-cli.exe from the same release as the service"),
             "{text}"
         );
     }
@@ -1225,7 +1236,7 @@ mod tests {
     #[test]
     fn toolkit_cli_subcommands_parse() {
         assert!(matches!(
-            Cli::try_parse_from(["wtm", "clean", "--json"])
+            Cli::try_parse_from(["kestrel-cli", "clean", "--json"])
                 .unwrap()
                 .command,
             Command::Clean {
@@ -1236,13 +1247,13 @@ mod tests {
             }
         ));
         assert!(matches!(
-            Cli::try_parse_from(["wtm", "clean", "--ram"])
+            Cli::try_parse_from(["kestrel-cli", "clean", "--ram"])
                 .unwrap()
                 .command,
             Command::Clean { ram: true, .. }
         ));
         assert!(matches!(
-            Cli::try_parse_from(["wtm", "tasks", "list", "--json"])
+            Cli::try_parse_from(["kestrel-cli", "tasks", "list", "--json"])
                 .unwrap()
                 .command,
             Command::Tasks {
@@ -1253,7 +1264,7 @@ mod tests {
             }
         ));
         assert!(matches!(
-            Cli::try_parse_from(["wtm", "risk", "scan", "--json"])
+            Cli::try_parse_from(["kestrel-cli", "risk", "scan", "--json"])
                 .unwrap()
                 .command,
             Command::Risk {
@@ -1261,7 +1272,7 @@ mod tests {
             }
         ));
         assert!(matches!(
-            Cli::try_parse_from(["wtm", "tweaks", "apply", "telemetry_min"])
+            Cli::try_parse_from(["kestrel-cli", "tweaks", "apply", "telemetry_min"])
                 .unwrap()
                 .command,
             Command::Tweaks {
@@ -1269,7 +1280,7 @@ mod tests {
             }
         ));
         assert!(matches!(
-            Cli::try_parse_from(["wtm", "repair", "net-info", "--json"])
+            Cli::try_parse_from(["kestrel-cli", "repair", "net-info", "--json"])
                 .unwrap()
                 .command,
             Command::Repair {
@@ -1277,7 +1288,7 @@ mod tests {
             }
         ));
         assert!(matches!(
-            Cli::try_parse_from(["wtm", "repair", "dns", "cloudflare"])
+            Cli::try_parse_from(["kestrel-cli", "repair", "dns", "cloudflare"])
                 .unwrap()
                 .command,
             Command::Repair {

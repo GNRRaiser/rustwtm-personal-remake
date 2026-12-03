@@ -1,6 +1,6 @@
 [package]
 name = "wtm-service"
-description = "RustWTM governor service"
+description = "Kestrel governor service"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,6 +8,10 @@ publish.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
+
+[[bin]]
+name = "kestrel-service"
+path = "src/main.rs"
 
 [dependencies]
 wtm-core.workspace = true

@@ -162,8 +162,8 @@ mod tests {
     #[test]
     fn starts_when_elevated() {
         // Sessions of crashed earlier runs would use up the kernel's slots.
-        crate::etw::stop_orphans("RustWTM-test-net");
-        let name = format!("RustWTM-test-net-{}", std::process::id());
+        crate::etw::stop_orphans("Kestrel-test-net");
+        let name = format!("Kestrel-test-net-{}", std::process::id());
         let elevated = crate::shell::is_elevated().unwrap_or(false);
         // Windows runs at most eight kernel loggers; in a full workspace run
         // the other trace tests and the engine tests may hold them briefly.

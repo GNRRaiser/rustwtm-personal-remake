@@ -276,7 +276,7 @@ mod tests {
 
     #[test]
     fn toggles_entry_in_scratch_key() {
-        let base = format!(r"Software\RustWTM-test-{}", std::process::id());
+        let base = format!(r"Software\Kestrel-test-{}", std::process::id());
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
         let run_path = format!(r"{base}\Run");
         let approved_base = format!(r"{base}\Approved");
@@ -315,7 +315,7 @@ mod tests {
     #[test]
     fn missing_run_key_lists_nothing() {
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-        let missing = format!(r"Software\RustWTM-test-missing-{}", std::process::id());
+        let missing = format!(r"Software\Kestrel-test-missing-{}", std::process::id());
         let entries = registry_entries(
             &hkcu,
             &missing,
@@ -336,17 +336,17 @@ mod tests {
 
         std::fs::create_dir_all(dir.join("sub")).unwrap();
         std::fs::write(dir.join("desktop.ini"), b"").unwrap();
-        std::fs::write(dir.join("RustWTM-test-app.lnk"), b"").unwrap();
+        std::fs::write(dir.join("Kestrel-test-app.lnk"), b"").unwrap();
         let entries = folder_entries_in(Some(dir.clone()), StartupScope::CurrentUser);
         std::fs::remove_dir_all(&dir).unwrap();
 
         assert_eq!(entries.len(), 1, "{entries:?}");
         let e = &entries[0];
-        assert_eq!(e.name, "RustWTM-test-app.lnk");
+        assert_eq!(e.name, "Kestrel-test-app.lnk");
         assert_eq!(e.source, StartupSource::Folder);
         // No StartupApproved value exists for this name, so it is enabled.
         assert!(e.enabled);
-        assert!(e.command.ends_with("RustWTM-test-app.lnk"));
+        assert!(e.command.ends_with("Kestrel-test-app.lnk"));
     }
 
     #[test]
@@ -361,7 +361,7 @@ mod tests {
         };
         // Key name components are limited to 255 characters, so nothing is
         // created.
-        let base = format!(r"Software\RustWTM-test-{}", "x".repeat(300));
+        let base = format!(r"Software\Kestrel-test-{}", "x".repeat(300));
         assert!(set_approved(&hkcu, &base, &entry, false).is_err());
     }
 
@@ -369,7 +369,7 @@ mod tests {
     fn set_startup_enabled_writes_real_approved_key() {
         // Uses a unique value name in the real HKCU key and removes it again.
         let entry = StartupEntry {
-            name: format!("RustWTM-test-{}", std::process::id()),
+            name: format!("Kestrel-test-{}", std::process::id()),
             command: String::new(),
             scope: StartupScope::CurrentUser,
             source: StartupSource::Run,

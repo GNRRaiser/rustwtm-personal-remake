@@ -1,6 +1,6 @@
 [package]
 name = "wtm-cli"
-description = "Command-line interface for RustWTM"
+description = "Command-line interface for Kestrel"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,7 +10,7 @@ authors.workspace = true
 repository.workspace = true
 
 [[bin]]
-name = "wtm"
+name = "kestrel-cli"
 path = "src/main.rs"
 
 [dependencies]

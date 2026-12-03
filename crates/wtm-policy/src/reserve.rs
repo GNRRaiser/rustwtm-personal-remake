@@ -10,7 +10,7 @@ use wtm_core::protection_reason;
 use crate::glob_match;
 
 /// Kestrel's own programs, never moved off the rescue core.
-const OWN_IMAGES: [&str; 3] = ["kestrel.exe", "wtm.exe", "wtm-service.exe"];
+const OWN_IMAGES: [&str; 3] = ["kestrel.exe", "kestrel-cli.exe", "kestrel-service.exe"];
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]

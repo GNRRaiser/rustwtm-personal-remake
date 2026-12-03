@@ -1,4 +1,4 @@
-//! `wtm config`: show, check and replace the service's configuration.
+//! `kestrel-cli config`: show, check and replace the service's configuration.
 
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -91,7 +91,7 @@ pub fn app_limit(
             if config.limits.is_empty() {
                 writeln!(
                     out,
-                    "No app limits. Add one with `wtm app-limit set <name> --cores N --memory SIZE`."
+                    "No app limits. Add one with `kestrel-cli app-limit set <name> --cores N --memory SIZE`."
                 )?;
             } else {
                 writeln!(

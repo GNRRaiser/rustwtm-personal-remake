@@ -1,4 +1,4 @@
-//! Safe wrappers over the Win32 / NT APIs used by RustWTM.
+//! Safe wrappers over the Win32 / NT APIs used by Kestrel.
 //!
 //! This is the only crate in the workspace that contains `unsafe` code.
 

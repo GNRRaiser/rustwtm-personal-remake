@@ -1,6 +1,6 @@
 # Sensors and cooling
 
-RustWTM 0.13.0 adds a dedicated Sensors & cooling workspace. Temperatures,
+Kestrel 0.13.0 adds a dedicated Sensors & cooling workspace. Temperatures,
 fan RPM, duty percentages, power, voltage, load and clocks are shown only when
 the provider reports them. Unknown values stay unavailable; a real zero RPM
 can mean fan-stop. Duty percentage is never labelled RPM.
@@ -33,7 +33,7 @@ collection error immediately clears cached readings and cooling status.
 
 The pinned LibreHardwareMonitor library uses PawnIO for CPU and motherboard
 features that need kernel access. The upstream project replaced WinRing0
-before 0.9.6. The RustWTM ZIP and MSI ship the user-mode helper and library
+before 0.9.6. The Kestrel ZIP and MSI ship the user-mode helper and library
 notices. PawnIO-dependent sensors need a compatible PawnIO driver already
 installed, a supported chip and administrator access. Missing readings stay
 unavailable. Restart the application or service after adding the helper.
@@ -49,7 +49,7 @@ Only actual provider control channels appear. A channel must allow at least
 Channel labels do not establish physical wiring: a motherboard header connected
 to a pump may still be labelled as a fan by firmware.
 
-To apply a manual setting or curve, use an elevated RustWTM window connected to
+To apply a manual setting or curve, use an elevated Kestrel window connected to
 the matching service, switch the service to enforcing, choose a real temperature
 source and confirm the physical change. Enforcing also enables the configured
 process policies. Editing controls or reopening the program applies nothing.

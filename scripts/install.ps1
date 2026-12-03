@@ -1,29 +1,29 @@
 <#
 .SYNOPSIS
-    Installs RustWTM (GUI, CLI and governor service).
+    Installs Kestrel (GUI, CLI and governor service).
 
 .DESCRIPTION
     Downloads a release from GitHub (or builds a local checkout), verifies its
     SHA-256 checksum, copies the binaries to the install directory, adds it to
     the machine PATH, creates a Start Menu shortcut and installs and starts the
-    RustWTM service. The service starts in dry-run mode: it only logs what it
-    would do until `dry_run = false` is set in %ProgramData%\RustWTM\config.toml.
+    Kestrel service. The service starts in dry-run mode: it only logs what it
+    would do until `dry_run = false` is set in %ProgramData%\Kestrel\config.toml.
     Updates keep existing settings.
 
 .PARAMETER Version
     Release tag such as v0.1.0, or "latest" (default).
 
 .PARAMETER InstallDir
-    Target directory. Default: C:\Program Files\RustWTM, or
-    %LOCALAPPDATA%\RustWTM\portable with -DownloadOnly.
+    Target directory. Default: C:\Program Files\Kestrel, or
+    %LOCALAPPDATA%\Kestrel\portable with -DownloadOnly.
 
 .PARAMETER FromSource
-    Path to a RustWTM checkout to build with `cargo build --release` instead of
+    Path to a Kestrel checkout to build with `cargo build --release` instead of
     downloading a release.
 
 .PARAMETER NoService
     Install without registering or starting the service. Requires a machine
-    without an existing RustWTM service. Use -DownloadOnly for a separate copy.
+    without an existing Kestrel service. Use -DownloadOnly for a separate copy.
 
 .PARAMETER DownloadOnly
     Only download and extract the binaries into InstallDir (portable use).
@@ -49,8 +49,8 @@ $ProgressPreference = 'SilentlyContinue'
 # Stable repository identity: follows the existing project through transfers.
 $RepositoryId = 1425760656
 $Asset = 'rustwtm-x86_64-pc-windows-msvc.zip'
-$Binaries = 'kestrel.exe', 'wtm.exe', 'wtm-service.exe'
-$ServiceName = 'RustWTM'
+$Binaries = 'kestrel.exe', 'kestrel-cli.exe', 'kestrel-service.exe'
+$ServiceName = 'Kestrel'
 # The download is checked and copied from a folder only SYSTEM and
 # administrators can reach.
 $WorkDirSddl = 'O:BAD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)'
@@ -72,13 +72,13 @@ function Set-Sddl([string]$Path, [string]$Sddl) {
 # that is not only administrators', and refuses a folder that others could
 # move away from under its name.
 function Protect-InstallDir([string]$Dir, [string]$Source) {
-    & (Join-Path $Source 'wtm-service.exe') prepare-install-dir $Dir
+    & (Join-Path $Source 'kestrel-service.exe') prepare-install-dir $Dir
     if ($LASTEXITCODE -ne 0) { throw "Could not make $Dir an administrators-only folder." }
     # A DLL next to the programs would be loaded by them, the service too;
-    # RustWTM ships none.
+    # Kestrel ships none.
     $stray = Get-ChildItem -LiteralPath $Dir -Filter '*.dll' -File -Force
     if ($stray) {
-        throw "$Dir holds DLLs RustWTM does not ship ($($stray.Name -join ', ')); remove them or choose another folder."
+        throw "$Dir holds DLLs Kestrel does not ship ($($stray.Name -join ', ')); remove them or choose another folder."
     }
 }
 
@@ -90,15 +90,15 @@ function Test-Admin {
 function Resolve-InstallDirectory([string]$Dir, [switch]$Portable) {
     if (-not $Dir) {
         $Dir = if ($Portable) {
-            Join-Path $env:LOCALAPPDATA 'RustWTM\portable'
+            Join-Path $env:LOCALAPPDATA 'Kestrel\portable'
         } else {
-            Join-Path $env:ProgramFiles 'RustWTM'
+            Join-Path $env:ProgramFiles 'Kestrel'
         }
     }
     $full = [IO.Path]::GetFullPath($Dir)
     $trimmed = $full.TrimEnd('\', '/')
     if ($trimmed -ieq [IO.Path]::GetPathRoot($full).TrimEnd('\', '/')) {
-        throw 'Choose a RustWTM directory inside the drive or share.'
+        throw 'Choose a Kestrel directory inside the drive or share.'
     }
     $trimmed
 }
@@ -109,32 +109,32 @@ function Get-InstallService([string]$Executable, [switch]$WithoutService) {
     $registration = Get-CimInstance -ClassName Win32_Service -Filter "Name = '$ServiceName'"
     if (-not $registration) { return }
     if ($WithoutService) {
-        throw 'A RustWTM service is already registered. Use -DownloadOnly for a separate portable copy.'
+        throw 'A Kestrel service is already registered. Use -DownloadOnly for a separate portable copy.'
     }
     $command = [Environment]::ExpandEnvironmentVariables($registration.PathName)
     if ($command -notmatch '^\s*(?:"([^"]+)"|([^\s"]+))(?=\s|$)') {
-        throw 'Could not identify the registered RustWTM service executable.'
+        throw 'Could not identify the registered Kestrel service executable.'
     }
     $registered = if ($Matches[1]) { $Matches[1] } else { $Matches[2] }
     if ($registered -notmatch '^(?:[a-z]:[\\/]|\\\\)' -or
         [IO.Path]::GetFullPath($registered) -ine $Executable) {
-        throw 'The RustWTM service is registered at a different path. Update that installation or use -DownloadOnly.'
+        throw 'The Kestrel service is registered at a different path. Update that installation or use -DownloadOnly.'
     }
     Get-Service -Name $ServiceName
 }
 
 function Close-TargetGui([string]$Dir, [switch]$Portable) {
     $gui = Join-Path $Dir 'kestrel.exe'
-    $cli = Join-Path $Dir 'wtm.exe'
-    $service = Join-Path $Dir 'wtm-service.exe'
+    $cli = Join-Path $Dir 'kestrel-cli.exe'
+    $service = Join-Path $Dir 'kestrel-service.exe'
     $running = @(Get-Process -Name 'rustwtm', 'wtm', 'wtm-service' -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -iin @($gui, $cli, $service) })
     if ($Portable) {
-        if ($running.Count -gt 0) { throw 'Close the RustWTM programs in the portable directory before updating it.' }
+        if ($running.Count -gt 0) { throw 'Close the Kestrel programs in the portable directory before updating it.' }
         return
     }
     if ($running | Where-Object { $_.Path -ieq $cli }) {
-        throw 'Close the RustWTM CLI in the installation directory before updating it.'
+        throw 'Close the Kestrel CLI in the installation directory before updating it.'
     }
     $running | Where-Object { $_.Path -ieq $gui } | Stop-Process -Force
 }
@@ -145,13 +145,13 @@ function Get-ReleaseFiles([string]$Tag, [string]$Destination) {
     } else {
         "https://api.github.com/repositories/$RepositoryId/releases/tags/$Tag"
     }
-    $release = Invoke-RestMethod -Uri $api -Headers @{ 'User-Agent' = 'RustWTM-installer' }
+    $release = Invoke-RestMethod -Uri $api -Headers @{ 'User-Agent' = 'Kestrel-installer' }
     $zip = $release.assets | Where-Object name -EQ $Asset
     $sum = $release.assets | Where-Object name -EQ "$Asset.sha256"
     if (-not $zip -or -not $sum) {
         throw "Release $($release.tag_name) has no $Asset (or its .sha256)."
     }
-    Write-Step "Downloading RustWTM $($release.tag_name)"
+    Write-Step "Downloading Kestrel $($release.tag_name)"
     $zipPath = Join-Path $Destination $Asset
     Invoke-WebRequest -Uri $zip.browser_download_url -OutFile $zipPath -UseBasicParsing
     # Windows PowerShell returns binary content types as byte[].
@@ -202,12 +202,12 @@ function Add-ToMachinePath([string]$Dir) {
 
 function New-StartMenuShortcut([string]$Target) {
     $programs = [Environment]::GetFolderPath('CommonPrograms')
-    $link = Join-Path $programs 'RustWTM.lnk'
+    $link = Join-Path $programs 'Kestrel.lnk'
     $shell = New-Object -ComObject WScript.Shell
     $shortcut = $shell.CreateShortcut($link)
     $shortcut.TargetPath = $Target
     $shortcut.WorkingDirectory = Split-Path $Target
-    $shortcut.Description = 'RustWTM task manager'
+    $shortcut.Description = 'Kestrel task manager'
     $shortcut.Save()
     Write-Step "Created Start Menu shortcut $link"
 }
@@ -218,7 +218,7 @@ if (-not $DownloadOnly -and -not (Test-Admin)) {
 
 # A plain absolute path: what is checked is what is installed to.
 $InstallDir = Resolve-InstallDirectory $InstallDir -Portable:$DownloadOnly
-$svcExe = Join-Path $InstallDir 'wtm-service.exe'
+$svcExe = Join-Path $InstallDir 'kestrel-service.exe'
 $service = if (-not $DownloadOnly) { Get-InstallService $svcExe -WithoutService:$NoService }
 
 # Elevated, the download is checked and copied from a folder only
@@ -270,7 +270,7 @@ try {
     }
 
     if ($DownloadOnly) {
-        Write-Host "`nRustWTM extracted to $InstallDir (portable; service not installed)." -ForegroundColor Green
+        Write-Host "`nKestrel extracted to $InstallDir (portable; service not installed)." -ForegroundColor Green
         return
     }
 
@@ -279,19 +279,19 @@ try {
 
     if (-not $NoService) {
         if (-not (Get-InstallService $svcExe)) {
-            Write-Step 'Installing the RustWTM service'
+            Write-Step 'Installing the Kestrel service'
             & $svcExe install
             if ($LASTEXITCODE -ne 0) { throw 'Service installation failed.' }
         }
-        Write-Step 'Starting the RustWTM service'
+        Write-Step 'Starting the Kestrel service'
         & $svcExe start
         if ($LASTEXITCODE -ne 0) { throw 'Service start failed.' }
     }
 
-    $config = Join-Path $env:ProgramData 'RustWTM\config.toml'
+    $config = Join-Path $env:ProgramData 'Kestrel\config.toml'
     Write-Host ''
-    Write-Host 'RustWTM is installed.' -ForegroundColor Green
-    Write-Host "  GUI:     Start Menu > RustWTM   (or: rustwtm)"
+    Write-Host 'Kestrel is installed.' -ForegroundColor Green
+    Write-Host "  GUI:     Start Menu > Kestrel   (or: rustwtm)"
     Write-Host "  CLI:     wtm --help"
     if (-not $NoService) {
         Write-Host "  Config:  $config"

@@ -3073,7 +3073,7 @@ fn open_location(path: &str) -> io::Result<()> {
 }
 
 /// AppUserModelID used for toast notifications.
-const APP_ID: &str = "RustWTM.TaskManager";
+const APP_ID: &str = "Kestrel.TaskManager";
 
 /// Registers the AppUserModelID under HKCU so notifications show "Kestrel"
 /// as their source. Per-user, no elevation needed; failures are harmless.
@@ -4046,7 +4046,7 @@ mod tests {
             ServiceOp::StartType(StartType::Manual),
         ] {
             w.handle(UiCommand::Service {
-                name: "NoSuchServiceForRustWTMTests".into(),
+                name: "NoSuchServiceForKestrelTests".into(),
                 op,
             });
             assert_eq!(message(&w).0, EventLevel::Warn, "{op:?}");
@@ -4929,7 +4929,7 @@ mod tests {
                 }
             }
         }
-        let name = format!("RustWTM-gui-test-{}", std::process::id());
+        let name = format!("Kestrel-gui-test-{}", std::process::id());
         let _cleanup = Cleanup(name.clone());
         let mut w = worker();
         w.handle(UiCommand::SetStartup {

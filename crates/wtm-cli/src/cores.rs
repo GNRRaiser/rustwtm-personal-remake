@@ -1,6 +1,6 @@
-//! `wtm cores`: the processor layout, and where the service runs the
+//! `kestrel-cli cores`: the processor layout, and where the service runs the
 //! processes it placed (`[[pin]]`, `[[separate]]`, `[[reserve_cores]]`, the
-//! rescue core). `wtm cores explain <pid>` says why one process has its
+//! rescue core). `kestrel-cli cores explain <pid>` says why one process has its
 //! processors.
 
 use std::io::{self, Write};

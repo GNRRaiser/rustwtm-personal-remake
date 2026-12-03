@@ -678,8 +678,8 @@ mod tests {
     #[test]
     fn traces_a_file_we_write_when_elevated() {
         // Sessions of crashed earlier runs would use up the kernel's slots.
-        crate::etw::stop_orphans("RustWTM-test-disk");
-        let name = format!("RustWTM-test-disk-{}", std::process::id());
+        crate::etw::stop_orphans("Kestrel-test-disk");
+        let name = format!("Kestrel-test-disk-{}", std::process::id());
         let elevated = crate::shell::is_elevated().unwrap_or(false);
         let tracer = match DiskTracer::start(&name) {
             Ok(t) => t,

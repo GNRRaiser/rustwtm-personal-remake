@@ -244,7 +244,7 @@ static SESSION_END: Mutex<Option<SessionEndHandler>> = Mutex::new(None);
 
 /// Creates the hidden window, reports it and pumps its messages forever.
 fn session_window_loop(created: &std::sync::mpsc::Sender<Option<isize>>) {
-    let class = w!("RustWTM.SessionEnd");
+    let class = w!("Kestrel.SessionEnd");
     // SAFETY: the class and window use static strings and our own module;
     // the loop only dispatches messages of this thread's window.
     unsafe {
@@ -796,7 +796,7 @@ mod tests {
     #[test]
     fn other_copies_are_recognized_by_their_executable() {
         assert!(same_file_name(
-            r"C:\Program Files\RustWTM\KESTREL.EXE",
+            r"C:\Program Files\Kestrel\KESTREL.EXE",
             "kestrel.exe"
         ));
         assert!(!same_file_name(r"C:\Windows\explorer.exe", "kestrel.exe"));

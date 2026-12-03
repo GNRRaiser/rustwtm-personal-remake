@@ -6,10 +6,10 @@ trusted chat IDs. Group members can read the reports, which can include
 process names and image paths, ports, services and events. Process arguments
 are excluded from `/info`.
 
-Create a dedicated bot with @BotFather and paste its token in RustWTM. Save
+Create a dedicated bot with @BotFather and paste its token in Kestrel. Save
 with the bot enabled, message the bot for your chat ID, and add the ID in
-RustWTM. Save and send `/help`. The service stores the token in
-`%ProgramData%\RustWTM\telegram.toml` with a SYSTEM/Administrators ACL. If
+Kestrel. Save and send `/help`. The service stores the token in
+`%ProgramData%\Kestrel\telegram.toml` with a SYSTEM/Administrators ACL. If
 exposed, revoke it in @BotFather and replace it locally.
 
 ## Custom builds
@@ -34,4 +34,4 @@ privileged process and service actions. Telegram authenticates the chat.
 The governor's dry-run setting governs automation. Explicit remote actions
 in the control build can take effect while the governor is in dry-run.
 Protect the account and its active sessions, and remove its allowlist entry
-or disable the bot from RustWTM if the account is compromised.
+or disable the bot from Kestrel if the account is compromised.

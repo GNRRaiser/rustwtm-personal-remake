@@ -1,6 +1,6 @@
 # Inspecting live processes
 
-RustWTM keeps the relative order of existing process rows while the pointer is
+Kestrel keeps the relative order of existing process rows while the pointer is
 over the table body, a menu is open or a modal dialog is open. CPU, memory and
 other resource values still update. The process count line shows **Order held ·
 values are live**; its tooltip explains how automatic sorting resumes.

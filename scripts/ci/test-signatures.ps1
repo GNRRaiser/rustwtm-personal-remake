@@ -9,7 +9,7 @@ $publisher = $signature.SignerCertificate.GetNameInfo(
     [System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false)
 & $verify -Path $control -ExpectedPublisher $publisher -RequireTimestamp
 $rejected = $false
-try { & $verify -Path $control -ExpectedPublisher 'RustWTM intentionally incorrect publisher' }
+try { & $verify -Path $control -ExpectedPublisher 'Kestrel intentionally incorrect publisher' }
 catch { if ($_.Exception.Message -notlike 'Publisher mismatch:*') { throw }; $rejected = $true }
 if (-not $rejected) { throw 'A different publisher was accepted' }
 $fixture = Join-Path ([IO.Path]::GetTempPath()) ('rustwtm-unsigned-' + [Guid]::NewGuid().ToString('N') + '.exe')

@@ -544,7 +544,7 @@ mod tests {
         for (name, action) in [
             ("*", Action::Kill),
             ("svchost.exe", Action::Suspend),
-            ("wtm-service.exe", Action::Kill),
+            ("kestrel-service.exe", Action::Kill),
         ] {
             let r = Rule {
                 actions: vec![action],

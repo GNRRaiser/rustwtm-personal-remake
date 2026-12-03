@@ -29,7 +29,7 @@ fn spawn_ping() -> Guard {
 }
 
 fn wtm(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_wtm"))
+    Command::new(env!("CARGO_BIN_EXE_kestrel-cli"))
         .args(args)
         .stdin(Stdio::null())
         .output()
@@ -89,11 +89,10 @@ fn list_shows_command_lines() {
         out.lines().nth(2).unwrap().ends_with("COMMAND LINE"),
         "{out}"
     );
-    // wtm itself is listed with the arguments it was started with.
+    // kestrel-cli itself is listed with the arguments it was started with.
     assert!(
-        out.lines()
-            .any(|l| l.contains("wtm.exe")
-                && l.contains("list --sample-ms 100 --sort pid --cmdline")),
+        out.lines().any(|l| l.contains("kestrel-cli.exe")
+            && l.contains("list --sample-ms 100 --sort pid --cmdline")),
         "{out}"
     );
 }
@@ -196,7 +195,7 @@ fn top_and_history_fail_gracefully_without_terminal_or_service() {
     // error out instead of waiting for keys. Guarded by a timeout.
     const DETACHED_PROCESS: u32 = 0x0000_0008;
     let mut top = Guard(
-        Command::new(env!("CARGO_BIN_EXE_wtm"))
+        Command::new(env!("CARGO_BIN_EXE_kestrel-cli"))
             .arg("top")
             .creation_flags(DETACHED_PROCESS)
             .stdin(Stdio::null())
@@ -212,7 +211,7 @@ fn top_and_history_fail_gracefully_without_terminal_or_service() {
         }
         assert!(
             Instant::now() < deadline,
-            "wtm top did not exit without a console"
+            "kestrel-cli top did not exit without a console"
         );
         std::thread::sleep(Duration::from_millis(50));
     };
@@ -230,7 +229,7 @@ fn limit_holds_until_the_process_exits() {
     let child = spawn_ping();
     let pid = child.0.id().to_string();
     let mut holder = Guard(
-        Command::new(env!("CARGO_BIN_EXE_wtm"))
+        Command::new(env!("CARGO_BIN_EXE_kestrel-cli"))
             .args(["limit", &pid, "--cpu", "50"])
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -261,7 +260,8 @@ fn limit_holds_until_the_process_exits() {
 
 #[test]
 fn history_reads_from_a_running_engine() {
-    let service = std::path::Path::new(env!("CARGO_BIN_EXE_wtm")).with_file_name("wtm-service.exe");
+    let service = std::path::Path::new(env!("CARGO_BIN_EXE_kestrel-cli"))
+        .with_file_name("kestrel-service.exe");
     if !service.exists() {
         return; // built by `cargo test --workspace`
     }

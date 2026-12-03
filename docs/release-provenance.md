@@ -24,8 +24,8 @@ Download the existing artifacts into a local `downloaded` directory, then run
 from the repository root:
 
 ```powershell
-gh attestation verify downloaded/rustwtm-x86_64-pc-windows-msvc.zip --bundle docs/release-provenance/0.28.0/zip.sigstore.json --repo ersinkoc/RustWTM --signer-workflow ersinkoc/RustWTM/.github/workflows/release.yml --source-digest 621b8e10f227a7ab5dbbb9ebec9df3b51b9221a4 --deny-self-hosted-runners
-gh attestation verify downloaded/RustWTM-0.28.0-x64.msi --bundle docs/release-provenance/0.28.0/msi.sigstore.json --repo ersinkoc/RustWTM --signer-workflow ersinkoc/RustWTM/.github/workflows/release.yml --source-digest 621b8e10f227a7ab5dbbb9ebec9df3b51b9221a4 --deny-self-hosted-runners
+gh attestation verify downloaded/rustwtm-x86_64-pc-windows-msvc.zip --bundle docs/release-provenance/0.28.0/zip.sigstore.json --repo ersinkoc/Kestrel --signer-workflow ersinkoc/Kestrel/.github/workflows/release.yml --source-digest 621b8e10f227a7ab5dbbb9ebec9df3b51b9221a4 --deny-self-hosted-runners
+gh attestation verify downloaded/Kestrel-0.28.0-x64.msi --bundle docs/release-provenance/0.28.0/msi.sigstore.json --repo ersinkoc/Kestrel --signer-workflow ersinkoc/Kestrel/.github/workflows/release.yml --source-digest 621b8e10f227a7ab5dbbb9ebec9df3b51b9221a4 --deny-self-hosted-runners
 ```
 
 The old name in these commands is intentional: it verifies the historical signed

@@ -1,4 +1,4 @@
-//! `wtm kill-list` and `wtm panic`: the service's kill list from the command
+//! `kestrel-cli kill-list` and `kestrel-cli panic`: the service's kill list from the command
 //! line, and ending everything on it at once.
 
 use std::io::{self, Write};
@@ -24,7 +24,7 @@ pub enum KillAction {
         cmdline: Option<String>,
         /// End it automatically at this share of the whole machine's CPU (one
         /// busy core on 8 logical processors is 12.5%); without it only
-        /// `wtm panic` ends it
+        /// `kestrel-cli panic` ends it
         #[arg(long, value_parser = crate::parse::percent, value_name = "PERCENT")]
         cpu: Option<f32>,
         /// How long it must keep that up
@@ -37,7 +37,7 @@ pub enum KillAction {
         #[arg(long)]
         no_tree: bool,
     },
-    /// Remove entry number N (see `wtm kill-list list`)
+    /// Remove entry number N (see `kestrel-cli kill-list list`)
     Remove { number: usize },
 }
 
@@ -74,7 +74,7 @@ pub fn kill_list(
             if config.kill.is_empty() {
                 writeln!(
                     out,
-                    "The kill list is empty. Add one with `wtm kill-list add <name> [--cmdline TEXT] [--cpu N]`."
+                    "The kill list is empty. Add one with `kestrel-cli kill-list add <name> [--cmdline TEXT] [--cpu N]`."
                 )?;
             }
             for (i, e) in config.kill.iter().enumerate() {
@@ -90,7 +90,7 @@ pub fn kill_list(
             if config.dry_run && config.kill.iter().any(|e| e.cpu_above.is_some()) {
                 writeln!(
                     out,
-                    "\nDry-run mode: automatic ends are only logged; `wtm panic` always works."
+                    "\nDry-run mode: automatic ends are only logged; `kestrel-cli panic` always works."
                 )?;
             }
         }
@@ -178,7 +178,7 @@ pub fn panic(
     if !yes {
         writeln!(
             out,
-            "\n{} processes. Run `wtm panic --yes` to end them now.",
+            "\n{} processes. Run `kestrel-cli panic --yes` to end them now.",
             targets.len()
         )?;
     }
@@ -362,7 +362,7 @@ mod tests {
             "{text}"
         );
         assert!(
-            text.contains("2 processes. Run `wtm panic --yes`"),
+            text.contains("2 processes. Run `kestrel-cli panic --yes`"),
             "{text}"
         );
 

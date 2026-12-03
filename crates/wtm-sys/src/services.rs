@@ -411,7 +411,7 @@ mod tests {
 mod error_tests {
     use super::*;
 
-    const MISSING: &str = "NoSuchServiceForRustWTMTests";
+    const MISSING: &str = "NoSuchServiceForKestrelTests";
 
     #[test]
     fn unknown_services_fail_cleanly() {
@@ -486,9 +486,9 @@ mod scratch_service_tests {
         fn create() -> Option<Self> {
             std::env::var_os("CI")?;
             let scm = manager(SC_MANAGER_CREATE_SERVICE).ok()?;
-            let name = format!("RustWTMTest{}", std::process::id());
+            let name = format!("KestrelTest{}", std::process::id());
             let wname = wide(&name);
-            let path = wide(r"C:\RustWTM-test\does-not-exist.exe");
+            let path = wide(r"C:\Kestrel-test\does-not-exist.exe");
             // SAFETY: the strings are NUL-terminated and outlive the call;
             // the returned handle is closed by `ScHandle`.
             let svc = unsafe {

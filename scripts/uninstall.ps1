@@ -1,28 +1,28 @@
 <#
 .SYNOPSIS
-    Removes RustWTM.
+    Removes Kestrel.
 
 .DESCRIPTION
-    Stops and removes the RustWTM service (which rolls back every limit it
+    Stops and removes the Kestrel service (which rolls back every limit it
     applied) along with its blocked-program entries and firewall rules,
     deletes the Start Menu shortcut, removes the install directory from the
     machine PATH and deletes it. Configuration and usage history in
-    %ProgramData%\RustWTM are kept unless -RemoveData is given.
+    %ProgramData%\Kestrel are kept unless -RemoveData is given.
 
 .PARAMETER InstallDir
-    Directory RustWTM was installed to. Default: C:\Program Files\RustWTM.
+    Directory Kestrel was installed to. Default: C:\Program Files\Kestrel.
 
 .PARAMETER RemoveData
-    Also delete %ProgramData%\RustWTM (config, history, logs).
+    Also delete %ProgramData%\Kestrel (config, history, logs).
 #>
 [CmdletBinding()]
 param(
-    [ValidateNotNullOrEmpty()][string]$InstallDir = (Join-Path $env:ProgramFiles 'RustWTM'),
+    [ValidateNotNullOrEmpty()][string]$InstallDir = (Join-Path $env:ProgramFiles 'Kestrel'),
     [switch]$RemoveData
 )
 
 $ErrorActionPreference = 'Stop'
-$ServiceName = 'RustWTM'
+$ServiceName = 'Kestrel'
 
 function Write-Step([string]$Message) {
     Write-Host "==> $Message" -ForegroundColor Cyan
@@ -42,60 +42,60 @@ function Get-UninstallTarget([string]$Dir) {
     $full = [IO.Path]::GetFullPath($Dir)
     $dir = $full.TrimEnd('\', '/')
     if ($dir -ieq [IO.Path]::GetPathRoot($full).TrimEnd('\', '/')) {
-        throw 'Choose the RustWTM installation directory inside the drive or share.'
+        throw 'Choose the Kestrel installation directory inside the drive or share.'
     }
-    $exe = Join-Path $dir 'wtm-service.exe'
+    $exe = Join-Path $dir 'kestrel-service.exe'
     $gui = Join-Path $dir 'kestrel.exe'
-    $link = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'RustWTM.lnk'
+    $link = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'Kestrel.lnk'
     $registration = Get-CimInstance -ClassName Win32_Service -Filter "Name = '$ServiceName'"
     if ($registration) {
         $command = [Environment]::ExpandEnvironmentVariables($registration.PathName)
         if ($command -notmatch '^\s*(?:"([^"]+)"|([^\s"]+))(?=\s|$)') {
-            throw 'Could not identify the registered RustWTM service executable.'
+            throw 'Could not identify the registered Kestrel service executable.'
         }
         $registered = if ($Matches[1]) { $Matches[1] } else { $Matches[2] }
         if ($registered -notmatch '^(?:[a-z]:[\\/]|\\\\)' -or
             [IO.Path]::GetFullPath($registered) -ine $exe) {
-            throw 'The RustWTM service is registered at a different path. Run the uninstaller for that installation.'
+            throw 'The Kestrel service is registered at a different path. Run the uninstaller for that installation.'
         }
     } elseif (Test-Path -LiteralPath $link) {
         if (-not (Test-InstalledShortcut $link $gui)) {
-            throw 'The RustWTM shortcut belongs to another installation.'
+            throw 'The Kestrel shortcut belongs to another installation.'
         }
     } elseif (-not (Get-InstallPathEntries | Where-Object { $_ -and $_.TrimEnd('\', '/') -ieq $dir })) {
-        throw 'RustWTM installation ownership could not be verified. Portable copies can be removed by deleting their own directory.'
+        throw 'Kestrel installation ownership could not be verified. Portable copies can be removed by deleting their own directory.'
     }
     $hasHelper = Test-Path -LiteralPath $exe -PathType Leaf
     if (-not $hasHelper -and ($registration -or (Test-Path -LiteralPath $gui))) {
-        throw 'The RustWTM cleanup binary is missing. Repair the installation before uninstalling.'
+        throw 'The Kestrel cleanup binary is missing. Repair the installation before uninstalling.'
     }
     [pscustomobject]@{
         Directory = $dir
         Executable = $exe
         Gui = $gui
-        Cli = Join-Path $dir 'wtm.exe'
+        Cli = Join-Path $dir 'kestrel-cli.exe'
         Shortcut = $link
         HasService = [bool]$registration
         HasHelper = $hasHelper
     }
 }
 
-function Invoke-RustWTMMaintenance([string]$Exe, [string]$Command) {
+function Invoke-KestrelMaintenance([string]$Exe, [string]$Command) {
     $PSNativeCommandUseErrorActionPreference = $false
     & $Exe $Command
     if ($LASTEXITCODE -ne 0) {
-        throw "RustWTM $Command failed (exit code $LASTEXITCODE). Repair the installation or retry uninstall."
+        throw "Kestrel $Command failed (exit code $LASTEXITCODE). Repair the installation or retry uninstall."
     }
 }
 
-function Remove-RustWTMRegistration($Target) {
+function Remove-KestrelRegistration($Target) {
     if ($Target.HasService) {
-        Write-Step 'Stopping and removing the RustWTM service'
+        Write-Step 'Stopping and removing the Kestrel service'
         # The service's uninstall command stops the service and runs cleanup.
-        Invoke-RustWTMMaintenance $Target.Executable uninstall
+        Invoke-KestrelMaintenance $Target.Executable uninstall
     } elseif ($Target.HasHelper) {
         # A retry after service deletion may still need to remove integration.
-        Invoke-RustWTMMaintenance $Target.Executable cleanup
+        Invoke-KestrelMaintenance $Target.Executable cleanup
     }
 }
 
@@ -170,7 +170,7 @@ if ($self -and $self.StartsWith("$InstallDir\", [StringComparison]::OrdinalIgnor
     exit (Invoke-UninstallCopy $self $InstallDir -RemoveData:$RemoveData)
 }
 
-Remove-RustWTMRegistration $target
+Remove-KestrelRegistration $target
 Stop-TargetPrograms $target
 
 if (Test-Path -LiteralPath $InstallDir) {
@@ -179,7 +179,7 @@ if (Test-Path -LiteralPath $InstallDir) {
     Write-Step "Removed $InstallDir"
 }
 
-$data = [IO.Path]::GetFullPath((Join-Path $env:ProgramData 'RustWTM'))
+$data = [IO.Path]::GetFullPath((Join-Path $env:ProgramData 'Kestrel'))
 if ($RemoveData -and (Test-Path -LiteralPath $data)) {
     Remove-Tree $data
     Write-Step "Removed $data"
@@ -198,4 +198,4 @@ if ($parts.Count -ne $entries.Count) {
     [Environment]::SetEnvironmentVariable('Path', ($parts -join ';'), 'Machine')
 }
 
-Write-Host 'RustWTM has been removed.' -ForegroundColor Green
+Write-Host 'Kestrel has been removed.' -ForegroundColor Green

@@ -1,6 +1,6 @@
 [package]
 name = "wtm-core"
-description = "Process model and sampling for RustWTM"
+description = "Process model and sampling for Kestrel"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

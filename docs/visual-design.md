@@ -1,6 +1,6 @@
 # Desktop visual language
 
-RustWTM follows the Windows 11 (Fluent) look: softly rounded geometry, quiet
+Kestrel follows the Windows 11 (Fluent) look: softly rounded geometry, quiet
 neutral surfaces and resource colours that identify data. The earlier square
 geometry rule was retired at the maintainer's request; controls use a 4-point
 radius and surfaces an 8-point radius. A selected control, a warning and a chart should stand out for

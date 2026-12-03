@@ -58,7 +58,7 @@ mod tests {
     #[test]
     fn policies_never_end_service_hosts_or_rustwtm() {
         assert!(automatic_end_blocked("SVCHOST.EXE").is_some());
-        assert!(automatic_end_blocked("wtm-service.exe").is_some());
+        assert!(automatic_end_blocked("kestrel-service.exe").is_some());
         assert!(automatic_end_blocked("chrome.exe").is_none());
     }
 
