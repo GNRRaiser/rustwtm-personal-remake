@@ -611,6 +611,13 @@ pub enum ViewMode {
     Sections,
 }
 
+impl ViewMode {
+    /// Whether processes of the same name share one expandable row.
+    fn groups_apps(self) -> bool {
+        matches!(self, Self::Apps | Self::Sections)
+    }
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum QuickFilter {
     #[default]
@@ -861,7 +868,8 @@ pub struct ProcessView {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Row {
     Process(usize, usize),
-    App(usize),
+    /// An app group (index into the groups), at a depth.
+    App(usize, usize),
     /// A user account (index into the groups).
     User(usize),
 }
@@ -1096,7 +1104,7 @@ impl ProcessView {
         self.more = MoreFilters::default();
         self.paused = None;
         self.ctrl_hold = None;
-        if self.mode == ViewMode::Apps {
+        if self.mode.groups_apps() {
             self.expanded.insert(target.name.to_lowercase());
         }
         self.expand_to = Some((target.pid, target.create_time));
@@ -1610,7 +1618,7 @@ fn process_rows<'a>(rows: &[Row], all: &'a [ProcessInfo]) -> Vec<&'a ProcessInfo
     rows.iter()
         .filter_map(|r| match *r {
             Row::Process(i, _) => Some(&all[i]),
-            Row::App(_) | Row::User(_) => None,
+            Row::App(..) | Row::User(_) => None,
         })
         .collect()
 }
@@ -2168,7 +2176,7 @@ impl ProcessView {
                         body.rows(row_height, rows.len(), |mut row| {
                             let (p, depth, group, user_row, index) = match rows[row.index()] {
                                 Row::Process(i, depth) => (&snap.processes[i], depth, None, false, Some(i)),
-                                Row::App(i) => (&groups[i].total, 0, Some(&groups[i]), false, None),
+                                Row::App(i, depth) => (&groups[i].total, depth, Some(&groups[i]), false, None),
                                 Row::User(i) => (&groups[i].total, 0, Some(&groups[i]), true, None),
                             };
                             let key = (p.pid, p.create_time);
@@ -2628,7 +2636,7 @@ impl ProcessView {
             && key.filter == self.filter
             && key.more == self.more
             && key.second == second
-            && (self.mode != ViewMode::Apps || key.expanded == self.expanded)
+            && (!self.mode.groups_apps() || key.expanded == self.expanded)
             && key.hide_system == self.hide_system
             && key.system == self.system
             && (self.mode != ViewMode::Tree
@@ -2791,13 +2799,40 @@ impl ProcessView {
                 // Idle Process: its "CPU use" is the CPU nobody uses.
                 let members: Vec<usize> = matching().filter(|&i| procs[i].pid != 0).collect();
                 groups = section_groups(procs, &members, extra, &self.system);
-                let mut rows = Vec::with_capacity(members.len() + groups.len());
-                for (i, g) in groups.iter().enumerate() {
-                    rows.push(Row::User(i));
-                    if !self.collapsed_users.contains(&g.key) {
-                        let mut members = g.members.clone();
-                        members.sort_by(|&a, &b| order(&procs[a], &procs[b]));
-                        rows.extend(members.into_iter().map(|i| Row::Process(i, 1)));
+                let sections = groups.len();
+                let mut rows = Vec::with_capacity(members.len() + sections);
+                for s in 0..sections {
+                    rows.push(Row::User(s));
+                    if self.collapsed_users.contains(&groups[s].key) {
+                        continue;
+                    }
+                    // Within a section, one row per app; one that runs a
+                    // single process is listed as that process.
+                    let mut apps = app_groups(procs, &groups[s].members);
+                    apps.sort_by(|a, b| {
+                        let rank = |g: &AppGroup| {
+                            stable
+                                .and_then(|s| s.apps.get(&g.key))
+                                .copied()
+                                .unwrap_or(usize::MAX)
+                        };
+                        rank(a)
+                            .cmp(&rank(b))
+                            .then_with(|| live_order(&a.total, &b.total))
+                    });
+                    for app in apps {
+                        if let [only] = app.members[..] {
+                            rows.push(Row::Process(only, 1));
+                            continue;
+                        }
+                        let open = self.expanded.contains(&app.key);
+                        let mut members = app.members.clone();
+                        groups.push(app);
+                        rows.push(Row::App(groups.len() - 1, 1));
+                        if open {
+                            members.sort_by(|&a, &b| order(&procs[a], &procs[b]));
+                            rows.extend(members.into_iter().map(|i| Row::Process(i, 2)));
+                        }
                     }
                 }
                 (rows, members.len())
@@ -2818,7 +2853,7 @@ impl ProcessView {
                 });
                 let mut rows = Vec::with_capacity(groups.len());
                 for (i, g) in groups.iter().enumerate() {
-                    rows.push(Row::App(i));
+                    rows.push(Row::App(i, 0));
                     if self.expanded.contains(&g.key) {
                         let mut members = g.members.clone();
                         members.sort_by(|&a, &b| order(&procs[a], &procs[b]));
@@ -2847,7 +2882,7 @@ impl ProcessView {
                 descriptive_names: self.descriptive_names,
                 filter: self.filter,
                 more: self.more.clone(),
-                expanded: if self.mode == ViewMode::Apps {
+                expanded: if self.mode.groups_apps() {
                     self.expanded.clone()
                 } else {
                     HashSet::new()
@@ -2872,7 +2907,7 @@ impl ProcessView {
                 Row::Process(i, _) => {
                     processes.insert((procs[i].pid, procs[i].create_time), rank);
                 }
-                Row::App(i) | Row::User(i) => {
+                Row::App(i, _) | Row::User(i) => {
                     apps.insert(cache.groups[i].key.clone(), rank);
                 }
             }
@@ -4000,7 +4035,7 @@ mod tests {
                 .iter()
                 .map(|r| match *r {
                     Row::Process(i, _) => snap.processes[i].pid,
-                    Row::App(g) | Row::User(g) => cache.groups[g].total.pid,
+                    Row::App(g, _) | Row::User(g) => cache.groups[g].total.pid,
                 })
                 .collect();
             view.keep(cache, revision);
