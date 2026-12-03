@@ -2524,6 +2524,7 @@ impl eframe::App for App {
                 }
                 Intent::MemoryMap(target) => backend.send(UiCommand::MemoryMap(target)),
                 Intent::Threads(target) => backend.send(UiCommand::Threads(target)),
+                Intent::ThreadStack(target) => backend.send(UiCommand::ThreadStack(target)),
                 Intent::Network(target, block) => {
                     let path = backend
                         .data()
@@ -9137,6 +9138,12 @@ mod tests {
             UiCommand::MemoryMap(t) => format!("memory map {:?}", t.as_ref().map(|t| t.pid)),
             UiCommand::Find(q) => format!("find {q:?}"),
             UiCommand::Threads(t) => format!("threads {:?}", t.as_ref().map(|t| t.pid)),
+            UiCommand::ThreadStack(t) => {
+                format!(
+                    "thread stack {:?}",
+                    t.as_ref().map(|(p, tid)| (p.pid, *tid))
+                )
+            }
             UiCommand::CloseConnection { local, remote } => format!("close {local} {remote}"),
             UiCommand::Firewall { path, block } => format!("firewall {path} {block}"),
             UiCommand::Load(panel) => format!("load {panel:?}"),

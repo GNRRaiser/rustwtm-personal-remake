@@ -13144,5 +13144,47 @@
     "de": "{0} kann nicht bei VirusTotal geprüft werden: {1}",
     "fr": "Impossible de vérifier {0} sur VirusTotal : {1}",
     "es": "No se puede comprobar {0} en VirusTotal: {1}"
+  },
+  "Stack": {
+    "tr": "Yığın",
+    "de": "Stapel",
+    "fr": "Pile",
+    "es": "Pila"
+  },
+  "Pauses the thread for a moment to read its call stack": {
+    "tr": "Çağrı yığınını okumak için iş parçacığını kısa bir süre duraklatır",
+    "de": "Hält den Thread kurz an, um seinen Aufrufstapel zu lesen",
+    "fr": "Met le thread en pause un instant pour lire sa pile d'appels",
+    "es": "Pausa el hilo un momento para leer su pila de llamadas"
+  },
+  "Call stack of thread {0}": {
+    "tr": "{0} iş parçacığının çağrı yığını",
+    "de": "Aufrufstapel von Thread {0}",
+    "fr": "Pile d'appels du thread {0}",
+    "es": "Pila de llamadas del hilo {0}"
+  },
+  "Hide stack": {
+    "tr": "Yığını gizle",
+    "de": "Stapel ausblenden",
+    "fr": "Masquer la pile",
+    "es": "Ocultar pila"
+  },
+  "Reading the call stack…": {
+    "tr": "Çağrı yığını okunuyor…",
+    "de": "Aufrufstapel wird gelesen…",
+    "fr": "Lecture de la pile d'appels…",
+    "es": "Leyendo la pila de llamadas…"
+  },
+  "No frames could be read.": {
+    "tr": "Hiçbir çerçeve okunamadı.",
+    "de": "Es konnten keine Frames gelesen werden.",
+    "fr": "Aucun cadre n'a pu être lu.",
+    "es": "No se pudo leer ningún marco."
+  },
+  "Names come from module exports and local symbol files only; nothing is downloaded.": {
+    "tr": "Adlar yalnızca modül dışa aktarımlarından ve yerel sembol dosyalarından gelir; hiçbir şey indirilmez.",
+    "de": "Namen stammen nur aus Modulexporten und lokalen Symboldateien; es wird nichts heruntergeladen.",
+    "fr": "Les noms viennent uniquement des exportations des modules et des fichiers de symboles locaux ; rien n'est téléchargé.",
+    "es": "Los nombres provienen solo de las exportaciones de módulos y de archivos de símbolos locales; no se descarga nada."
   }
 }

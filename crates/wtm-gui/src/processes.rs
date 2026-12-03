@@ -583,6 +583,8 @@ pub enum Intent {
     MemoryMap(Option<ProcessRef>),
     /// Show (or with `None` hide) the process's threads.
     Threads(Option<ProcessRef>),
+    /// Read (or with `None` hide) one thread's call stack.
+    ThreadStack(Option<(ProcessRef, u32)>),
     /// Block (`true`) or unblock the program's network access with Windows Firewall.
     Network(ProcessRef, bool),
     /// Select the process and make sure its details are on screen (Enter).

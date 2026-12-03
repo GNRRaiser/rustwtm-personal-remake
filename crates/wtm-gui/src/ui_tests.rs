@@ -657,6 +657,12 @@ fn describe_intent(i: &Intent) -> String {
         Intent::SwitchToWindow(t, handle) => format!("switch to window {handle:#x} of {}", t.pid),
         Intent::MemoryMap(t) => format!("memory map {:?}", t.as_ref().map(|t| t.pid)),
         Intent::Threads(t) => format!("threads {:?}", t.as_ref().map(|t| t.pid)),
+        Intent::ThreadStack(t) => {
+            format!(
+                "thread stack {:?}",
+                t.as_ref().map(|(p, tid)| (p.pid, *tid))
+            )
+        }
         Intent::Network(t, block) => format!("network {} {block}", t.pid),
         Intent::ManageAccounts => "manage accounts".into(),
         Intent::SignOut(session, user) => format!("sign out {session} {user}"),

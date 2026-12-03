@@ -63,6 +63,13 @@ pub fn hosted_services(services: &[ServiceEntry]) -> HostedServices {
     hosted
 }
 
+/// A thread's call stack: process, thread ID, then the frames once read.
+pub type ThreadStack = (
+    ProcessRef,
+    u32,
+    Option<Result<Vec<wtm_sys::stack::Frame>, String>>,
+);
+
 /// Per-app summaries plus the service's current long-term findings.
 pub type AppHistory = (Vec<AppStats>, Vec<Finding>);
 
@@ -396,6 +403,9 @@ pub struct Data {
     /// The threads of a process, read each tick while the panel is drawn
     /// (`threads_wanted_ms`, Unix ms).
     pub threads: Option<crate::threads_view::ThreadsPanel>,
+    /// The call stack asked for from the Threads panel: process, thread ID
+    /// and the frames (`None` inside while it is read).
+    pub thread_stack: Option<ThreadStack>,
     pub threads_wanted_ms: AtomicU64,
     /// Programs blocked from the network with Windows Firewall.
     pub firewall: Option<Result<Vec<String>, String>>,
@@ -567,6 +577,8 @@ pub enum UiCommand {
     Find(Option<String>),
     /// Shows (or with `None` hides) the threads of a process.
     Threads(Option<ProcessRef>),
+    /// Reads (or with `None` hides) the call stack of one thread.
+    ThreadStack(Option<(ProcessRef, u32)>),
     /// Blocks (`true`) or unblocks a program's network access.
     Firewall {
         path: String,
@@ -1853,6 +1865,24 @@ impl Worker {
                         .store(wtm_core::hardware::unix_ms(), Ordering::Relaxed);
                 }
                 self.threads.refresh(&self.data);
+            }
+            UiCommand::ThreadStack(None) => self.data().thread_stack = None,
+            UiCommand::ThreadStack(Some((target, tid))) => {
+                self.data().thread_stack = Some((target.clone(), tid, None));
+                let (data, ctx) = (self.data.clone(), self.ctx.clone());
+                std::thread::spawn(move || {
+                    let result = wtm_sys::stack::thread_stack(target.pid, tid);
+                    let mut d = data.lock().unwrap_or_else(PoisonError::into_inner);
+                    // Unless another stack was asked for meanwhile.
+                    if d.thread_stack
+                        .as_ref()
+                        .is_some_and(|(t, id, _)| *t == target && *id == tid)
+                    {
+                        d.thread_stack = Some((target, tid, Some(result)));
+                    }
+                    drop(d);
+                    ctx.request_repaint();
+                });
             }
             UiCommand::Modules(target) => {
                 self.data().modules = Some((target.clone(), None));

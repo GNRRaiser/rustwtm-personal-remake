@@ -6,4 +6,3 @@ pub const MAINTAINER: &str = "OXOGNET OÜ";
 pub const LOCATION: &str = "Estonia";
 pub const PUBLIC_REPOSITORY: &str = REPOSITORY;
 pub const LATEST_RELEASE: &str = "https://github.com/rustwtm/rustwtm/releases/latest";
-

@@ -273,7 +273,7 @@ pub fn show(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Intent
         fill,
         |ui| {
             egui::Grid::new("threads_grid")
-                .num_columns(6)
+                .num_columns(7)
                 .striped(true)
                 .spacing(egui::vec2(12.0, 2.0))
                 .show(ui, |ui| {
@@ -286,6 +286,7 @@ pub fn show(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Intent
                         .on_hover_text(crate::i18n::tr("Current priority (base priority)"));
                     ui.weak(crate::i18n::tr("Switches"))
                         .on_hover_text(crate::i18n::tr("Context switches since the last read"));
+                    ui.weak("");
                     ui.end_row();
                     for t in rows.into_iter().take(shown) {
                         ui.label(RichText::new(t.tid.to_string()).monospace());
@@ -321,11 +322,71 @@ pub fn show(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Intent
                                 &[crate::perf_pages::count(f64::from(t.context_switches))],
                             ),
                         );
+                        if ui
+                            .small_button(crate::i18n::tr("Stack"))
+                            .on_hover_text(crate::i18n::tr(
+                                "Pauses the thread for a moment to read its call stack",
+                            ))
+                            .clicked()
+                        {
+                            intents.push(Intent::ThreadStack(Some((sel.clone(), t.tid))));
+                        }
                         ui.end_row();
                     }
                 });
         },
     );
+    stack(ui, data, sel, intents);
+}
+
+/// The call stack read for one of `sel`'s threads, below the threads list.
+fn stack(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Intent>) {
+    let Some((_, tid, result)) = data.thread_stack.as_ref().filter(|(t, ..)| t == sel) else {
+        return;
+    };
+    ui.add_space(4.0);
+    ui.horizontal(|ui| {
+        ui.strong(crate::i18n::format(
+            "Call stack of thread {0}",
+            &[tid.to_string()],
+        ));
+        if let Some(Ok(frames)) = result
+            && ui.small_button(crate::i18n::tr("Copy")).clicked()
+        {
+            let text: Vec<&str> = frames.iter().map(|f| f.text.as_str()).collect();
+            ui.ctx().copy_text(text.join("\n"));
+        }
+        if ui.small_button(crate::i18n::tr("Hide stack")).clicked() {
+            intents.push(Intent::ThreadStack(None));
+        }
+    });
+    match result {
+        None => {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.label(crate::i18n::tr("Reading the call stack…"));
+            });
+        }
+        Some(Err(e)) => {
+            crate::theme::colored(ui, crate::theme::BAD, e);
+        }
+        Some(Ok(frames)) if frames.is_empty() => {
+            ui.weak(crate::i18n::tr("No frames could be read."));
+        }
+        Some(Ok(frames)) => {
+            for (i, f) in frames.iter().enumerate() {
+                ui.label(
+                    RichText::new(format!("{i:>2}  {}", f.text))
+                        .monospace()
+                        .small(),
+                )
+                .on_hover_text(format!("0x{:x}", f.address));
+            }
+            ui.weak(crate::i18n::tr(
+                "Names come from module exports and local symbol files only; nothing is downloaded.",
+            ));
+        }
+    }
 }
 
 /// Rows drawn at most; busy processes have hundreds of threads.
