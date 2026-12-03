@@ -48,3 +48,8 @@ the service name and its pipe. To use it in place of Task Manager, copy
 - **Thread call stacks**: the Stack button in a process's Threads panel walks
   that thread's stack with dbghelp, using only symbols already on this PC
   (no symbol server). 64-bit processes only.
+
+## CI
+
+The GitHub Actions workflows were removed (2026-12-03) since this is only
+built locally; they are still in git history if wanted again.
