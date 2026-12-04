@@ -13210,5 +13210,35 @@
     "de": "Arbeitsspeicher: Anteil am installierten Speicher. Datenträger: Anteil am gesamten aktuellen Datenträgerverkehr. Netzwerk: Anteil an der Verbindungsgeschwindigkeit der Netzwerkadapter.",
     "fr": "Mémoire : part de la mémoire installée. Disque : part de tout le trafic disque actuel. Réseau : part de la vitesse de liaison des cartes réseau.",
     "es": "Memoria: parte de la memoria instalada. Disco: parte de todo el tráfico de disco actual. Red: parte de la velocidad de enlace de los adaptadores de red."
+  },
+  "Fewer details": {
+    "tr": "Daha az ayrıntı",
+    "de": "Weniger Details",
+    "fr": "Moins de détails",
+    "es": "Menos detalles"
+  },
+  "A small window with only your apps and End task, like Task Manager's": {
+    "tr": "Görev Yöneticisi gibi yalnızca uygulamalarınızı ve Görevi sonlandır düğmesini gösteren küçük bir pencere",
+    "de": "Ein kleines Fenster nur mit Ihren Apps und „Task beenden“, wie im Task-Manager",
+    "fr": "Une petite fenêtre avec seulement vos applications et Fin de tâche, comme le Gestionnaire des tâches",
+    "es": "Una ventana pequeña solo con sus aplicaciones y Finalizar tarea, como el Administrador de tareas"
+  },
+  "More details": {
+    "tr": "Daha fazla ayrıntı",
+    "de": "Mehr Details",
+    "fr": "Plus de détails",
+    "es": "Más detalles"
+  },
+  "No apps with a window are running.": {
+    "tr": "Penceresi olan çalışan uygulama yok.",
+    "de": "Es laufen keine Apps mit Fenster.",
+    "fr": "Aucune application avec une fenêtre n'est ouverte.",
+    "es": "No hay aplicaciones con ventana en ejecución."
+  },
+  "{0} (not responding)": {
+    "tr": "{0} (yanıt vermiyor)",
+    "de": "{0} (reagiert nicht)",
+    "fr": "{0} (ne répond pas)",
+    "es": "{0} (no responde)"
   }
 }

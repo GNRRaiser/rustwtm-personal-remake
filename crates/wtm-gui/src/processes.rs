@@ -549,6 +549,8 @@ pub enum Intent {
     AddToKillList(String),
     /// Destructive, for several processes (every instance of an app).
     ConfirmMany(Vec<ProcessRef>, Command),
+    /// Switch to the small window that lists only apps.
+    FewerDetails,
     /// Open the Ports tab.
     ShowPorts,
     /// Open the Services tab with the services this process hosts.
@@ -1820,6 +1822,19 @@ impl ProcessView {
                     ),
                 };
             }
+            if crate::theme::icon_button(
+                ui,
+                true,
+                crate::theme::icon::MINIMIZE,
+                crate::i18n::tr("Fewer details"),
+            )
+            .on_hover_text(crate::i18n::tr(
+                "A small window with only your apps and End task, like Task Manager's",
+            ))
+            .clicked()
+            {
+                intents.push(Intent::FewerDetails);
+            }
             // An icon: as words it took a toolbar row of its own in compact
             // languages and left room for a single process.
             if crate::theme::icon_button(
@@ -3066,6 +3081,113 @@ fn merged(procs: &[ProcessInfo], members: &[usize], key: String) -> AppGroup {
     group.total.gpu_detail.engine = busiest_engine(procs, &group.members);
     group.key = key;
     group
+}
+
+/// The apps of the "fewer details" window: one entry per app with a
+/// taskbar window, holding its processes, ordered by name.
+pub fn fewer_details_apps(
+    snap: &Snapshot,
+    extra: &Extra<'_>,
+    system: &SystemFilter,
+) -> Vec<AppGroup> {
+    let procs = &snap.processes;
+    let all: Vec<usize> = (0..procs.len()).filter(|&i| procs[i].pid != 0).collect();
+    let mut apps: Vec<AppGroup> = section_groups(procs, &all, extra, system)
+        .into_iter()
+        .find(|g| Section::of_key(&g.key) == Some(Section::Apps))
+        .map(|g| app_groups(procs, &g.members))
+        .unwrap_or_default();
+    let name = |g: &AppGroup| {
+        extra
+            .description(&g.total)
+            .unwrap_or(&g.total.name)
+            .to_lowercase()
+    };
+    apps.sort_by_cached_key(name);
+    apps
+}
+
+/// The "fewer details" window: the apps, End task and the way back. The
+/// selected app is kept by its key in `selected`. Returns what was asked
+/// for and whether to go back to the full window.
+pub fn fewer_details(
+    ui: &mut Ui,
+    snap: &Snapshot,
+    extra: &Extra<'_>,
+    system: &SystemFilter,
+    selected: &mut Option<String>,
+) -> (Vec<Intent>, bool) {
+    let apps = fewer_details_apps(snap, extra, system);
+    if selected
+        .as_ref()
+        .is_some_and(|key| !apps.iter().any(|a| &a.key == key))
+    {
+        *selected = None;
+    }
+    let mut intents = Vec::new();
+    let mut more = false;
+    egui::Panel::bottom("fewer_details_actions")
+        .frame(egui::Frame::new().inner_margin(egui::Margin::symmetric(10, 8)))
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                if ui.button(crate::i18n::tr("More details")).clicked() {
+                    more = true;
+                }
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let chosen = selected
+                        .as_ref()
+                        .and_then(|key| apps.iter().find(|a| &a.key == key));
+                    if ui
+                        .add_enabled(
+                            chosen.is_some(),
+                            egui::Button::new(crate::i18n::tr("End task")),
+                        )
+                        .clicked()
+                        && let Some(app) = chosen
+                    {
+                        let targets: Vec<ProcessRef> = app
+                            .members
+                            .iter()
+                            .map(|&i| ProcessRef::from(&snap.processes[i]))
+                            .collect();
+                        intents.push(match &targets[..] {
+                            [one] => Intent::Confirm(one.clone(), Command::Kill),
+                            _ => Intent::ConfirmMany(targets, Command::Kill),
+                        });
+                    }
+                });
+            });
+        });
+    egui::ScrollArea::vertical()
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            ui.add_space(4.0);
+            if apps.is_empty() {
+                ui.weak(crate::i18n::tr("No apps with a window are running."));
+            }
+            for app in &apps {
+                let name = extra.description(&app.total).unwrap_or(&app.total.name);
+                let label = if extra.hung.contains_key(&app.total.pid) {
+                    crate::i18n::format("{0} (not responding)", &[name.to_owned()])
+                } else {
+                    name.to_owned()
+                };
+                let is_selected = selected.as_deref() == Some(app.key.as_str());
+                let response = ui
+                    .horizontal(|ui| {
+                        ui.add_space(6.0);
+                        app_icon(ui, extra.icon(&app.total));
+                        ui.add(
+                            egui::Button::selectable(is_selected, label).frame_when_inactive(false),
+                        )
+                    })
+                    .inner;
+                if response.clicked() {
+                    *selected = Some(app.key.clone());
+                }
+            }
+        });
+    (intents, more)
 }
 
 /// What the percent view divides by.

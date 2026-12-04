@@ -60,3 +60,7 @@ built locally; they are still in git history if wanted again.
   lists Apps (programs with a taskbar window, plus their same-named helpers),
   Background processes and Windows processes under their own headings, like
   Windows' Task Manager.
+- **Percent values**: Processes > Columns > "Show memory, disk and network as
+  percentages", like Task Manager's Resource values option.
+- **Fewer details**: the small-window button in the Processes toolbar shows only
+  apps with a window and End task, like Task Manager's compact mode.

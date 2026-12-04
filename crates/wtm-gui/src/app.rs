@@ -495,6 +495,12 @@ struct UiState {
     language: crate::i18n::Language,
     language_error: Option<String>,
     tab: Tab,
+    /// Task Manager's "Fewer details": a small window of apps only.
+    fewer_details: bool,
+    /// The app picked in that window, by its group key.
+    fewer_details_app: Option<String>,
+    /// The window size to go back to from it.
+    full_size: Option<egui::Vec2>,
     performance_focus: Option<crate::overview::Resource>,
     processes: ProcessView,
     sensors: crate::sensors::SensorsView,
@@ -660,6 +666,7 @@ struct Prefs {
     language: crate::i18n::Language,
     tab: Tab,
     start_tab: Option<Tab>,
+    fewer_details: bool,
     nav_collapsed: Option<bool>,
     process_mode: crate::processes::ViewMode,
     process_sort: crate::processes::Col,
@@ -763,6 +770,7 @@ impl UiState {
             language: self.language,
             tab: self.tab,
             start_tab: self.start_tab,
+            fewer_details: self.fewer_details,
             nav_collapsed: self.nav_collapsed,
             process_mode: p.mode,
             process_sort: p.sort,
@@ -822,6 +830,7 @@ impl UiState {
         self.start_tab = prefs.start_tab.filter(|t| NAV.iter().any(|n| n.0 == *t));
         self.tab = self.start_tab.unwrap_or(prefs.tab);
         self.nav_collapsed = prefs.nav_collapsed;
+        self.fewer_details = prefs.fewer_details;
         let p = &mut self.processes;
         p.mode = prefs.process_mode;
         p.sort = prefs.process_sort;
@@ -877,6 +886,9 @@ impl Default for UiState {
             language: crate::i18n::Language::System,
             language_error: None,
             tab: Tab::Overview,
+            fewer_details: false,
+            fewer_details_app: None,
+            full_size: None,
             start_tab: None,
             performance_focus: None,
             processes: ProcessView::default(),
@@ -1148,7 +1160,9 @@ impl eframe::App for App {
         shortcuts(&ctx, state);
 
         let window_width = ui.ctx().content_rect().width();
-        let inspector = state.tab == Tab::Processes
+        let fewer = state.fewer_details && data.snapshot.is_some();
+        let inspector = !fewer
+            && state.tab == Tab::Processes
             && data.snapshot.is_some()
             && state
                 .inspector_mode
@@ -1163,16 +1177,19 @@ impl eframe::App for App {
             nav_width(&ctx),
         );
         let collapsed = budget.nav_collapsed;
-        egui::Panel::left("nav")
-            .frame(crate::theme::surface(ui))
-            .resizable(false)
-            .exact_size(if collapsed { NAV_RAIL } else { nav_width(&ctx) })
-            .show(ui, |ui| {
-                egui::ScrollArea::vertical()
-                    .id_salt("nav_scroll")
-                    .show(ui, |ui| nav(ui, state, collapsed));
-            });
-        egui::Panel::bottom("status")
+        if !fewer {
+            egui::Panel::left("nav")
+                .frame(crate::theme::surface(ui))
+                .resizable(false)
+                .exact_size(if collapsed { NAV_RAIL } else { nav_width(&ctx) })
+                .show(ui, |ui| {
+                    egui::ScrollArea::vertical()
+                        .id_salt("nav_scroll")
+                        .show(ui, |ui| nav(ui, state, collapsed));
+                });
+        }
+        if !fewer {
+            egui::Panel::bottom("status")
             .frame(crate::theme::surface(ui).inner_margin(egui::Margin::symmetric(10, 4)))
             .show(ui, |ui| {
                 // One line: the actions keep their size at the right and the
@@ -1390,6 +1407,7 @@ impl eframe::App for App {
                         .on_hover_text(text);
                 }
             });
+        }
         // Only the process table shows them; rebuilt once per data update.
         let labels_key = (data.revision, state.language);
         let (managed, labels_valid): (ManagedMap, bool) = match state.limit_labels.take() {
@@ -1398,7 +1416,7 @@ impl eframe::App for App {
             _ => (ManagedMap::new(), false),
         };
 
-        if state.tab == Tab::Processes && state.resource_strip {
+        if !fewer && state.tab == Tab::Processes && state.resource_strip {
             egui::Panel::top("process_workspace_header")
                 .frame(crate::theme::surface(ui))
                 .show(ui, |ui| {
@@ -1527,6 +1545,40 @@ impl eframe::App for App {
         egui::CentralPanel::default()
             .frame(crate::theme::surface(ui))
             .show(ui, |ui| {
+                if fewer && let Some(snap) = &data.snapshot {
+                    let extra = crate::processes::Extra {
+                        topology: data.cpu_topology.as_ref(),
+                        labels: &managed,
+                        command_lines: &data.command_lines,
+                        image_paths: &data.image_paths,
+                        descriptions: &data.descriptions,
+                        icons: &data.icons,
+                        hung: &data.hung,
+                        app_windows: &data.app_windows,
+                        facts: &data.facts,
+                        versions: &data.versions,
+                        services: &data.hosted_services,
+                        gpu_order: &[],
+                        gui_objects: &data.gui_objects,
+                        publishers: &data.publishers,
+                        process_states: &data.process_states,
+                    };
+                    let (asked, more) = crate::processes::fewer_details(
+                        ui,
+                        snap,
+                        &extra,
+                        &state.processes.system,
+                        &mut state.fewer_details_app,
+                    );
+                    intents.extend(asked);
+                    if more {
+                        state.fewer_details = false;
+                        state.tab = Tab::Processes;
+                        let size = state.full_size.take().unwrap_or(egui::vec2(1280.0, 800.0));
+                        ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
+                    }
+                    return;
+                }
                 ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
                 let now = Instant::now();
                 if !matches!(state.tab, Tab::Hardware | Tab::InstalledApps) {
@@ -2463,6 +2515,13 @@ impl eframe::App for App {
                 Intent::Confirm(target, command) => state.confirm = Some((target, command)),
                 Intent::ConfirmMany(targets, command) => {
                     state.confirm_many = Some((targets, command));
+                }
+                Intent::FewerDetails => {
+                    state.full_size = Some(ctx.content_rect().size());
+                    state.fewer_details = true;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(
+                        380.0, 460.0,
+                    )));
                 }
                 Intent::ManageAccounts => backend.send(UiCommand::Run {
                     line: "ms-settings:otherusers".into(),
