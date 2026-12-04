@@ -13240,5 +13240,11 @@
     "de": "{0} (reagiert nicht)",
     "fr": "{0} (ne répond pas)",
     "es": "{0} (no responde)"
+  },
+  "Double-click to switch to this window": {
+    "tr": "Bu pencereye geçmek için çift tıklayın",
+    "de": "Doppelklicken, um zu diesem Fenster zu wechseln",
+    "fr": "Double-cliquez pour passer à cette fenêtre",
+    "es": "Haga doble clic para cambiar a esta ventana"
   }
 }

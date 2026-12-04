@@ -5248,7 +5248,7 @@ mod tests {
                 .descriptions
                 .get(&path)
                 .and_then(Option::as_deref),
-            Some("Kestrel task manager")
+            Some("Kestrel process explorer")
         );
         // Nothing new: no further work.
         let before = data.lock().unwrap().icons.len();
