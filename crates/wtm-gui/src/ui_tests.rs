@@ -2495,8 +2495,7 @@ fn extra_with<'a>(
         app_windows: {
             static EMPTY: std::sync::LazyLock<
                 std::collections::HashMap<u32, Vec<wtm_core::AppWindow>>,
-            > =
-                std::sync::LazyLock::new(Default::default);
+            > = std::sync::LazyLock::new(Default::default);
             &EMPTY
         },
         facts: {

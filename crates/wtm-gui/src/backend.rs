@@ -1046,11 +1046,13 @@ impl Worker {
                         .map(|s| Lookups::fetch(&self.data, &s.processes))
                         .unwrap_or_default();
                     let hung = hung_map();
-                    let app_windows = wtm_core::app_windows();
+                    let app_windows = window_shown(&self.window).then(wtm_core::app_windows);
                     let mut data = self.data();
                     lookups.apply(&mut data);
                     data.hung = hung;
-                    data.app_windows = app_windows;
+                    if let Some(app_windows) = app_windows {
+                        data.app_windows = app_windows;
+                    }
                     data.revision = data.revision.wrapping_add(1);
                     let reload_config = fresh && data.mode == Mode::Local;
                     if let Some(points) = backfill
@@ -1097,11 +1099,13 @@ impl Worker {
             .map(|s| Lookups::fetch(&self.data, &s.processes))
             .unwrap_or_default();
         let hung = hung_map();
-        let app_windows = wtm_core::app_windows();
+        let app_windows = window_shown(&self.window).then(wtm_core::app_windows);
         let mut data = self.data();
         lookups.apply(&mut data);
         data.hung = hung;
-        data.app_windows = app_windows;
+        if let Some(app_windows) = app_windows {
+            data.app_windows = app_windows;
+        }
         data.revision = data.revision.wrapping_add(1);
         publish_local(&mut data, sample);
         drop(data);
@@ -2804,6 +2808,13 @@ fn firewall_blocked(client: Option<&mut Client>) -> Result<Vec<String>, String> 
 
 /// A wait chain analysis gives up after this long.
 const WAIT_CHAIN_BUDGET: Duration = Duration::from_secs(15);
+
+/// Whether Kestrel's window can be seen (or is not known yet): what only
+/// the window shows is not read while it waits in the tray or minimized.
+fn window_shown(window: &AtomicIsize) -> bool {
+    let raw = window.load(Ordering::Relaxed);
+    raw == 0 || (wtm_core::window::is_visible(raw) && !wtm_sys::window::is_minimized(raw))
+}
 
 /// Processes with a not-responding window. Reads window state only.
 fn hung_map() -> HungMap {

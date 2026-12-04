@@ -62,8 +62,8 @@ pub use wtm_sys::sessions::{
 pub use wtm_sys::system_ui_language;
 pub use wtm_sys::volumes::{DriveKind, Volume, volumes};
 pub use wtm_sys::waits::{
-    AppWindow, Chain, HungWindow, Link, LinkStatus, WaitKind, WaitReport, app_windows, hung_windows,
-    wait_chains,
+    AppWindow, Chain, HungWindow, Link, LinkStatus, WaitKind, WaitReport, app_windows,
+    hung_windows, wait_chains,
 };
 pub use wtm_sys::window::{self, foreground_fullscreen, foreground_pid};
 pub use wtm_sys::{Error, Result};
