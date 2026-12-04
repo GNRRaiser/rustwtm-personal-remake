@@ -2493,7 +2493,9 @@ fn extra_with<'a>(
         icons: &icons().1,
         hung,
         app_windows: {
-            static EMPTY: std::sync::LazyLock<std::collections::HashSet<u32>> =
+            static EMPTY: std::sync::LazyLock<
+                std::collections::HashMap<u32, Vec<wtm_core::AppWindow>>,
+            > =
                 std::sync::LazyLock::new(Default::default);
             &EMPTY
         },

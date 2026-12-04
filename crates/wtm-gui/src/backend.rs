@@ -340,7 +340,7 @@ pub struct Data {
     /// Processes whose window does not respond, refreshed every sample.
     pub hung: HungMap,
     /// Processes with a window on the taskbar, refreshed every sample.
-    pub app_windows: std::collections::HashSet<u32>,
+    pub app_windows: std::collections::HashMap<u32, Vec<wtm_core::AppWindow>>,
     /// Display names of the running services each process hosts, from the
     /// last service list (refreshed while Processes or Services is open).
     pub hosted_services: HostedServices,
@@ -1046,7 +1046,7 @@ impl Worker {
                         .map(|s| Lookups::fetch(&self.data, &s.processes))
                         .unwrap_or_default();
                     let hung = hung_map();
-                    let app_windows = wtm_core::app_window_pids();
+                    let app_windows = wtm_core::app_windows();
                     let mut data = self.data();
                     lookups.apply(&mut data);
                     data.hung = hung;
@@ -1097,7 +1097,7 @@ impl Worker {
             .map(|s| Lookups::fetch(&self.data, &s.processes))
             .unwrap_or_default();
         let hung = hung_map();
-        let app_windows = wtm_core::app_window_pids();
+        let app_windows = wtm_core::app_windows();
         let mut data = self.data();
         lookups.apply(&mut data);
         data.hung = hung;

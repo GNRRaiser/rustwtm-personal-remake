@@ -168,12 +168,19 @@ unsafe extern "system" fn collect(hwnd: HWND, lparam: LPARAM) -> BOOL {
     true.into()
 }
 
-/// Processes that own a window you would see on the taskbar: visible,
-/// unowned, titled, not a tool window, and not hidden by the shell
-/// (`DWM_CLOAKED_SHELL`, as background Store app frames are).
-pub fn app_window_pids() -> std::collections::HashSet<u32> {
-    let mut found = std::collections::HashSet::new();
-    // SAFETY: `collect_app` only borrows the set behind the pointer we pass
+/// A window you would see on the taskbar.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AppWindow {
+    pub hwnd: isize,
+    pub title: String,
+}
+
+/// The windows you would see on the taskbar, by the process that owns
+/// them: visible, unowned, titled, not a tool window, and not hidden by
+/// the shell (`DWM_CLOAKED_SHELL`, as background Store app frames are).
+pub fn app_windows() -> std::collections::HashMap<u32, Vec<AppWindow>> {
+    let mut found = std::collections::HashMap::new();
+    // SAFETY: `collect_app` only borrows the map behind the pointer we pass
     // and runs synchronously for the duration of the call.
     unsafe {
         let _ = EnumWindows(Some(collect_app), LPARAM(&raw mut found as isize));
@@ -181,15 +188,15 @@ pub fn app_window_pids() -> std::collections::HashSet<u32> {
     found
 }
 
-/// The enumeration callback of [`app_window_pids`].
+/// The enumeration callback of [`app_windows`].
 unsafe extern "system" fn collect_app(hwnd: HWND, lparam: LPARAM) -> BOOL {
     use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
     use windows::Win32::UI::WindowsAndMessaging::{GWL_EXSTYLE, WS_EX_TOOLWINDOW};
     /// `DWM_CLOAKED_SHELL`: the shell hides the window (e.g. a background
     /// UWP frame).
     const CLOAKED_SHELL: u32 = 0x2;
-    // SAFETY: `lparam` carries the `&mut HashSet` set up by
-    // `app_window_pids`, which outlives the enumeration; the window handle
+    // SAFETY: `lparam` carries the `&mut HashMap` set up by
+    // `app_windows`, which outlives the enumeration; the window handle
     // is valid for query here.
     unsafe {
         if !IsWindowVisible(hwnd).as_bool()
@@ -214,15 +221,19 @@ unsafe extern "system" fn collect_app(hwnd: HWND, lparam: LPARAM) -> BOOL {
         {
             return true.into();
         }
-        let mut text = [0u16; 2];
-        if GetWindowTextW(hwnd, &mut text) == 0 {
+        let mut text = [0u16; 256];
+        let len = GetWindowTextW(hwnd, &mut text).max(0) as usize;
+        if len == 0 {
             return true.into();
         }
         let mut pid = 0u32;
         GetWindowThreadProcessId(hwnd, Some(&mut pid));
         if pid != 0 {
-            let out = &mut *(lparam.0 as *mut std::collections::HashSet<u32>);
-            out.insert(pid);
+            let out = &mut *(lparam.0 as *mut std::collections::HashMap<u32, Vec<AppWindow>>);
+            out.entry(pid).or_default().push(AppWindow {
+                hwnd: hwnd.0 as isize,
+                title: String::from_utf16_lossy(&text[..len]),
+            });
         }
     }
     true.into()

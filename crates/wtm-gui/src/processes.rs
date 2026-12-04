@@ -279,7 +279,7 @@ pub struct Extra<'a> {
     /// Processes whose window does not respond.
     pub hung: &'a crate::backend::HungMap,
     /// Processes with a window on the taskbar.
-    pub app_windows: &'a HashSet<u32>,
+    pub app_windows: &'a HashMap<u32, Vec<wtm_core::AppWindow>>,
     pub facts: &'a crate::backend::FactsMap,
     /// File version per image path.
     pub versions: &'a HashMap<String, Option<String>>,
@@ -875,6 +875,9 @@ enum Row {
     Process(usize, usize),
     /// An app group (index into the groups), at a depth.
     App(usize, usize),
+    /// A taskbar window of a process: the process index, the window's
+    /// place in its list, and the depth.
+    Window(usize, usize, usize),
     /// A user account (index into the groups).
     User(usize),
 }
@@ -1628,7 +1631,7 @@ fn process_rows<'a>(rows: &[Row], all: &'a [ProcessInfo]) -> Vec<&'a ProcessInfo
     rows.iter()
         .filter_map(|r| match *r {
             Row::Process(i, _) => Some(&all[i]),
-            Row::App(..) | Row::User(_) => None,
+            Row::App(..) | Row::User(_) | Row::Window(..) => None,
         })
         .collect()
 }
@@ -2198,7 +2201,12 @@ impl ProcessView {
                     .body(|mut body| {
                         self.inspection_rect = Some(body.max_rect().intersect(body.ui_mut().clip_rect()));
                         body.rows(row_height, rows.len(), |mut row| {
+                            if let Row::Window(i, w, depth) = rows[row.index()] {
+                                window_row(&mut row, &columns, &snap.processes[i], w, depth, extra);
+                                return;
+                            }
                             let (p, depth, group, user_row, index) = match rows[row.index()] {
+                                Row::Window(..) => unreachable!("handled above"),
                                 Row::Process(i, depth) => (&snap.processes[i], depth, None, false, Some(i)),
                                 Row::App(i, depth) => (&groups[i].total, depth, Some(&groups[i]), false, None),
                                 Row::User(i) => (&groups[i].total, 0, Some(&groups[i]), true, None),
@@ -2860,8 +2868,14 @@ impl ProcessView {
                             .cmp(&rank(b))
                             .then_with(|| live_order(&a.total, &b.total))
                     });
+                    let windows =
+                        |i: usize| extra.app_windows.get(&procs[i].pid).map_or(0, Vec::len);
                     for app in apps {
-                        if let [only] = app.members[..] {
+                        // One process with at most one window has nothing
+                        // to expand to.
+                        if let [only] = app.members[..]
+                            && windows(only) <= 1
+                        {
                             rows.push(Row::Process(only, 1));
                             continue;
                         }
@@ -2869,9 +2883,18 @@ impl ProcessView {
                         let mut members = app.members.clone();
                         groups.push(app);
                         rows.push(Row::App(groups.len() - 1, 1));
-                        if open {
-                            members.sort_by(|&a, &b| order(&procs[a], &procs[b]));
-                            rows.extend(members.into_iter().map(|i| Row::Process(i, 2)));
+                        if !open {
+                            continue;
+                        }
+                        if let [only] = members[..] {
+                            // As Task Manager does: its windows stand for it.
+                            rows.extend((0..windows(only)).map(|w| Row::Window(only, w, 2)));
+                            continue;
+                        }
+                        members.sort_by(|&a, &b| order(&procs[a], &procs[b]));
+                        for i in members {
+                            rows.push(Row::Process(i, 2));
+                            rows.extend((0..windows(i)).map(|w| Row::Window(i, w, 3)));
                         }
                     }
                 }
@@ -2950,6 +2973,7 @@ impl ProcessView {
                 Row::App(i, _) | Row::User(i) => {
                     apps.insert(cache.groups[i].key.clone(), rank);
                 }
+                Row::Window(..) => {}
             }
         }
         self.last_order = Some(StableOrder {
@@ -3190,6 +3214,36 @@ pub fn fewer_details(
     (intents, more)
 }
 
+/// A row for one taskbar window of `p`: its title under the Name column.
+/// Double-click switches to the window.
+fn window_row(
+    row: &mut egui_extras::TableRow<'_, '_>,
+    columns: &[&(Col, &str, f32, bool, bool)],
+    p: &ProcessInfo,
+    w: usize,
+    depth: usize,
+    extra: &Extra<'_>,
+) {
+    let Some(window) = extra.app_windows.get(&p.pid).and_then(|v| v.get(w)) else {
+        return;
+    };
+    for (col, ..) in columns {
+        row.col(|ui| {
+            crate::theme::table_cell(ui, |ui| {
+                if *col == Col::Name {
+                    ui.add_space(depth as f32 * 14.0 + 14.0);
+                    ui.add(egui::Label::new(RichText::new(&window.title).weak()).truncate());
+                }
+            });
+        });
+    }
+    let response = row.response();
+    if response.double_clicked() {
+        wtm_core::window::switch_to(window.hwnd);
+    }
+    response.on_hover_text(crate::i18n::tr("Double-click to switch to this window"));
+}
+
 /// What the percent view divides by.
 struct Shares {
     /// All disk traffic right now, bytes per second.
@@ -3271,7 +3325,7 @@ fn section_groups(
         // Bounded: a PID cycle cannot loop forever.
         for _ in 0..procs.len() {
             let p = &procs[current];
-            if p.pid != 0 && extra.app_windows.contains(&p.pid) {
+            if p.pid != 0 && extra.app_windows.contains_key(&p.pid) {
                 return true;
             }
             let Some(&parent) = index.get(&p.parent_pid) else {
@@ -4064,7 +4118,17 @@ mod tests {
         for q in &mut procs[..3] {
             q.session_id = 1;
         }
-        let windows: &'static HashSet<u32> = Box::leak(Box::new([10].into_iter().collect()));
+        let windows: &'static HashMap<u32, Vec<wtm_core::AppWindow>> = Box::leak(Box::new(
+            [(
+                10,
+                vec![wtm_core::AppWindow {
+                    hwnd: 1,
+                    title: "App".into(),
+                }],
+            )]
+            .into_iter()
+            .collect(),
+        ));
         let extra = Extra {
             app_windows: windows,
             ..no_extra()
@@ -4214,6 +4278,7 @@ mod tests {
                 .map(|r| match *r {
                     Row::Process(i, _) => snap.processes[i].pid,
                     Row::App(g, _) | Row::User(g) => cache.groups[g].total.pid,
+                    Row::Window(i, ..) => snap.processes[i].pid,
                 })
                 .collect();
             view.keep(cache, revision);
