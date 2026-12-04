@@ -667,6 +667,7 @@ struct Prefs {
     process_columns: std::collections::HashSet<crate::processes::Col>,
     process_column_order: Vec<crate::processes::Col>,
     process_heat: bool,
+    process_percent: bool,
     process_stripes: bool,
     process_descriptions: bool,
     process_hold_sorting: bool,
@@ -769,6 +770,7 @@ impl UiState {
             process_columns: p.visible.clone(),
             process_column_order: p.column_order.clone(),
             process_heat: p.heat,
+            process_percent: p.percent,
             process_stripes: p.stripes,
             process_descriptions: p.descriptive_names,
             process_hold_sorting: p.hold_sorting,
@@ -828,6 +830,7 @@ impl UiState {
         p.column_order = prefs.process_column_order;
         p.normalize_columns();
         p.heat = prefs.process_heat;
+        p.percent = prefs.process_percent;
         p.stripes = prefs.process_stripes;
         p.descriptive_names = prefs.process_descriptions;
         p.hold_sorting = prefs.process_hold_sorting;

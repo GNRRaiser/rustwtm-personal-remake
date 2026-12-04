@@ -819,6 +819,9 @@ pub struct ProcessView {
     table_layout: Vec<Col>,
     /// Shade CPU, memory, disk and GPU cells by how much they use.
     pub heat: bool,
+    /// Memory, Disk and Network as shares of the PC, like Task Manager's
+    /// "Resource values: Percents".
+    pub percent: bool,
     pub stripes: bool,
     pub descriptive_names: bool,
     fit_widths: bool,
@@ -932,6 +935,7 @@ impl Default for ProcessView {
             column_editor_requested: false,
             table_layout: Vec::new(),
             heat: true,
+            percent: false,
             stripes: false,
             descriptive_names: true,
             fit_widths: false,
@@ -1033,6 +1037,10 @@ impl ProcessView {
 
     fn table_appearance(&mut self, ui: &mut Ui) {
         ui.checkbox(&mut self.heat, crate::i18n::tr("Heat map"));
+        ui.checkbox(&mut self.percent, crate::i18n::tr("Show memory, disk and network as percentages"))
+            .on_hover_text(crate::i18n::tr(
+                "Memory: share of installed memory. Disk: share of all disk traffic right now. Network: share of the network adapters' link speed.",
+            ));
         ui.checkbox(
             &mut self.stripes,
             crate::i18n::tr("Alternating row backgrounds"),
@@ -2003,6 +2011,7 @@ impl ProcessView {
         }
         let row_height = ui.spacing().interact_size.y;
         let memory_total = snap.system.memory_total.max(1) as f64;
+        let shares = Shares::of(&snap.system);
         self.keyboard(ui, rows, &snap.processes, &mut intents);
         let selected = self.selected.as_ref().map(|r| (r.pid, r.create_time));
         let reveal_row = (self.revealed != selected)
@@ -2293,6 +2302,9 @@ impl ProcessView {
                                         }
                                         Col::Pid => right(ui, p.pid.to_string()),
                                         Col::Cpu => right(ui, crate::i18n::percent(format!("{:.1}", p.cpu_percent))),
+                                        Col::Memory if self.percent => {
+                                            right(ui, shares.text(p.private_working_set as f64, memory_total))
+                                        }
                                         Col::Memory => {
                                             right(ui, format_bytes(p.private_working_set as f64))
                                         }
@@ -2301,6 +2313,9 @@ impl ProcessView {
                                         }
                                         Col::WorkingSet => {
                                             right(ui, format_bytes(p.working_set as f64))
+                                        }
+                                        Col::Disk if self.percent => {
+                                            right(ui, shares.text(p.io_rate(), shares.disk))
                                         }
                                         Col::Disk => {
                                             right(ui, format!("{}/s", format_bytes(p.io_rate())))
@@ -2462,6 +2477,9 @@ impl ProcessView {
                                                     ));
                                                 },
                                             );
+                                        }
+                                        Col::Network if self.percent => {
+                                            right(ui, shares.text(p.net_rate(), shares.network))
                                         }
                                         Col::Network => {
                                             right(ui, format!("{}/s", format_bytes(p.net_rate())))
@@ -3048,6 +3066,37 @@ fn merged(procs: &[ProcessInfo], members: &[usize], key: String) -> AppGroup {
     group.total.gpu_detail.engine = busiest_engine(procs, &group.members);
     group.key = key;
     group
+}
+
+/// What the percent view divides by.
+struct Shares {
+    /// All disk traffic right now, bytes per second.
+    disk: f64,
+    /// The link speed of every connected adapter, bytes per second.
+    network: f64,
+}
+
+impl Shares {
+    fn of(system: &wtm_core::SystemStats) -> Self {
+        Self {
+            disk: system.io_read_rate + system.io_write_rate,
+            network: system
+                .net_adapters
+                .iter()
+                .map(|a| a.link_speed as f64 / 8.0)
+                .sum(),
+        }
+    }
+
+    /// `value` as a percentage of `whole`; 0% when there is no whole.
+    fn text(&self, value: f64, whole: f64) -> String {
+        let share = if whole > 0.0 {
+            (value / whole * 100.0).clamp(0.0, 100.0)
+        } else {
+            0.0
+        };
+        crate::i18n::percent(format!("{share:.1}"))
+    }
 }
 
 /// The headings of the Sections view, in the order they are listed.

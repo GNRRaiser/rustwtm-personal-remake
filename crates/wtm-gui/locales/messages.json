@@ -13198,5 +13198,17 @@
     "de": "Windows-Prozesse",
     "fr": "Processus Windows",
     "es": "Procesos de Windows"
+  },
+  "Show memory, disk and network as percentages": {
+    "tr": "Belleği, diski ve ağı yüzde olarak göster",
+    "de": "Arbeitsspeicher, Datenträger und Netzwerk in Prozent anzeigen",
+    "fr": "Afficher la mémoire, le disque et le réseau en pourcentages",
+    "es": "Mostrar memoria, disco y red como porcentajes"
+  },
+  "Memory: share of installed memory. Disk: share of all disk traffic right now. Network: share of the network adapters' link speed.": {
+    "tr": "Bellek: kurulu belleğin payı. Disk: şu anki tüm disk trafiğinin payı. Ağ: ağ bağdaştırıcılarının bağlantı hızının payı.",
+    "de": "Arbeitsspeicher: Anteil am installierten Speicher. Datenträger: Anteil am gesamten aktuellen Datenträgerverkehr. Netzwerk: Anteil an der Verbindungsgeschwindigkeit der Netzwerkadapter.",
+    "fr": "Mémoire : part de la mémoire installée. Disque : part de tout le trafic disque actuel. Réseau : part de la vitesse de liaison des cartes réseau.",
+    "es": "Memoria: parte de la memoria instalada. Disco: parte de todo el tráfico de disco actual. Red: parte de la velocidad de enlace de los adaptadores de red."
   }
 }
