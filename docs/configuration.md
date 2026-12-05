@@ -59,6 +59,7 @@ Acts when the whole system is overloaded.
 | `step_cooldown_secs` | `5` | Minimum time between two ladder steps for one process. |
 | `ladder` | see below | Escalation steps, applied one at a time. |
 | `exempt` | `["explorer.exe", "Taskmgr.exe"]` | Image-name wildcards never touched. |
+| `protect_foreground` | `true` | Never throttle the app in the foreground and the processes it started (reported by the RustWTM window while it runs). |
 
 Default ladder:
 
@@ -82,7 +83,7 @@ Used by `ladder`, rules and insights.
 | `{ io_priority = "very_low" \| "low" }` | Default priority of the process's disk and network I/O; `very_low` is what Windows gives background-mode processes. |
 | `{ memory_priority = "very_low" \| "low" \| "medium" \| "below_normal" }` | How soon Windows repurposes the process's standby pages for other programs. |
 | `{ cpu_cap = 10 }` | Hard cap at 10% of the machine (job object). |
-| `{ cpu_cap_relative = 0.5 }` | Cap at half of the usage observed when first acted on (governor and rules only; a rule needs `when.cpu_above`, which is also the least it is resolved against). |
+| `{ cpu_cap_relative = 0.5 }` | Cap at half of the usage observed when first acted on (governor and rules only; a rule needs `when.cpu_above` above 0, which is also the least it is resolved against). |
 | `{ memory_cap_mb = 4096 }` | Committed memory limit per process. |
 | `"suspend"` | Freeze all threads. |
 | `"kill"` | Terminate. |
@@ -284,7 +285,6 @@ Long-term analysis of the usage history.
 | `thread_growth_per_hour` | `50.0` | Steady thread growth that flags a thread leak, report only... |
 | `thread_min` | `500` | ...once the app runs at least this many threads. |
 | `exempt` | `["explorer.exe", "Taskmgr.exe"]` | |
-| `protect_foreground` | `true` | Never throttle the app in the foreground and the processes it started (reported by the RustWTM window while it runs). |
 
 The GUI's Overview tab offers four ready-made levels that rewrite the
 thresholds and the ladder: **Off** (`enabled = false`), **Gentle** (95% for

@@ -321,6 +321,12 @@ pub fn kill_tree(root: &ProcessRef, procs: &[ProcessInfo]) -> Vec<(ProcessRef, C
         .into_iter()
         .map(|p| (p.pid, p.create_time))
         .collect();
+    // A root refused as protected keeps its tree: what runs under a
+    // protected process is not for ending in passing.
+    let first = kill(root);
+    if matches!(first, Err(ControlError::Protected { .. })) {
+        return vec![(root.clone(), first)];
+    }
     let mut targets = vec![root.clone()];
     targets.extend(
         descendants(root.pid, root.create_time, procs)
@@ -328,11 +334,16 @@ pub fn kill_tree(root: &ProcessRef, procs: &[ProcessInfo]) -> Vec<(ProcessRef, C
             .filter(|p| !foreign.contains(&(p.pid, p.create_time)))
             .map(ProcessRef::from),
     );
+    let mut first = Some(first);
     targets
         .into_iter()
         .enumerate()
         .map(|(i, t)| {
-            let r = match kill(&t) {
+            let result = match first.take() {
+                Some(r) => r,
+                None => kill(&t),
+            };
+            let r = match result {
                 // Gone already, as children often go with their parent
                 // (a job that kills on close): what was wanted.
                 Err(ControlError::NotFound { .. } | ControlError::Stale { .. }) if i > 0 => Ok(()),
@@ -889,6 +900,26 @@ mod tests {
         // The root itself still reports that it was not there to end.
         assert!(matches!(results[0].1, Err(ControlError::NotFound { .. })));
         assert!(results[1].1.is_ok(), "{:?}", results[1].1);
+    }
+
+    #[test]
+    fn a_protected_root_keeps_its_tree() {
+        // PIDs are multiples of 4: odd ones never exist.
+        let template = crate::Sampler::new().sample().unwrap().processes[0].clone();
+        let fake = |pid, parent_pid, create_time, name: &str| ProcessInfo {
+            pid,
+            parent_pid,
+            create_time,
+            name: name.into(),
+            ..template.clone()
+        };
+        let procs = [
+            fake(0xffff_fff5, 4, 10, "csrss.exe"),
+            fake(0xffff_fff7, 0xffff_fff5, 20, "child.exe"),
+        ];
+        let results = kill_tree(&ProcessRef::from(&procs[0]), &procs);
+        assert_eq!(results.len(), 1, "{results:?}");
+        assert!(matches!(results[0].1, Err(ControlError::Protected { .. })));
     }
 
     #[test]

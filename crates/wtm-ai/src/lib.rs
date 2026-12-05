@@ -63,8 +63,10 @@ pub fn ask<T: Transport>(
     tools.command_lines = cfg.send_command_lines;
     let facts = prompt::gather(tools, topic)?;
     let redactor = Redactor::for_current_user();
+    // The default question names the process, a name the program chose:
+    // masked like the facts. What the user typed is left as written.
     let question = match question.trim() {
-        "" => prompt::default_question(topic),
+        "" => redactor.redact(&prompt::default_question(topic)),
         q => q.to_owned(),
     };
     let language = match cfg.language.trim() {
@@ -121,15 +123,12 @@ pub fn preview(
 ) -> Result<String, String> {
     tools.command_lines = cfg.send_command_lines;
     let facts = prompt::gather(tools, topic)?;
+    let redactor = Redactor::for_current_user();
     let question = match question.trim() {
-        "" => prompt::default_question(topic),
+        "" => redactor.redact(&prompt::default_question(topic)),
         q => q.to_owned(),
     };
-    Ok(prompt::user_message(
-        &question,
-        &facts,
-        Some(&Redactor::for_current_user()),
-    ))
+    Ok(prompt::user_message(&question, &facts, Some(&redactor)))
 }
 
 #[cfg(test)]

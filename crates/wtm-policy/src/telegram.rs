@@ -42,7 +42,13 @@ impl TelegramConfig {
     pub fn from_toml(text: &str) -> Result<Self, String> {
         let config: Self = toml::from_str(text).map_err(|e: toml::de::Error| match e.span() {
             Some(span) => {
-                let line = text[..span.start.min(text.len())].lines().count().max(1);
+                // Newlines before the error, plus one: `lines()` would not
+                // count the line an error at its first column starts.
+                let line = text.as_bytes()[..span.start.min(text.len())]
+                    .iter()
+                    .filter(|&&b| b == b'\n')
+                    .count()
+                    + 1;
                 format!("line {line} is not valid (check its quotes and the kind of value)")
             }
             None => "the settings are not valid TOML".to_owned(),
@@ -186,5 +192,33 @@ chats = [\"{TOKEN}\"]
         );
         assert_eq!(parse_chats("  ").unwrap(), Vec::<i64>::new());
         assert!(parse_chats("12, abc").unwrap_err().contains("abc"));
+    }
+
+    #[test]
+    fn an_error_at_the_start_of_a_line_names_that_line() {
+        let line = |t: &str| TelegramConfig::from_toml(t).unwrap_err();
+        assert!(
+            line(
+                "bogus = 1
+"
+            )
+            .starts_with("line 1 ")
+        );
+        assert!(
+            line(
+                "enabled = true
+bogus = 1
+"
+            )
+            .starts_with("line 2 ")
+        );
+        assert!(
+            line(
+                "enabled = true
+
+bogus = 1"
+            )
+            .starts_with("line 3 ")
+        );
     }
 }

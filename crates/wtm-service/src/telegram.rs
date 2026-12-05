@@ -686,6 +686,8 @@ impl<A: Api, H: Host> Bot<A, H> {
             return Ok(());
         }
         let mut text = format!("🖥 <b>{}</b>\n", esc(&self.computer));
+        // Ten alerts of 400 characters pass Telegram's 4096: stop at MAX_TEXT.
+        let mut shown = 0;
         for e in alerts.iter().take(10) {
             let icon = match e.level {
                 EventLevel::Info => "ℹ️",
@@ -696,13 +698,15 @@ impl<A: Api, H: Host> Bot<A, H> {
                 (Some(name), Some(pid)) => format!("{}: ", esc(&who(name, pid))),
                 _ => String::new(),
             };
-            text.push_str(&format!(
-                "{icon} {subject}{}\n",
-                esc(&clip(&e.message, 400))
-            ));
+            let line = format!("{icon} {subject}{}\n", esc(&clip(&e.message, 400)));
+            if text.len() + line.len() > MAX_TEXT - 100 {
+                break;
+            }
+            text.push_str(&line);
+            shown += 1;
         }
-        if alerts.len() > 10 {
-            text.push_str(&format!("…and {} more\n", alerts.len() - 10));
+        if alerts.len() > shown {
+            text.push_str(&format!("…and {} more\n", alerts.len() - shown));
         }
         let reply = Reply::text(text.trim_end());
         self.send_all(&reply)
@@ -764,7 +768,7 @@ impl<A: Api, H: Host> Bot<A, H> {
             }
             _ => Reply::text(format!(
                 "Unknown command /{}. Send /help for the list.",
-                esc(&cmd)
+                esc(&clip(&cmd, 64))
             )),
         }
     }
@@ -919,7 +923,10 @@ impl<A: Api, H: Host> Bot<A, H> {
             .filter(|p| p.pid > 0 && p.name.to_lowercase().contains(&needle))
             .collect();
         if list.is_empty() {
-            return Reply::text(format!("No process name contains “{}”.", esc(arg)));
+            return Reply::text(format!(
+                "No process name contains “{}”.",
+                esc(&clip(arg, 64))
+            ));
         }
         list.sort_by(|a, b| clean_cpu(b.cpu_percent).total_cmp(&clean_cpu(a.cpu_percent)));
         let total = list.len();
@@ -934,7 +941,7 @@ impl<A: Api, H: Host> Bot<A, H> {
         list.truncate(25);
         let mut reply = Reply::text(format!(
             "<b>{total}</b> matching “{}” · {cpu:.0}% CPU · {}\n{}",
-            esc(arg),
+            esc(&clip(arg, 64)),
             format_bytes(memory as f64),
             pre(&Self::table(&list))
         ));
@@ -967,11 +974,9 @@ impl<A: Api, H: Host> Bot<A, H> {
             })
             .collect();
         if list.is_empty() {
-            Err(format!(
-                "No process is named {}. Try /find {}",
-                esc(arg),
-                esc(arg)
-            ))
+            // Clipped: a long name echoed twice would pass Telegram's limit.
+            let arg = esc(&clip(arg, 64));
+            Err(format!("No process is named {arg}. Try /find {arg}"))
         } else {
             Ok(list)
         }
@@ -996,7 +1001,7 @@ impl<A: Api, H: Host> Bot<A, H> {
         let mut lines = vec![
             format!("PID      {}", p.pid),
             format!("Parent   {parent}"),
-            format!("CPU      {:.1}%", p.cpu_percent),
+            format!("CPU      {:.1}%", clean_cpu(p.cpu_percent)),
             format!("Memory   {} (private)", mem(p)),
             format!("Threads  {} · handles {}", p.thread_count, p.handle_count),
             format!(
@@ -1138,7 +1143,7 @@ impl<A: Api, H: Host> Bot<A, H> {
             format!(
                 "End <b>{}</b>? It uses {:.0}% CPU and {}.",
                 esc(&who(&p.name, p.pid)),
-                p.cpu_percent,
+                clean_cpu(p.cpu_percent),
                 mem(p)
             )
         } else {
@@ -1403,7 +1408,7 @@ impl<A: Api, H: Host> Bot<A, H> {
             .collect();
         list.sort_by_key(|s| s.name.to_lowercase());
         if list.is_empty() {
-            return Reply::text(format!("No service matches “{}”.", esc(arg)));
+            return Reply::text(format!("No service matches “{}”.", esc(&clip(arg, 64))));
         }
         let total = list.len();
         list.truncate(40);
@@ -1421,7 +1426,7 @@ impl<A: Api, H: Host> Bot<A, H> {
         let title = if needle.is_empty() {
             format!("<b>{total}</b> running services")
         } else {
-            format!("<b>{total}</b> services matching “{}”", esc(arg))
+            format!("<b>{total}</b> services matching “{}”", esc(&clip(arg, 64)))
         };
         Reply::text(format!(
             "{title}\n{}\n/startsvc NAME · /stopsvc NAME · /restartsvc NAME",
@@ -2824,5 +2829,113 @@ mod tests {
         let status_reply = bot.status(&snap);
         assert!(!status_reply.text.contains("NaN%") && !status_reply.text.contains("inf%"));
         assert!(status_reply.text.contains("real.exe 25%"));
+    }
+
+    #[test]
+    fn long_alerts_and_arguments_fit_one_message_and_cpu_is_sanitized() {
+        // F11: long alerts fit, the rest are counted; short ones unchanged.
+        let push = |b: &mut Bot<FakeApi, FakeHost>, from: u64, n: u64, msg: &str| {
+            for id in from..from + n {
+                let mut e = event(id, msg, true);
+                e.name = Some("app.exe".into());
+                e.pid = Some(1234);
+                b.host.events.borrow_mut().push(e);
+            }
+        };
+        let (mut b, calls) = bot(false);
+        push(&mut b, 2, 10, &"x".repeat(400));
+        b.tick().unwrap();
+        let t = texts(&calls).pop().unwrap();
+        assert!(
+            t.chars().count() <= 4096 && t.len() <= MAX_TEXT,
+            "{}",
+            t.len()
+        );
+        assert!(t.contains("more"), "{t}");
+        calls.borrow_mut().clear();
+        push(&mut b, 20, 10, &"&".repeat(400));
+        b.tick().unwrap();
+        let t = texts(&calls).pop().unwrap();
+        assert!(t.len() <= MAX_TEXT, "{}", t.len());
+        calls.borrow_mut().clear();
+        push(&mut b, 40, 3, "disk full");
+        b.tick().unwrap();
+        let t = texts(&calls).pop().unwrap();
+        assert_eq!(t.matches("disk full").count(), 3);
+        assert!(!t.contains("more"), "{t}");
+        calls.borrow_mut().clear();
+        push(&mut b, 60, 12, "cpu high");
+        b.tick().unwrap();
+        let t = texts(&calls).pop().unwrap();
+        assert_eq!(t.matches("cpu high").count(), 10);
+        assert!(t.contains("…and 2 more"), "{t}");
+
+        // F12: non-finite and negative CPU shown as 0.
+        let (mut b, _) = bot(true);
+        for (pid, cpu) in [(11, f32::NAN), (12, f32::INFINITY), (13, -5.0)] {
+            let r = b.info(&[proc(pid, "odd.exe", cpu)], "odd", false);
+            assert!(r.text.contains("CPU      0.0%"), "{}", r.text);
+        }
+        b.host.procs.push(proc(14, "inf.exe", f32::INFINITY));
+        let r = b.command(ME, true, "/kill inf");
+        assert!(r.text.contains("It uses 0% CPU"), "{}", r.text);
+        assert!(
+            b.info(&[proc(10, "real.exe", 25.0)], "real", false)
+                .text
+                .contains("25.0%")
+        );
+
+        // F13: long names keep the reply short; exact names still resolve.
+        for cmd in ["/info", "/kill", "/tree"] {
+            let r = b.command(ME, true, &format!("{cmd} {}", "a".repeat(3000)));
+            assert!(
+                r.text.chars().count() <= 4096,
+                "{cmd}: {}",
+                r.text.chars().count()
+            );
+        }
+        let r = b.command(ME, true, "/info nosuch");
+        assert!(
+            r.text
+                .contains("No process is named nosuch. Try /find nosuch"),
+            "{}",
+            r.text
+        );
+        assert!(
+            b.command(ME, true, "/info node")
+                .text
+                .contains("PID      200")
+        );
+    }
+
+    #[test]
+    fn echoed_arguments_are_clipped() {
+        let (mut b, _) = bot(false);
+        let long = "z".repeat(4080);
+        for m in [
+            format!("/find {long}"),
+            format!("/services {long}"),
+            format!("/{long}"),
+            format!("/find {}", "&".repeat(4000)),
+        ] {
+            let r = b.command(ME, true, &m);
+            assert!(r.text.chars().count() <= 4096, "{}", r.text.chars().count());
+        }
+        // Short arguments read as before.
+        assert!(
+            b.command(ME, true, "/find zzz")
+                .text
+                .contains("No process name contains “zzz”.")
+        );
+        assert!(
+            b.command(ME, true, "/find chrome")
+                .text
+                .contains("matching “chrome”")
+        );
+        assert!(
+            b.command(ME, true, "/bogus")
+                .text
+                .contains("Unknown command /bogus.")
+        );
     }
 }

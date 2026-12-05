@@ -2250,7 +2250,14 @@ impl ProcessView {
                                             let label = egui::Label::new(job);
                                             let label = if ui.is_sizing_pass() { label.extend() } else { label.truncate() };
                                             ui.add(label);
-                                            if p.suspended {
+                                            // `p` is a group row's oldest member alone: the row is
+                                            // suspended when every member is, and not responding
+                                            // when any member's window is (only windows hang).
+                                            let members = group.map(|g| g.members.as_slice());
+                                            let procs = &snap.processes;
+                                            let suspended = agreed(members, procs, p, |q| Some(q.suspended)) == Some(true);
+                                            let hung = members.map_or(extra.hung.contains_key(&p.pid), |m| m.iter().any(|&i| extra.hung.contains_key(&procs[i].pid)));
+                                            if suspended {
                                                 ui.label(
                                                     RichText::new(crate::i18n::tr("Suspended"))
                                                         .color(crate::theme::text_color(
@@ -2259,7 +2266,7 @@ impl ProcessView {
                                                         ))
                                                         .small(),
                                                 );
-                                            } else if extra.hung.contains_key(&p.pid) {
+                                            } else if hung {
                                                 ui.label(
                                                     RichText::new(crate::i18n::tr(
                                                         "Not responding",
@@ -2943,7 +2950,11 @@ fn user_groups(procs: &[ProcessInfo], members: &[usize], extra: &Extra<'_>) -> V
     by_user
         .into_iter()
         .map(|(key, members)| {
-            let mut group = app_groups(procs, &members)
+            // Oldest app first: the row keeps the first total's PID and start
+            // time, which must be the oldest member's, not the hash order's.
+            let mut apps = app_groups(procs, &members);
+            apps.sort_by_key(|g| (g.total.create_time, g.total.pid));
+            let mut group = apps
                 .into_iter()
                 .reduce(|mut a, b| {
                     let t = &mut a.total;
@@ -3894,5 +3905,32 @@ mod tests {
         assert_eq!(pids(&mut view, &snap, Some(3)), [10, 11, 12]);
         view.expanded.insert("p11".into());
         assert_eq!(pids(&mut view, &snap, Some(3)), [10, 11, 11, 12]);
+    }
+
+    #[test]
+    fn user_rows_take_the_oldest_members_identity() {
+        let mk = |pid: u32, ct: i64, name: &str| {
+            let mut q = p(pid, 0, 1.0, ct);
+            q.name = name.into();
+            q
+        };
+        let procs = vec![
+            mk(10, 100, "a.exe"),
+            mk(11, 50, "b.exe"),
+            mk(12, 50, "c.exe"),
+            mk(13, 300, "a.exe"),
+        ];
+        let members: Vec<usize> = (0..procs.len()).collect();
+        let extra = no_extra();
+        for _ in 0..64 {
+            let g = &user_groups(&procs, &members, &extra)[0];
+            // Same start time: the lower PID wins, as in an app row.
+            assert_eq!((g.total.pid, g.total.create_time), (11, 50));
+            assert_eq!(g.total.cpu_percent, 4.0, "sums unchanged");
+            assert_eq!(g.members.len(), 4);
+        }
+        // One process alone.
+        let one = vec![mk(5, 7, "x.exe")];
+        assert_eq!(user_groups(&one, &[0], &extra)[0].total.pid, 5);
     }
 }

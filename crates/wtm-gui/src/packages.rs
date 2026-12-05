@@ -439,6 +439,7 @@ impl View {
         );
 
         ui.add_space(6.0);
+        let available = updates.len();
         let mut visible: Vec<&Package> = updates
             .into_iter()
             .filter(|p| {
@@ -449,6 +450,11 @@ impl View {
             })
             .collect();
 
+        // Updates hidden by the search are not "up to date".
+        if visible.is_empty() && available > 0 {
+            crate::theme::empty_state(ui, crate::i18n::tr("Nothing matches the filter."), &upd_txt);
+            return;
+        }
         if visible.is_empty() {
             crate::theme::empty_state(
                 ui,
@@ -654,5 +660,52 @@ mod tests {
         h.run();
         assert!(h.state().confirm.is_none());
         assert!(!h.state().update.busy());
+    }
+
+    fn updates_page(query: &str) -> egui_kittest::Harness<'static, View> {
+        let mut v = View::fixture(false);
+        v.query = query.into();
+        let mut h = egui_kittest::Harness::builder()
+            .allow_missing_glyphs()
+            .with_size([1000.0, 800.0])
+            .build_ui_state(
+                |ui, v: &mut View| {
+                    v.show(ui, false);
+                },
+                v,
+            );
+        h.run();
+        h
+    }
+
+    #[test]
+    fn a_search_hiding_updates_does_not_claim_up_to_date() {
+        let count =
+            |h: &egui_kittest::Harness<'static, View>, l: &str| h.query_all_by_label(l).count();
+        let h = updates_page("zzz");
+        assert_eq!(count(&h, "All packages are up to date"), 0);
+        assert!(count(&h, "Nothing matches the filter.") > 0);
+        let h = updates_page("editor");
+        assert!(count(&h, "Example Editor") > 0);
+        assert_eq!(count(&h, "Nothing matches the filter."), 0);
+        // No updates at all: still "up to date", with or without a search.
+        for q in ["", "zzz"] {
+            let mut v = View::fixture(false);
+            if let Some(Ok(r)) = v.report.as_mut() {
+                r.packages.clear();
+            }
+            v.query = q.into();
+            let mut h = egui_kittest::Harness::builder()
+                .allow_missing_glyphs()
+                .with_size([1000.0, 800.0])
+                .build_ui_state(
+                    |ui, v: &mut View| {
+                        v.show(ui, false);
+                    },
+                    v,
+                );
+            h.run();
+            assert!(count(&h, "All packages are up to date") > 0, "{q}");
+        }
     }
 }

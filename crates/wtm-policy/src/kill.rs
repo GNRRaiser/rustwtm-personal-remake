@@ -66,9 +66,13 @@ pub fn text_matches(pattern: &str, text: &str) -> bool {
     }
 }
 
-/// An absent, empty or stars-only filter does not narrow a process match.
+/// An absent, empty or wildcards-only filter with a `*` (`**`, `?*`) does
+/// not narrow a process match: it matches every command line there is.
+/// (Patterns match whole: `???` alone picks out three-character ones.)
 pub(crate) fn unrestricted_cmdline(pattern: Option<&str>) -> bool {
-    pattern.is_none_or(|p| p.chars().all(|c| c == '*'))
+    pattern.is_none_or(|p| {
+        p.chars().all(|c| matches!(c, '*' | '?')) && (p.is_empty() || p.contains('*'))
+    })
 }
 
 impl KillEntry {
@@ -731,5 +735,17 @@ mod tests {
             w2.tick(t0, &[make_proc(f32::INFINITY)], 90.0, &mut |_| None)
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn wildcard_only_command_lines_do_not_narrow_a_match_of_everything() {
+        for c in ["?*", "*?", "**", ""] {
+            assert!(unrestricted_cmdline(Some(c)), "{c}");
+        }
+        // Patterns match whole: without `*` they pick out a length.
+        for c in ["?", "???", "--x?", "*game*"] {
+            assert!(!unrestricted_cmdline(Some(c)), "{c}");
+        }
+        assert!(unrestricted_cmdline(None));
     }
 }

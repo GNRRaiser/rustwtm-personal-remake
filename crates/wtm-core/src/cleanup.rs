@@ -107,6 +107,12 @@ pub fn is_safe_cleanup_path(path: &Path) -> bool {
     path.is_absolute() && path.components().count() >= 4
 }
 
+/// A target directory that is itself a link or junction is not followed.
+fn is_plain_dir(path: &Path) -> bool {
+    fs::symlink_metadata(path)
+        .is_ok_and(|md| md.is_dir() && md.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT == 0)
+}
+
 fn walk_dir(
     dir: &Path,
     min_age: Option<Duration>,
@@ -183,7 +189,7 @@ fn run_category(cat: &CleanupCategory, delete: bool) -> WalkStats {
     for target in &cat.targets {
         match target {
             CleanupTarget::Dir(dir) => {
-                if is_safe_cleanup_path(dir) {
+                if is_safe_cleanup_path(dir) && is_plain_dir(dir) {
                     walk_dir(dir, cat.min_age, delete, &mut stats, 0);
                 }
             }
@@ -192,7 +198,7 @@ fn run_category(cat: &CleanupCategory, delete: bool) -> WalkStats {
                 prefix,
                 suffix,
             } => {
-                if !is_safe_cleanup_path(dir) {
+                if !is_safe_cleanup_path(dir) || !is_plain_dir(dir) {
                     continue;
                 }
                 let Ok(rd) = fs::read_dir(dir) else {
@@ -567,5 +573,55 @@ mod tests {
         assert!(!file.exists());
 
         let _ = fs::remove_dir_all(&base);
+    }
+
+    /// A target that is itself a junction is not followed: walk_dir only
+    /// skips reparse points below the target.
+    #[test]
+    fn skips_targets_that_are_junctions() {
+        let base =
+            std::env::temp_dir().join(format!("wtm_cleanup_junction_{}", std::process::id()));
+        let victim = base.join("victim");
+        fs::create_dir_all(&victim).unwrap();
+        fs::write(victim.join("keep.txt"), b"keep").unwrap();
+        fs::write(victim.join("thumbcache_1.db"), b"keep").unwrap();
+        let link = base.join("link");
+        let made = std::process::Command::new("cmd")
+            .args(["/D", "/C", "mklink", "/J"])
+            .arg(&link)
+            .arg(&victim)
+            .output()
+            .unwrap();
+        assert!(made.status.success(), "{made:?}");
+
+        let mut cats = vec![CleanupCategory {
+            id: "test",
+            name: "Test",
+            description: "Test",
+            default_enabled: true,
+            min_age: None,
+            targets: vec![
+                CleanupTarget::Dir(link.clone()),
+                CleanupTarget::PrefixSuffix {
+                    dir: link.clone(),
+                    prefix: "thumbcache_",
+                    suffix: ".db",
+                },
+            ],
+            bytes: 0,
+            files: 0,
+            skipped: 0,
+            scanned: false,
+            freed_bytes: 0,
+        }];
+        let result = clean_categories(&mut cats, &["test".to_owned()]);
+        let kept = (
+            victim.join("keep.txt").exists(),
+            victim.join("thumbcache_1.db").exists(),
+        );
+        let _ = fs::remove_dir(&link);
+        let _ = fs::remove_dir_all(&base);
+        assert_eq!(result, (0, 0, 0));
+        assert_eq!(kept, (true, true));
     }
 }

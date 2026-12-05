@@ -212,67 +212,79 @@ pub fn apply_tweak(id: &str) -> Result<(), String> {
         .ok_or_else(|| format!("Unknown tweak: {id}"))?;
 
     let mut backups = load_backups();
+    let had_backup = backups.contains_key(tweak.id);
     let entry_map = backups.entry(tweak.id.to_owned()).or_default();
 
-    for (idx, op) in tweak.ops.iter().enumerate() {
-        let key_id = op_key(op, idx);
-        match op {
-            TweakOp::Reg {
-                hklm,
-                path,
-                name,
-                value,
-            } => {
-                entry_map.entry(key_id).or_insert_with(|| {
-                    match root_key(*hklm).open_subkey_with_flags(path, KEY_READ) {
-                        Ok(k) => match value {
-                            RegValue::Dword(_) => k
-                                .get_value::<u32, _>(name)
-                                .map(BackupEntry::Dword)
-                                .unwrap_or(BackupEntry::Missing),
-                            RegValue::String(_) => k
-                                .get_value::<String, _>(name)
-                                .map(BackupEntry::String)
-                                .unwrap_or(BackupEntry::Missing),
-                        },
-                        Err(_) => BackupEntry::Missing,
+    // The backup is saved even when an op fails: the ops before it changed
+    // values that must stay undoable.
+    let mut done = 0usize;
+    let mut apply_ops = || -> Result<(), String> {
+        for (idx, op) in tweak.ops.iter().enumerate() {
+            let key_id = op_key(op, idx);
+            match op {
+                TweakOp::Reg {
+                    hklm,
+                    path,
+                    name,
+                    value,
+                } => {
+                    entry_map.entry(key_id).or_insert_with(|| {
+                        match root_key(*hklm).open_subkey_with_flags(path, KEY_READ) {
+                            Ok(k) => match value {
+                                RegValue::Dword(_) => k
+                                    .get_value::<u32, _>(name)
+                                    .map(BackupEntry::Dword)
+                                    .unwrap_or(BackupEntry::Missing),
+                                RegValue::String(_) => k
+                                    .get_value::<String, _>(name)
+                                    .map(BackupEntry::String)
+                                    .unwrap_or(BackupEntry::Missing),
+                            },
+                            Err(_) => BackupEntry::Missing,
+                        }
+                    });
+                    let (k, _) = root_key(*hklm)
+                        .create_subkey(path)
+                        .map_err(|e| format!("{path}: {e}"))?;
+                    match value {
+                        RegValue::Dword(v) => k.set_value(name, v).map_err(|e| e.to_string())?,
+                        RegValue::String(v) => k.set_value(name, v).map_err(|e| e.to_string())?,
                     }
-                });
-                let (k, _) = root_key(*hklm)
-                    .create_subkey(path)
-                    .map_err(|e| format!("{path}: {e}"))?;
-                match value {
-                    RegValue::Dword(v) => k.set_value(name, v).map_err(|e| e.to_string())?,
-                    RegValue::String(v) => k.set_value(name, v).map_err(|e| e.to_string())?,
+                }
+                TweakOp::HkcuEmptyKey(path) => {
+                    entry_map.entry(key_id).or_insert_with(|| {
+                        let existed = root_key(false)
+                            .open_subkey_with_flags(path, KEY_READ)
+                            .is_ok();
+                        BackupEntry::KeyExisted(existed)
+                    });
+                    let (k, _) = root_key(false)
+                        .create_subkey(path)
+                        .map_err(|e| format!("{path}: {e}"))?;
+                    let _ = k.set_value("", &"");
+                }
+                TweakOp::DisableTask(task) => {
+                    entry_map.entry(key_id).or_insert_with(|| {
+                        let enabled = !read_op_applied(op);
+                        BackupEntry::TaskEnabled(enabled)
+                    });
+                    let _ = Command::new("schtasks")
+                        .args(["/Change", "/TN", task, "/Disable"])
+                        .creation_flags(CREATE_NO_WINDOW)
+                        .output();
                 }
             }
-            TweakOp::HkcuEmptyKey(path) => {
-                entry_map.entry(key_id).or_insert_with(|| {
-                    let existed = root_key(false)
-                        .open_subkey_with_flags(path, KEY_READ)
-                        .is_ok();
-                    BackupEntry::KeyExisted(existed)
-                });
-                let (k, _) = root_key(false)
-                    .create_subkey(path)
-                    .map_err(|e| format!("{path}: {e}"))?;
-                let _ = k.set_value("", &"");
-            }
-            TweakOp::DisableTask(task) => {
-                entry_map.entry(key_id).or_insert_with(|| {
-                    let enabled = !read_op_applied(op);
-                    BackupEntry::TaskEnabled(enabled)
-                });
-                let _ = Command::new("schtasks")
-                    .args(["/Change", "/TN", task, "/Disable"])
-                    .creation_flags(CREATE_NO_WINDOW)
-                    .output();
-            }
+            done += 1;
         }
+        Ok(())
+    };
+    let applied = apply_ops();
+    // Nothing was changed and nothing was backed up before: no backup to keep.
+    if applied.is_err() && done == 0 && !had_backup {
+        return applied;
     }
-
-    save_backups(&backups)?;
-    Ok(())
+    let saved = save_backups(&backups);
+    applied.and(saved)
 }
 
 /// Reverts a tweak using its saved backup.

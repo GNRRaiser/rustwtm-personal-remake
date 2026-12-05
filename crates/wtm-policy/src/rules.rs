@@ -112,13 +112,19 @@ impl Rule {
         // A share of the CPU the process used when the rule fired: without a
         // CPU threshold that can be nothing (a process just started, or idle
         // for a moment), and the cap would all but freeze it.
-        if self.cpu_baseline().is_none()
-            && self
-                .actions
-                .iter()
-                .any(|a| matches!(a, Action::CpuCapRelative(_)))
-        {
-            return Err("cpu_cap_relative needs `when.cpu_above` in a rule".into());
+        let relative = self
+            .actions
+            .iter()
+            .any(|a| matches!(a, Action::CpuCapRelative(_)));
+        match self.cpu_baseline() {
+            None if relative => {
+                return Err("cpu_cap_relative needs `when.cpu_above` in a rule".into());
+            }
+            // A 0% threshold is nothing to resolve against.
+            Some(b) if relative && b <= 0.0 => {
+                return Err("cpu_cap_relative needs `when.cpu_above` above 0".into());
+            }
+            _ => {}
         }
         self.actions.iter().try_for_each(Action::validate)
     }
@@ -710,5 +716,31 @@ mod tests {
         ] {
             assert!(crate::Config::from_toml(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn relative_caps_need_a_threshold_above_zero() {
+        let mut r = rule(Some("a.exe"), None, None);
+        r.actions = vec![Action::CpuCapRelative(0.5)];
+        r.when = Some(Condition {
+            cpu_above: Some(0.0),
+            ..Default::default()
+        });
+        assert_eq!(
+            r.validate().unwrap_err(),
+            "cpu_cap_relative needs `when.cpu_above` above 0"
+        );
+        r.when = Some(Condition {
+            cpu_above: Some(0.5),
+            ..Default::default()
+        });
+        assert!(r.validate().is_ok());
+        // A 0% threshold stays valid for other actions.
+        r.actions = vec![Action::EcoQos];
+        r.when = Some(Condition {
+            cpu_above: Some(0.0),
+            ..Default::default()
+        });
+        assert!(r.validate().is_ok());
     }
 }

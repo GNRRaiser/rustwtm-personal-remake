@@ -176,12 +176,19 @@ fn assignments(token: &str) -> String {
             }
             let name = &token[chars[j].0.min(pos)..pos];
             if is_secret_name(name.trim_start_matches(['-', '/'])) {
-                let mut k = i + 1;
-                while k < chars.len() && !value_end(chars[k].1) {
+                // A quoted value (`name="v"`) runs to its closing quote.
+                let quote = chars
+                    .get(i + 1)
+                    .map(|c| c.1)
+                    .filter(|c| matches!(c, '"' | '\''));
+                let start = i + 1 + usize::from(quote.is_some());
+                let mut k = start;
+                while k < chars.len() && !quote.map_or(value_end(chars[k].1), |q| chars[k].1 == q) {
                     k += 1;
                 }
-                if k > i + 1 {
-                    out.push_str(&token[copied..=pos]);
+                if k > start {
+                    let value_at = chars.get(start).map_or(token.len(), |c| c.0);
+                    out.push_str(&token[copied..value_at]);
                     out.push_str(MASK);
                     copied = chars.get(k).map_or(token.len(), |c| c.0);
                     i = k;
@@ -345,6 +352,19 @@ mod tests {
         );
         // A flag followed by another flag has no value to hide.
         assert_eq!(r("svc --password --verbose"), "svc --password --verbose");
+    }
+
+    #[test]
+    fn masks_quoted_assignment_values() {
+        assert_eq!(
+            r("app.exe --password=\"hunter2\" --port=80"),
+            "app.exe --password=\"[redacted]\" --port=80"
+        );
+        assert_eq!(
+            r("db Server=x;Password='p;4ss';Database=d"),
+            "db Server=x;Password='[redacted]';Database=d"
+        );
+        assert_eq!(r("app --token=\"\" -v"), "app --token=\"\" -v");
     }
 
     #[test]
