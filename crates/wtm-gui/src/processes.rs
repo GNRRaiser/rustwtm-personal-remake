@@ -551,6 +551,8 @@ pub enum Intent {
     ConfirmMany(Vec<ProcessRef>, Command),
     /// Switch to the small window that lists only apps.
     FewerDetails,
+    /// Ask before ending the process and starting it again.
+    Restart(ProcessRef),
     /// Open the Ports tab.
     ShowPorts,
     /// Open the Services tab with the services this process hosts.
@@ -3558,6 +3560,17 @@ pub fn context_menu(
             .clicked()
     {
         intents.push(Intent::RestartExplorer);
+        ui.close();
+    }
+    if !t.name.eq_ignore_ascii_case("explorer.exe")
+        && ui
+            .button(crate::i18n::tr("Restart"))
+            .on_hover_text(crate::i18n::tr(
+                "Ends it and starts it again with the same command line",
+            ))
+            .clicked()
+    {
+        intents.push(Intent::Restart(t.clone()));
         ui.close();
     }
     if ui

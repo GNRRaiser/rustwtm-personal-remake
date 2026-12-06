@@ -641,6 +641,7 @@ fn describe_intent(i: &Intent) -> String {
         Intent::Reveal(t) => format!("reveal {}", t.pid),
         Intent::ConfirmMany(ts, c) => format!("confirm {} processes {c:?}", ts.len()),
         Intent::FewerDetails => "fewer details".into(),
+        Intent::Restart(t) => format!("restart {}", t.pid),
         Intent::ShowContainers => "show containers".into(),
         Intent::ShowSensors => "show sensors".into(),
         Intent::CustomizeOverview => "customize overview".into(),

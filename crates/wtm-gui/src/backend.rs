@@ -644,6 +644,11 @@ pub enum UiCommand {
     /// SHA-256 the process's executable here and open its VirusTotal report
     /// in the browser. Only the hash goes into the URL; nothing is uploaded.
     VirusTotal(ProcessRef),
+    /// End a process and start its command line again.
+    Restart {
+        target: ProcessRef,
+        line: String,
+    },
     /// Start a program like the Run dialog, optionally as administrator.
     Run {
         line: String,
@@ -1583,6 +1588,32 @@ impl Worker {
                             &[line.to_string(), e.to_string()],
                         )
                     })),
+                });
+            }
+            UiCommand::Restart { target, line } => {
+                let launch = self.launch;
+                self.in_background(move || {
+                    let name = target.name.clone();
+                    if let Err(e) = wtm_core::control::kill(&target) {
+                        return Some((
+                            EventLevel::Error,
+                            crate::i18n::format("Cannot restart {0}: {1}", &[name, e.to_string()]),
+                        ));
+                    }
+                    wtm_core::launch::wait_for_exit(target.pid, Duration::from_secs(5));
+                    Some(match launch(&line, false) {
+                        Ok(()) => (
+                            EventLevel::Info,
+                            crate::i18n::format("Restarted {0}", &[name]),
+                        ),
+                        Err(e) => (
+                            EventLevel::Error,
+                            crate::i18n::format(
+                                "{0} was ended but could not be started again: {1}",
+                                &[name, e],
+                            ),
+                        ),
+                    })
                 });
             }
             UiCommand::RestartExplorer => {

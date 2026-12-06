@@ -515,6 +515,8 @@ struct UiState {
     memory_from_tray: bool,
     /// Asking before the desktop's Explorer restarts.
     confirm_explorer: bool,
+    /// A process to end and start again, with its command line.
+    confirm_restart: Option<(ProcessRef, String)>,
     /// A destructive command for every process of an app.
     confirm_many: Option<(Vec<ProcessRef>, Command)>,
     /// A service or firewall change that is easy to make by mistake.
@@ -899,6 +901,7 @@ impl Default for UiState {
             compose_message: None,
             memory_from_tray: false,
             confirm_explorer: false,
+            confirm_restart: None,
             confirm_many: None,
             confirm_change: None,
             network_filter: String::new(),
@@ -2204,6 +2207,40 @@ impl eframe::App for App {
             }
         }
 
+        if let Some((target, line)) = state.confirm_restart.clone() {
+            let modal = egui::Modal::new(egui::Id::unique("confirm_restart"))
+                .frame(crate::theme::dialog_frame(&ctx))
+                .show(&ctx, |ui| {
+                    ui.heading(crate::i18n::tr("Restart"));
+                    ui.label(crate::i18n::format(
+                        "Restart \"{0}\" (PID {1})? It is ended and started again with the same command line. Unsaved data in it will be lost.",
+                        &[target.name.clone(), target.pid.to_string()],
+                    ));
+                    ui.add(egui::Label::new(RichText::new(&line).weak().small()).truncate());
+                    ui.add_space(0.0);
+                    ui.horizontal(|ui| {
+                        if ui
+                            .button(
+                                RichText::new(crate::i18n::tr("Restart"))
+                                    .color(crate::theme::text_color(ui, BAD)),
+                            )
+                            .clicked()
+                        {
+                            service_cmds.push(UiCommand::Restart {
+                                target: target.clone(),
+                                line: line.clone(),
+                            });
+                            state.confirm_restart = None;
+                        }
+                        if ui.button(crate::i18n::tr("Cancel")).clicked() {
+                            state.confirm_restart = None;
+                        }
+                    });
+                });
+            if modal.should_close() {
+                state.confirm_restart = None;
+            }
+        }
         if state.confirm_explorer {
             let modal = egui::Modal::new(egui::Id::unique("confirm_explorer"))
         .frame(crate::theme::dialog_frame(&ctx))
@@ -2515,6 +2552,27 @@ impl eframe::App for App {
                 Intent::Confirm(target, command) => state.confirm = Some((target, command)),
                 Intent::ConfirmMany(targets, command) => {
                     state.confirm_many = Some((targets, command));
+                }
+                Intent::Restart(target) => {
+                    let line = backend
+                        .data()
+                        .command_lines
+                        .get(&(target.pid, target.create_time))
+                        .cloned();
+                    match line {
+                        Some(line) if !line.trim().is_empty() => {
+                            state.confirm_restart = Some((target, line));
+                        }
+                        _ => {
+                            backend.data().message = Some((
+                                EventLevel::Error,
+                                crate::i18n::format(
+                                    "Cannot restart {0}: its command line could not be read",
+                                    &[target.name],
+                                ),
+                            ));
+                        }
+                    }
                 }
                 Intent::FewerDetails => {
                     state.full_size = Some(ctx.content_rect().size());
@@ -9230,6 +9288,7 @@ mod tests {
             UiCommand::Session { id, op } => format!("session {id} {op:?}"),
             UiCommand::SendMessage { id, title, text } => format!("message {id} {title}: {text}"),
             UiCommand::RestartExplorer => "restart explorer".into(),
+            UiCommand::Restart { target, line } => format!("restart {} {line}", target.pid),
             UiCommand::OpenWindowsTaskManager => "open windows task manager".into(),
             UiCommand::OpenLocation(t) => format!("open {}", t.pid),
             UiCommand::VirusTotal(t) => format!("virustotal {}", t.pid),
