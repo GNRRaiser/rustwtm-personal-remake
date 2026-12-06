@@ -2206,5 +2206,13 @@
   "More details": "More details",
   "No apps with a window are running.": "No apps with a window are running.",
   "{0} (not responding)": "{0} (not responding)",
-  "Double-click to switch to this window": "Double-click to switch to this window"
+  "Double-click to switch to this window": "Double-click to switch to this window",
+  "Highlight new and ending processes": "Highlight new and ending processes",
+  "New processes flash green and ending ones stay a moment in red": "New processes flash green and ending ones stay a moment in red",
+  "Ends it and starts it again with the same command line": "Ends it and starts it again with the same command line",
+  "Restart \"{0}\" (PID {1})? It is ended and started again with the same command line. Unsaved data in it will be lost.": "Restart \"{0}\" (PID {1})? It is ended and started again with the same command line. Unsaved data in it will be lost.",
+  "Cannot restart {0}: {1}": "Cannot restart {0}: {1}",
+  "Restarted {0}": "Restarted {0}",
+  "{0} was ended but could not be started again: {1}": "{0} was ended but could not be started again: {1}",
+  "Cannot restart {0}: its command line could not be read": "Cannot restart {0}: its command line could not be read"
 }

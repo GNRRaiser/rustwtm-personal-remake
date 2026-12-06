@@ -2,6 +2,7 @@
 
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
+use std::time::Instant;
 
 use eframe::egui::{self, Align, Color32, Layout, RichText, Sense, Ui};
 use egui_extras::Column;
@@ -823,6 +824,9 @@ pub struct ProcessView {
     table_layout: Vec<Col>,
     /// Shade CPU, memory, disk and GPU cells by how much they use.
     pub heat: bool,
+    /// Flash new processes green and ending ones red, like Process Explorer.
+    pub highlight: bool,
+    flashes: Flashes,
     /// Memory, Disk and Network as shares of the PC, like Task Manager's
     /// "Resource values: Percents".
     pub percent: bool,
@@ -942,6 +946,9 @@ impl Default for ProcessView {
             column_editor_requested: false,
             table_layout: Vec::new(),
             heat: true,
+            // Off in tests, whose lists change faster than a highlight lasts.
+            highlight: !cfg!(test),
+            flashes: Flashes::default(),
             percent: false,
             stripes: false,
             descriptive_names: true,
@@ -1044,6 +1051,13 @@ impl ProcessView {
 
     fn table_appearance(&mut self, ui: &mut Ui) {
         ui.checkbox(&mut self.heat, crate::i18n::tr("Heat map"));
+        ui.checkbox(
+            &mut self.highlight,
+            crate::i18n::tr("Highlight new and ending processes"),
+        )
+        .on_hover_text(crate::i18n::tr(
+            "New processes flash green and ending ones stay a moment in red",
+        ));
         ui.checkbox(&mut self.percent, crate::i18n::tr("Show memory, disk and network as percentages"))
             .on_hover_text(crate::i18n::tr(
                 "Memory: share of installed memory. Disk: share of all disk traffic right now. Network: share of the network adapters' link speed.",
@@ -1975,15 +1989,46 @@ impl ProcessView {
                 ui.input(|i| i.pointer.hover_pos().is_some_and(|pos| rect.contains(pos)))
             }) || egui::Popup::is_any_open(ui.ctx())
                 || ui.memory(|m| m.top_modal_layer().is_some()));
+        let listed = snap.processes.len();
+        // Ended processes stay listed a moment, in red, after the live ones.
+        let with_ended;
+        let snap = if self.highlight && paused.is_none() {
+            self.flashes.update(snap, Instant::now());
+            if self.flashes.ended.is_empty() {
+                snap
+            } else {
+                with_ended = Snapshot {
+                    interval: snap.interval,
+                    system: snap.system.clone(),
+                    processes: snap
+                        .processes
+                        .iter()
+                        .cloned()
+                        .chain(self.flashes.ended.iter().map(|(p, _)| p.clone()))
+                        .collect(),
+                    net_traced: snap.net_traced,
+                    taken_at_ms: snap.taken_at_ms,
+                };
+                &with_ended
+            }
+        } else {
+            self.flashes = Flashes::default();
+            snap
+        };
+        self.flashes.live = listed;
+        if self.flashes.active() {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(100));
+        }
         let cache = self.rows(snap, extra, revision);
-        let (rows, groups, shown) = (&cache.rows, &cache.groups, cache.shown);
+        let (rows, groups, shown) = (&cache.rows, &cache.groups, cache.shown.min(listed));
         let parents = &cache.parents;
         let has_user_rows = rows.iter().any(|r| matches!(r, Row::User(_)));
         let mut toggled_node = None;
         ui.horizontal(|ui| {
             ui.label(
                 RichText::new({
-                    let __wtm_i18n_0 = &(snap.processes.len());
+                    let __wtm_i18n_0 = &listed;
                     crate::i18n::format(
                         "{0} of {1} processes",
                         &[format!("{}", shown), format!("{}", __wtm_i18n_0)],
@@ -2215,9 +2260,16 @@ impl ProcessView {
                             };
                             let key = (p.pid, p.create_time);
                             row.set_selected(group.is_none() && selected == Some(key));
+                            let flash = index.and_then(|i| self.flashes.color(i, key, Instant::now()));
 
                             for (col, ..) in &columns {
                                 row.col(|ui| crate::theme::table_cell(ui, |ui| {
+                                    if let Some(color) = flash {
+                                        ui.painter().rect_filled(
+                                            ui.max_rect().expand2(egui::vec2(6.0, 0.0)).shrink(0.5), 0.0,
+                                            color,
+                                        );
+                                    }
                                     let load = match col {
                                         Col::Cpu if p.pid != 0 => f64::from(p.cpu_percent) / 100.0,
                                         Col::Memory => p.private_working_set as f64 / memory_total,
@@ -3246,6 +3298,76 @@ fn window_row(
     response.on_hover_text(crate::i18n::tr("Double-click to switch to this window"));
 }
 
+/// How long a new or ended process stays highlighted.
+const FLASH: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// New and ended processes, for the highlight.
+#[derive(Debug, Clone, Default)]
+struct Flashes {
+    /// The processes of the last sample looked at; `None` before the first.
+    previous: Option<Vec<ProcessInfo>>,
+    taken_at_ms: u64,
+    born: HashMap<(u32, i64), Instant>,
+    /// Ended processes, with their rates zeroed, and when they were missed.
+    ended: Vec<(ProcessInfo, Instant)>,
+    /// Rows at or past this index are ended processes.
+    live: usize,
+}
+
+impl Flashes {
+    /// Notes what started and ended since the last sample, and forgets
+    /// highlights that are over.
+    fn update(&mut self, snap: &Snapshot, now: Instant) {
+        self.born.retain(|_, at| now.duration_since(*at) < FLASH);
+        self.ended.retain(|(_, at)| now.duration_since(*at) < FLASH);
+        let fresh = self.previous.is_none()
+            || snap.taken_at_ms == 0
+            || snap.taken_at_ms != self.taken_at_ms;
+        if !fresh {
+            return;
+        }
+        self.taken_at_ms = snap.taken_at_ms;
+        let key = |p: &ProcessInfo| (p.pid, p.create_time);
+        let now_keys: HashSet<_> = snap.processes.iter().map(key).collect();
+        if let Some(previous) = self.previous.take() {
+            let before: HashSet<_> = previous.iter().map(key).collect();
+            for p in &snap.processes {
+                if !before.contains(&key(p)) {
+                    self.born.insert(key(p), now);
+                }
+            }
+            for mut p in previous {
+                if !now_keys.contains(&key(&p)) && p.pid != 0 {
+                    p.cpu_percent = 0.0;
+                    p.cycle_percent = 0.0;
+                    p.gpu_percent = 0.0;
+                    p.io_read_rate = 0.0;
+                    p.io_write_rate = 0.0;
+                    p.net_rx_rate = 0.0;
+                    p.net_tx_rate = 0.0;
+                    self.ended.push((p, now));
+                }
+            }
+        }
+        self.previous = Some(snap.processes.clone());
+    }
+
+    fn active(&self) -> bool {
+        !self.born.is_empty() || !self.ended.is_empty()
+    }
+
+    /// The highlight of row `index` (process `key`), fading as it ages.
+    fn color(&self, index: usize, key: (u32, i64), now: Instant) -> Option<egui::Color32> {
+        let (color, at) = if index >= self.live {
+            (crate::theme::BAD, self.ended.get(index - self.live)?.1)
+        } else {
+            (crate::theme::GOOD, *self.born.get(&key)?)
+        };
+        let left = 1.0 - now.duration_since(at).as_secs_f32() / FLASH.as_secs_f32();
+        (left > 0.0).then(|| color.gamma_multiply(0.45 * left))
+    }
+}
+
 /// What the percent view divides by.
 struct Shares {
     /// All disk traffic right now, bytes per second.
@@ -4114,6 +4236,42 @@ mod tests {
         };
         assert!(!lists.is_system(&helper, Some(&format!(r"{root}\System32\sihost.exe"))));
         assert!(lists.is_system(&app, Some(path)));
+    }
+
+    #[test]
+    fn new_processes_flash_green_and_ended_ones_stay_a_moment_in_red() {
+        let snap = |procs: Vec<ProcessInfo>, taken_at_ms| Snapshot {
+            interval: None,
+            system: Default::default(),
+            processes: procs,
+            net_traced: false,
+            taken_at_ms,
+        };
+        let start = Instant::now();
+        let mut flashes = Flashes::default();
+        flashes.update(&snap(vec![p(10, 0, 5.0, 1), p(11, 0, 1.0, 2)], 1), start);
+        // The first sample marks nothing as new.
+        assert!(!flashes.active());
+        flashes.update(&snap(vec![p(10, 0, 5.0, 1), p(12, 0, 1.0, 3)], 2), start);
+        assert!(flashes.born.contains_key(&(12, 3)));
+        assert_eq!(flashes.ended.len(), 1);
+        assert_eq!(flashes.ended[0].0.pid, 11);
+        assert_eq!(
+            flashes.ended[0].0.cpu_percent, 0.0,
+            "an ended process uses nothing"
+        );
+        flashes.live = 2;
+        assert!(flashes.color(1, (12, 3), start).is_some());
+        assert!(flashes.color(0, (10, 1), start).is_none());
+        assert!(flashes.color(2, (11, 2), start).is_some());
+        // The same sample again changes nothing; after the flash, all is calm.
+        flashes.update(&snap(vec![p(10, 0, 5.0, 1), p(12, 0, 1.0, 3)], 2), start);
+        assert_eq!(flashes.ended.len(), 1);
+        flashes.update(
+            &snap(vec![p(10, 0, 5.0, 1), p(12, 0, 1.0, 3)], 2),
+            start + FLASH,
+        );
+        assert!(!flashes.active());
     }
 
     #[test]

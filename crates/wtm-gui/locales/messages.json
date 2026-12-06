@@ -13246,5 +13246,53 @@
     "de": "Doppelklicken, um zu diesem Fenster zu wechseln",
     "fr": "Double-cliquez pour passer à cette fenêtre",
     "es": "Haga doble clic para cambiar a esta ventana"
+  },
+  "Highlight new and ending processes": {
+    "tr": "Yeni ve sonlanan işlemleri vurgula",
+    "de": "Neue und endende Prozesse hervorheben",
+    "fr": "Mettre en évidence les processus nouveaux et terminés",
+    "es": "Resaltar procesos nuevos y que terminan"
+  },
+  "New processes flash green and ending ones stay a moment in red": {
+    "tr": "Yeni işlemler yeşil yanıp söner, sonlananlar bir an kırmızı kalır",
+    "de": "Neue Prozesse blinken grün, endende bleiben kurz rot",
+    "fr": "Les nouveaux processus clignotent en vert et ceux qui se terminent restent un instant en rouge",
+    "es": "Los procesos nuevos parpadean en verde y los que terminan quedan un momento en rojo"
+  },
+  "Ends it and starts it again with the same command line": {
+    "tr": "Sonlandırır ve aynı komut satırıyla yeniden başlatır",
+    "de": "Beendet ihn und startet ihn mit derselben Befehlszeile neu",
+    "fr": "Le termine et le relance avec la même ligne de commande",
+    "es": "Lo finaliza y lo vuelve a iniciar con la misma línea de comandos"
+  },
+  "Restart \"{0}\" (PID {1})? It is ended and started again with the same command line. Unsaved data in it will be lost.": {
+    "tr": "\"{0}\" (PID {1}) yeniden başlatılsın mı? Sonlandırılır ve aynı komut satırıyla yeniden başlatılır. Kaydedilmemiş veriler kaybolur.",
+    "de": "„{0}“ (PID {1}) neu starten? Er wird beendet und mit derselben Befehlszeile neu gestartet. Nicht gespeicherte Daten gehen verloren.",
+    "fr": "Redémarrer « {0} » (PID {1}) ? Il est terminé puis relancé avec la même ligne de commande. Les données non enregistrées seront perdues.",
+    "es": "¿Reiniciar \"{0}\" (PID {1})? Se finaliza y se vuelve a iniciar con la misma línea de comandos. Se perderán los datos no guardados."
+  },
+  "Cannot restart {0}: {1}": {
+    "tr": "{0} yeniden başlatılamıyor: {1}",
+    "de": "{0} kann nicht neu gestartet werden: {1}",
+    "fr": "Impossible de redémarrer {0} : {1}",
+    "es": "No se puede reiniciar {0}: {1}"
+  },
+  "Restarted {0}": {
+    "tr": "{0} yeniden başlatıldı",
+    "de": "{0} neu gestartet",
+    "fr": "{0} redémarré",
+    "es": "{0} reiniciado"
+  },
+  "{0} was ended but could not be started again: {1}": {
+    "tr": "{0} sonlandırıldı ancak yeniden başlatılamadı: {1}",
+    "de": "{0} wurde beendet, konnte aber nicht neu gestartet werden: {1}",
+    "fr": "{0} a été terminé mais n'a pas pu être relancé : {1}",
+    "es": "{0} se finalizó pero no se pudo volver a iniciar: {1}"
+  },
+  "Cannot restart {0}: its command line could not be read": {
+    "tr": "{0} yeniden başlatılamıyor: komut satırı okunamadı",
+    "de": "{0} kann nicht neu gestartet werden: Die Befehlszeile ist nicht lesbar",
+    "fr": "Impossible de redémarrer {0} : sa ligne de commande est illisible",
+    "es": "No se puede reiniciar {0}: no se pudo leer su línea de comandos"
   }
 }
