@@ -64,3 +64,8 @@ built locally; they are still in git history if wanted again.
   percentages", like Task Manager's Resource values option.
 - **Fewer details**: the small-window button in the Processes toolbar shows only
   apps with a window and End task, like Task Manager's compact mode.
+- **Highlight**: new processes flash green and ending ones stay a moment in
+  red (Columns > Highlight new and ending processes).
+- **Restart** in the process menu: ends a program and starts its command line again.
+- **Startup timing**: every start writes `%LOCALAPPDATA%\Kestrel\startup.log`
+  with how long each step took.

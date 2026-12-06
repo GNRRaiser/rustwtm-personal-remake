@@ -62,6 +62,7 @@ mod security_view;
 mod sensors;
 mod settings;
 mod sort;
+mod startup_timing;
 mod support_bundle;
 mod theme;
 mod threads_view;
@@ -145,7 +146,9 @@ fn harden() {
 }
 
 fn main() -> eframe::Result {
+    startup_timing::mark("main started");
     i18n::initialize();
+    startup_timing::mark("language loaded");
     let args = launch_arguments(std::env::args().skip(1).collect());
     // A helper copy started through UAC only to open the real Task Manager.
     if args.iter().any(|a| a == wtm_core::task_manager::NATIVE_ARG) {
@@ -197,13 +200,16 @@ fn main() -> eframe::Result {
         } else {
             None
         };
+    startup_timing::mark("single-instance and elevation checks");
     harden();
+    startup_timing::mark("process hardened");
     eframe::run_native(
         "Kestrel",
         options(!background),
         Box::new(move |cc| {
             // Signing out, shutting down or an installer replacing our files
             // closes Kestrel even while it waits in the tray.
+            startup_timing::mark("window and graphics created");
             let ctx = cc.egui_ctx.clone();
             wtm_core::window::watch_session_end(move || tray::request_exit(&ctx));
             Ok(Box::new(app::App::new(cc, background, startup_error)))

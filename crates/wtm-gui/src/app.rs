@@ -597,7 +597,9 @@ impl App {
         crate::backend::register_app_id();
         crate::theme::install_fonts(&cc.egui_ctx);
         crate::theme::AppTheme::load(&cc.egui_ctx).apply(&cc.egui_ctx);
+        crate::startup_timing::mark("fonts and theme loaded");
         let backend = Backend::start(cc.egui_ctx.clone());
+        crate::startup_timing::mark("monitoring started");
         use raw_window_handle::{HasWindowHandle, RawWindowHandle};
         if let Ok(handle) = cc.window_handle()
             && let RawWindowHandle::Win32(w) = handle.as_raw()
@@ -607,6 +609,7 @@ impl App {
                 .store(w.hwnd.get(), std::sync::atomic::Ordering::Relaxed);
         }
         let mut state = UiState::restored(cc.storage);
+        crate::startup_timing::mark("settings restored");
         backend
             .notifications
             .store(state.notifications, std::sync::atomic::Ordering::Relaxed);
@@ -1073,6 +1076,9 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let _language = crate::i18n::scope(self.state.language);
         let ctx = ui.ctx().clone();
+        if crate::startup_timing::pending() {
+            crate::startup_timing::frame(self.backend.data().snapshot.is_some());
+        }
         let App {
             backend,
             state,
