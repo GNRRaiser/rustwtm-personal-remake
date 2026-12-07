@@ -21,6 +21,9 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if (-not $Folder) { $Folder = Join-Path $PSScriptRoot '..\target\release' }
+if (-not (Test-Path -LiteralPath $Folder)) {
+    throw "$Folder does not exist. Build first: cargo build --release"
+}
 
 $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -39,7 +42,9 @@ if (-not $cert) {
 }
 
 # Trust it on this PC: as a root (the chain is valid) and as a publisher.
-$public = Join-Path $PSScriptRoot '..\target\kestrel-personal.cer'
+$target = Join-Path $PSScriptRoot '..\target'
+if (-not (Test-Path -LiteralPath $target)) { New-Item -ItemType Directory -Path $target | Out-Null }
+$public = Join-Path $target 'kestrel-personal.cer'
 Export-Certificate -Cert $cert -FilePath $public -Force | Out-Null
 foreach ($store in 'Root', 'TrustedPublisher') {
     $known = Get-ChildItem "Cert:\LocalMachine\$store" | Where-Object Thumbprint -eq $cert.Thumbprint

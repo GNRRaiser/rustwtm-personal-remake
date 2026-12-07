@@ -2289,5 +2289,7 @@
   "Scans the file of every program running now and lists those without a valid signature. A minute or two.": "Scans the file of every program running now and lists those without a valid signature. A minute or two.",
   "Running programs scan": "Running programs scan",
   "Running programs without a valid signature ({0})": "Running programs without a valid signature ({0})",
-  "Many safe programs are not signed, so this is not a verdict. Check any you do not recognise on VirusTotal.": "Many safe programs are not signed, so this is not a verdict. Check any you do not recognise on VirusTotal."
+  "Many safe programs are not signed, so this is not a verdict. Check any you do not recognise on VirusTotal.": "Many safe programs are not signed, so this is not a verdict. Check any you do not recognise on VirusTotal.",
+  "Windows Security": "Windows Security",
+  "Opens Protection history, where Defender can remove it": "Opens Protection history, where Defender can remove it"
 }

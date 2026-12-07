@@ -347,12 +347,11 @@ pub fn scan_with_clamav(
         "--infected".into(),
         "--no-summary".into(),
     ];
-    args.extend(excluded.iter().filter(|f| !f.trim().is_empty()).map(|f| {
-        format!(
-            "--exclude-dir=^{}",
-            regex_escape(f.trim().trim_end_matches('\\'))
-        )
-    }));
+    for pattern in excluded.iter().filter_map(|f| exclusion_regex(f)) {
+        // An exclusion can name a folder or a single file.
+        args.push(format!("--exclude-dir={pattern}"));
+        args.push(format!("--exclude={pattern}"));
+    }
     args.extend(targets);
     let (code, out) = match run(clamscan, &args, cancel) {
         Ok(r) => r,
@@ -360,6 +359,9 @@ pub fn scan_with_clamav(
     };
     if cancel.load(Ordering::Relaxed) {
         return failed(Engine::ClamAv, "Stopped".into());
+    }
+    if let Some(problem) = clamav_problem(&out) {
+        return failed(Engine::ClamAv, problem);
     }
     // 0: clean, 1: found something, 2: some files could not be read (the
     // rest was still scanned).
@@ -392,6 +394,9 @@ fn clamav_files(clamscan: &Path, files: &[String], cancel: &AtomicBool) -> Outco
         args.append(&mut batch);
         length = 0;
         match run(clamscan, &args, cancel) {
+            Ok((_, out)) if clamav_problem(&out).is_some() => {
+                return failed(Engine::ClamAv, clamav_problem(&out).unwrap_or_default());
+            }
             Ok((Some(0..=2), out)) => detections.extend(parse_clamav(&out)),
             Ok((_, out)) => {
                 error = Some(last_line(&out).unwrap_or_else(|| "ClamAV could not scan".into()));
@@ -407,6 +412,17 @@ fn clamav_files(clamscan: &Path, files: &[String], cancel: &AtomicBool) -> Outco
         detections,
         error,
     }
+}
+
+/// A problem that stops ClamAV from scanning anything, though it still
+/// exits as if only some files could not be read.
+fn clamav_problem(out: &str) -> Option<String> {
+    let lower = out.to_lowercase();
+    (lower.contains("no supported database files found")
+        || lower.contains("can't open file or directory") && lower.contains("database"))
+    .then(|| {
+        "ClamAV has no signatures yet: click Update signatures now (as administrator) first".into()
+    })
 }
 
 /// Where malware usually lands or starts from.
@@ -439,15 +455,82 @@ fn local_drives() -> Vec<String> {
         .collect()
 }
 
-fn regex_escape(text: &str) -> String {
-    let mut out = String::with_capacity(text.len() * 2);
-    for c in text.chars() {
-        if "\\.+*?()|[]{}^$".contains(c) {
-            out.push('\\');
+/// `%VAR%` parts of a Defender exclusion, filled in from the environment.
+fn expand(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(start) = rest.find('%') {
+        let Some(len) = rest[start + 1..].find('%') else {
+            break;
+        };
+        let name = &rest[start + 1..start + 1 + len];
+        match std::env::var(name) {
+            Ok(value) if !name.is_empty() => {
+                out.push_str(&rest[..start]);
+                out.push_str(&value);
+            }
+            _ => out.push_str(&rest[..start + len + 2]),
         }
-        out.push(c);
+        rest = &rest[start + len + 2..];
     }
+    out.push_str(rest);
     out
+}
+
+/// An excluded folder or file as a ClamAV pattern: the path and everything
+/// under it, in any letter case (Windows paths ignore case), with Defender's
+/// `*` and `?` wildcards.
+fn exclusion_regex(folder: &str) -> Option<String> {
+    let path = expand(folder.trim().trim_matches('"'));
+    let path = path.trim_end_matches(['\\', '/']);
+    if path.is_empty() {
+        return None;
+    }
+    let mut out = String::from("^");
+    for c in path.chars() {
+        match c {
+            '*' => out.push_str("[^\\\\]*"),
+            '?' => out.push_str("[^\\\\]"),
+            '/' | '\\' => out.push_str("\\\\"),
+            c if c.is_alphabetic() && c.to_lowercase().ne(c.to_uppercase()) => {
+                out.push('[');
+                out.extend(c.to_lowercase());
+                out.extend(c.to_uppercase());
+                out.push(']');
+            }
+            c if ".+()|[]{}^$".contains(c) => {
+                out.push('\\');
+                out.push(c);
+            }
+            c => out.push(c),
+        }
+    }
+    out.push_str("(\\\\|$)");
+    Some(out)
+}
+
+/// Whether `path` is one of the `excluded` folders or files, or inside one.
+/// Wildcards are not matched: such exclusions only reach ClamAV's own folder
+/// scans.
+pub fn is_excluded(path: &str, excluded: &[String]) -> bool {
+    let path = path.to_lowercase().replace('/', "\\");
+    excluded.iter().any(|folder| {
+        let folder = expand(folder.trim().trim_matches('"'))
+            .to_lowercase()
+            .replace('/', "\\");
+        let folder = folder.trim_end_matches('\\');
+        !folder.is_empty()
+            && !folder.contains(['*', '?'])
+            && path
+                .strip_prefix(folder)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('\\'))
+    })
+}
+
+/// The file on disk behind a finding: Defender names a file inside an
+/// archive as `C:\x.zip->inner.exe`.
+pub fn on_disk(path: &str) -> &str {
+    path.split_once("->").map_or(path, |(outer, _)| outer)
 }
 
 fn clean(engine: Engine) -> Outcome {
@@ -524,29 +607,36 @@ pub fn parse_defender(out: &str) -> Vec<Detection> {
     let mut found = Vec::new();
     let mut threat: Option<String> = None;
     for line in out.lines() {
-        let Some((key, value)) = line.split_once(':') else {
+        let trimmed = line.trim();
+        // The `-----` and `<=====>` rules end one threat's block. Indentation
+        // is not relied on: it may differ between Defender versions.
+        if trimmed.starts_with('-') || trimmed.starts_with('<') {
+            threat = None;
+            continue;
+        }
+        let Some((key, value)) = trimmed.split_once(':') else {
             continue;
         };
-        let (indented, key, value) = (
-            line.starts_with(char::is_whitespace),
-            key.trim(),
-            value.trim(),
-        );
-        if !indented && key == "Threat" {
-            threat = Some(value.to_owned());
-        } else if indented && let Some(threat) = &threat {
+        let (key, value) = (key.trim(), value.trim());
+        match key {
+            "Threat" => threat = (!value.is_empty()).then(|| value.to_owned()),
+            "Resources" => {}
             // `file : C:\x` splits at the first colon only: the drive's
             // colon stays in the value.
-            if !key.is_empty() && !value.is_empty() && !key.contains(' ') {
-                found.push(Detection {
-                    engine: Engine::Defender,
-                    threat: threat.clone(),
-                    kind: key.to_owned(),
-                    path: value.to_owned(),
-                });
+            _ => {
+                if let Some(threat) = &threat
+                    && !key.is_empty()
+                    && !value.is_empty()
+                    && !key.contains(' ')
+                {
+                    found.push(Detection {
+                        engine: Engine::Defender,
+                        threat: threat.clone(),
+                        kind: key.to_owned(),
+                        path: value.to_owned(),
+                    });
+                }
             }
-        } else if !indented && key != "Resources" {
-            threat = None;
         }
     }
     found
@@ -571,6 +661,7 @@ pub fn parse_clamav(out: &str) -> Vec<Detection> {
 /// Lets Defender act on one file it flagged: it quarantines or removes it
 /// as its settings say. `Ok` once the file is gone.
 pub fn defender_remediate(exe: &Path, path: &str) -> Result<(), String> {
+    let path = on_disk(path);
     let never = AtomicBool::new(false);
     let args = ["-Scan", "-ScanType", "3", "-File", path].map(str::to_owned);
     let (code, out) = run(exe, &args, &never)?;
@@ -601,6 +692,7 @@ pub struct Quarantined {
 /// Moves `path` into the quarantine under a name that cannot run, and
 /// notes where it came from beside it.
 pub fn quarantine(path: &str, threat: &str) -> Result<PathBuf, String> {
+    let path = on_disk(path);
     let folder = quarantine_folder();
     std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
     let stamp = SystemTime::now()
@@ -615,11 +707,25 @@ pub fn quarantine(path: &str, threat: &str) -> Result<PathBuf, String> {
         format!("{path}\n{threat}\n"),
     )
     .map_err(|e| e.to_string())?;
-    if let Err(e) = std::fs::rename(path, &target) {
+    if let Err(e) = move_file(Path::new(path), &target) {
         let _ = std::fs::remove_file(target.with_extension("quarantined.txt"));
-        return Err(e.to_string());
+        return Err(e);
     }
     Ok(target)
+}
+
+/// Moves a file, also to another drive (copy, then delete the original;
+/// the copy is removed again when the original cannot be deleted).
+fn move_file(from: &Path, to: &Path) -> Result<(), String> {
+    if std::fs::rename(from, to).is_ok() {
+        return Ok(());
+    }
+    std::fs::copy(from, to).map_err(|e| e.to_string())?;
+    if let Err(e) = std::fs::remove_file(from) {
+        let _ = std::fs::remove_file(to);
+        return Err(e.to_string());
+    }
+    Ok(())
 }
 
 /// What is in Kestrel's quarantine, newest first.
@@ -654,7 +760,7 @@ pub fn restore(item: &Quarantined) -> Result<(), String> {
     if Path::new(&item.original).exists() {
         return Err("A file already exists at its original location".into());
     }
-    std::fs::rename(&item.file, &item.original).map_err(|e| e.to_string())?;
+    move_file(&item.file, Path::new(&item.original))?;
     let _ = std::fs::remove_file(item.file.with_extension("quarantined.txt"));
     Ok(())
 }
@@ -715,7 +821,8 @@ fn update_clamav(clam: &ClamStatus, never: &AtomicBool) -> Result<(), String> {
     let result = run(freshclam, &args, never);
     let _ = std::fs::remove_file(&config);
     match result? {
-        (Some(0), _) => Ok(()),
+        // 1: the signatures were already up to date.
+        (Some(0 | 1), _) => Ok(()),
         (_, out) => Err(last_line(&out).unwrap_or_else(|| "Update failed".into())),
     }
 }
@@ -726,20 +833,26 @@ mod tests {
 
     #[test]
     fn defender_threats_are_read_with_each_resource() {
-        let out = "Scan starting...\r\nScan finished.\r\nScanning C:\\x found 2 threats.\r\n\r\n\
-<===========================LIST OF DETECTED THREATS==========================>\r\n\
------------------------------ Threat information ------------------------------\r\n\
-Threat                  : Virus:DOS/EICAR_Test_File\r\n\
-Resources               : 2 total\r\n\
-    file                : C:\\Users\\me\\Downloads\\eicar.com\r\n\
-    file                : C:\\Users\\me\\Downloads\\eicar copy.com\r\n\
--------------------------------------------------------------------------------\r\n\
------------------------------ Threat information ------------------------------\r\n\
-Threat                  : Trojan:Win32/Wacatac.B!ml\r\n\
-Resources               : 1 total\r\n\
-    startup             : HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\\\bad\r\n\
--------------------------------------------------------------------------------\r\n";
-        let found = parse_defender(out);
+        let out = [
+            "Scan starting...",
+            "Scan finished.",
+            "Scanning C:\\x found 2 threats.",
+            "",
+            "<===========================LIST OF DETECTED THREATS==========================>",
+            "----------------------------- Threat information ------------------------------",
+            "Threat                  : Virus:DOS/EICAR_Test_File",
+            "Resources               : 2 total",
+            "    file                : C:\\Users\\me\\Downloads\\eicar.com",
+            "    file                : C:\\Users\\me\\Downloads\\eicar copy.com",
+            "-------------------------------------------------------------------------------",
+            "----------------------------- Threat information ------------------------------",
+            "Threat                  : Trojan:Win32/Wacatac.B!ml",
+            "Resources               : 1 total",
+            "    startup             : HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\\\bad",
+            "-------------------------------------------------------------------------------",
+        ]
+        .join("\r\n");
+        let found = parse_defender(&out);
         assert_eq!(found.len(), 3, "{found:#?}");
         assert_eq!(found[0].threat, "Virus:DOS/EICAR_Test_File");
         assert_eq!(found[0].path, r"C:\Users\me\Downloads\eicar.com");
@@ -770,6 +883,36 @@ C:\\y.zip: Win.Trojan.Agent-1 FOUND\r\n";
             version_key(Path::new(r"C:\P\4.18.24090.11-0\MpCmdRun.exe")),
             [4, 18, 24090, 11, 0]
         );
-        assert_eq!(regex_escape(r"C:\Games (x)"), r"C:\\Games \(x\)");
+    }
+
+    #[test]
+    fn exclusions_cover_their_folder_in_any_case_but_not_its_neighbours() {
+        let excluded = vec![r"C:\Games\Tools\".to_owned(), r"D:\x.exe".to_owned()];
+        assert!(is_excluded(r"c:\games\tools", &excluded));
+        assert!(is_excluded(r"C:\GAMES\Tools\a\b.exe", &excluded));
+        assert!(!is_excluded(r"C:\Games\ToolsOld\b.exe", &excluded));
+        assert!(is_excluded(r"D:\X.EXE", &excluded));
+        assert_eq!(
+            exclusion_regex(r"C:\A.b\").as_deref(),
+            Some(r"^[cC]:\\[aA]\.[bB](\\|$)")
+        );
+        assert_eq!(
+            exclusion_regex(r"C:\*\x?").as_deref(),
+            Some(r"^[cC]:\\[^\\]*\\[xX][^\\](\\|$)")
+        );
+        assert_eq!(exclusion_regex("  "), None);
+        assert_eq!(on_disk(r"C:\a.zip->b\c.exe"), r"C:\a.zip");
+        assert_eq!(on_disk(r"C:\a.exe"), r"C:\a.exe");
+    }
+
+    #[test]
+    fn a_missing_clamav_database_is_an_error_not_a_clean_result() {
+        assert!(
+            clamav_problem(
+                "LibClamAV Error: cli_loaddbdir(): No supported database files found in C:\\x"
+            )
+            .is_some()
+        );
+        assert!(clamav_problem("C:\\y.exe: Win.Test FOUND").is_none());
     }
 }

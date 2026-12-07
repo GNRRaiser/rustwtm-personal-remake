@@ -11,14 +11,18 @@ Options:
     -NoPull     build what is checked out now, without git pull
     -NoSign     skip scripts\sign-local.ps1
     -Install    the folder Kestrel is installed in (default C:\Program Files\Kestrel)
+    -Rollback   put back the programs the last update replaced, without building
 
 Nothing is stopped or replaced until the build has succeeded, so a failed
-build leaves the running Kestrel as it was.
+build leaves the running Kestrel as it was. The programs an update replaces
+are kept in <Install>\previous; if copying fails part way they are put back,
+and whatever was running is always started again.
 #>
 [CmdletBinding()]
 param(
     [switch]$NoPull,
     [switch]$NoSign,
+    [switch]$Rollback,
     [string]$Install = 'C:\Program Files\Kestrel'
 )
 $ErrorActionPreference = 'Stop'
@@ -30,72 +34,167 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $release = Join-Path $repo 'target\release'
+$previous = Join-Path $Install 'previous'
 $programs = 'kestrel.exe', 'kestrel-service.exe', 'kestrel-cli.exe'
-Set-Location $repo
 
 function Step($text) { Write-Host ''; Write-Host "== $text" -ForegroundColor Cyan }
 
-if (-not $NoPull) {
-    Step 'Getting the latest code'
-    git pull --ff-only
-    if ($LASTEXITCODE -ne 0) { throw 'git pull failed. Nothing was changed.' }
-}
-
-Step 'Building (this can take several minutes)'
-cargo build --release
-if ($LASTEXITCODE -ne 0) { throw 'The build failed. The installed Kestrel was not touched.' }
-
-if (-not $NoSign) {
-    Step 'Signing'
-    & (Join-Path $PSScriptRoot 'sign-local.ps1') -Folder $release
-}
-
-Step 'Stopping Kestrel'
-$service = Get-Service -Name Kestrel -ErrorAction SilentlyContinue
-$serviceWasRunning = $service -and $service.Status -eq 'Running'
-if ($serviceWasRunning) {
-    Stop-Service -Name Kestrel
-    $service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
-    Write-Host 'Service stopped'
-}
-$windows = Get-Process -Name kestrel -ErrorAction SilentlyContinue
-$appWasRunning = [bool]$windows
-if ($windows) {
-    $windows | Stop-Process -Force
-    $windows | Wait-Process -Timeout 15 -ErrorAction SilentlyContinue
-    Write-Host 'Kestrel window closed'
-}
-
-Step "Copying to $Install"
-if (-not (Test-Path -LiteralPath $Install)) {
-    New-Item -ItemType Directory -Path $Install | Out-Null
-}
-foreach ($name in $programs) {
-    $source = Join-Path $release $name
-    if (-not (Test-Path -LiteralPath $source)) { continue }
-    # A program that was just closed can hold its file for a moment.
+# Copies one program, retrying: a program that was just closed can hold its
+# file for a moment.
+function Copy-Program($source, $destination) {
     for ($try = 1; ; $try++) {
         try {
-            Copy-Item -LiteralPath $source -Destination $Install -Force
-            Write-Host "Copied $name"
-            break
+            Copy-Item -LiteralPath $source -Destination $destination -Force
+            return
         } catch {
-            if ($try -ge 5) { throw "Could not replace ${name}: $($_.Exception.Message)" }
+            if ($try -ge 5) { throw }
             Start-Sleep -Seconds 2
         }
     }
 }
 
-Step 'Starting again'
-if ($serviceWasRunning) {
-    Start-Service -Name Kestrel
-    Write-Host 'Service started'
-}
-if ($appWasRunning) {
-    Start-Process -FilePath (Join-Path $Install 'kestrel.exe')
-    Write-Host 'Kestrel opened'
+if ($Rollback) {
+    $from = $previous
+    if (-not (Test-Path -LiteralPath (Join-Path $from 'kestrel.exe'))) {
+        throw "There is nothing to roll back to: $from has no kestrel.exe."
+    }
+} else {
+    foreach ($tool in 'git', 'cargo') {
+        if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
+            throw "$tool was not found. Open the administrator PowerShell as the same Windows user that builds Kestrel."
+        }
+    }
+    $from = $release
+    Push-Location $repo
+    try {
+        if (-not $NoPull) {
+            Step 'Getting the latest code'
+            git pull --ff-only
+            if ($LASTEXITCODE -ne 0) { throw 'git pull failed. Nothing was changed.' }
+        }
+
+        Step 'Building (this can take several minutes)'
+        cargo build --release --workspace
+        if ($LASTEXITCODE -ne 0) { throw 'The build failed. The installed Kestrel was not touched.' }
+    } finally {
+        Pop-Location
+    }
+    foreach ($name in $programs) {
+        if (-not (Test-Path -LiteralPath (Join-Path $release $name))) {
+            throw "The build did not make $name. The installed Kestrel was not touched."
+        }
+    }
+
+    if (-not $NoSign) {
+        Step 'Signing'
+        & (Join-Path $PSScriptRoot 'sign-local.ps1') -Folder $release
+    }
 }
 
-$commit = git log -1 --format='%h %s'
+# The service must run from the folder being updated, or the update would not
+# reach it.
+$serviceInfo = Get-CimInstance Win32_Service -Filter "Name='Kestrel'" -ErrorAction SilentlyContinue
+if ($serviceInfo -and $serviceInfo.PathName -and
+    $serviceInfo.PathName.Trim('"').IndexOf($Install, [StringComparison]::OrdinalIgnoreCase) -lt 0) {
+    Write-Warning "The Kestrel service runs from $($serviceInfo.PathName), not from $Install. It keeps its old program."
+}
+
+Step 'Stopping Kestrel'
+$service = Get-Service -Name Kestrel -ErrorAction SilentlyContinue
+$serviceWasRunning = [bool]($service -and $service.Status -eq 'Running')
+$appWasRunning = $false
+$appArguments = @()
+try {
+    if ($serviceWasRunning) {
+        Stop-Service -Name Kestrel
+        $service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
+        Write-Host 'Service stopped'
+    }
+    # Every kestrel.exe holds its file, so all of them close. Only the main
+    # window opens again (a window that only said a program was blocked does
+    # not), in the tray when it was started with --background.
+    $running = @(Get-CimInstance Win32_Process -Filter "Name='kestrel.exe'" -ErrorAction SilentlyContinue)
+    $main = $running | Where-Object { $_.CommandLine -notmatch '--blocked' } | Select-Object -First 1
+    $appWasRunning = [bool]$main
+    if ($main -and $main.CommandLine -match '--background') { $appArguments = @('--background') }
+    if ($running) {
+        foreach ($process in $running) {
+            Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue
+        }
+        foreach ($process in $running) {
+            Wait-Process -Id $process.ProcessId -Timeout 15 -ErrorAction SilentlyContinue
+        }
+        Write-Host 'Kestrel closed (settings are saved every 30 seconds while it runs)'
+    }
+
+    Step "Copying to $Install"
+    # The service runs as SYSTEM from this folder: keep it one only
+    # administrators can change, as install.ps1 does.
+    $guard = Join-Path $from 'kestrel-service.exe'
+    if (-not (Test-Path -LiteralPath $guard)) { $guard = Join-Path $Install 'kestrel-service.exe' }
+    & $guard prepare-install-dir $Install
+    if ($LASTEXITCODE -ne 0) { throw "Could not make $Install an administrators-only folder. Nothing was replaced." }
+    $stray = Get-ChildItem -LiteralPath $Install -Filter '*.dll' -File -Force
+    if ($stray) {
+        throw "$Install holds DLLs Kestrel does not ship ($($stray.Name -join ', ')). Nothing was replaced."
+    }
+    $backedUp = $false
+    if (-not $Rollback -and (Test-Path -LiteralPath (Join-Path $Install 'kestrel.exe'))) {
+        if (-not (Test-Path -LiteralPath $previous)) {
+            New-Item -ItemType Directory -Path $previous | Out-Null
+        }
+        foreach ($name in $programs) {
+            $old = Join-Path $Install $name
+            if (Test-Path -LiteralPath $old) { Copy-Item -LiteralPath $old -Destination $previous -Force }
+        }
+        $backedUp = $true
+        Write-Host "Kept the programs being replaced in $previous"
+    }
+    try {
+        foreach ($name in $programs) {
+            $source = Join-Path $from $name
+            if (-not (Test-Path -LiteralPath $source)) { continue }
+            Copy-Program $source $Install
+            Write-Host "Copied $name"
+        }
+    } catch {
+        $failure = $_.Exception.Message
+        if ($backedUp) {
+            # A copy that failed part way can leave a broken file, so every
+            # program goes back, not only those already replaced.
+            Write-Warning "Copying failed ($failure). Putting the previous programs back."
+            foreach ($name in $programs) {
+                $old = Join-Path $previous $name
+                if (Test-Path -LiteralPath $old) { Copy-Program $old $Install }
+            }
+        }
+        throw "Could not replace the programs in ${Install}: $failure"
+    }
+} finally {
+    Step 'Starting again'
+    if ($serviceWasRunning) {
+        try {
+            Start-Service -Name Kestrel
+            Write-Host 'Service started'
+        } catch {
+            Write-Warning "The service did not start: $($_.Exception.Message)"
+        }
+    }
+    if ($appWasRunning) {
+        $exe = Join-Path $Install 'kestrel.exe'
+        if ($appArguments) {
+            Start-Process -FilePath $exe -ArgumentList $appArguments
+        } else {
+            Start-Process -FilePath $exe
+        }
+        Write-Host 'Kestrel opened'
+    }
+}
+
 Write-Host ''
-Write-Host "Kestrel is up to date: $commit" -ForegroundColor Green
+if ($Rollback) {
+    Write-Host "Kestrel is back to the programs in $previous" -ForegroundColor Green
+} else {
+    $commit = git -C $repo log -1 --format='%h %s'
+    Write-Host "Kestrel is up to date: $commit" -ForegroundColor Green
+}

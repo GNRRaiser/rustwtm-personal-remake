@@ -13744,5 +13744,17 @@
     "de": "Viele sichere Programme sind nicht signiert, das ist also kein Urteil. Prüfen Sie unbekannte auf VirusTotal.",
     "fr": "Beaucoup de programmes sûrs ne sont pas signés : ce n'est donc pas un verdict. Vérifiez ceux que vous ne reconnaissez pas sur VirusTotal.",
     "es": "Muchos programas seguros no están firmados, así que esto no es un veredicto. Comprueba en VirusTotal los que no reconozcas."
+  },
+  "Windows Security": {
+    "tr": "Windows Güvenliği",
+    "de": "Windows-Sicherheit",
+    "fr": "Sécurité Windows",
+    "es": "Seguridad de Windows"
+  },
+  "Opens Protection history, where Defender can remove it": {
+    "tr": "Defender'ın kaldırabileceği Koruma geçmişini açar",
+    "de": "Öffnet den Schutzverlauf, in dem Defender es entfernen kann",
+    "fr": "Ouvre l'historique de protection, où Defender peut le supprimer",
+    "es": "Abre el Historial de protección, donde Defender puede eliminarlo"
   }
 }

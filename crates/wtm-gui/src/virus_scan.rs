@@ -86,7 +86,11 @@ pub struct View {
     quarantine: Option<Vec<Quarantined>>,
     quarantine_task: Task<Vec<Quarantined>>,
     quarantine_action: Task<String>,
+    /// The VirusTotal address of a file being hashed.
+    lookup: Task<String>,
     message: Option<(bool, String)>,
+    /// An address to open in the browser on the next frame.
+    open_url: Option<String>,
 }
 
 fn now() -> u64 {
@@ -171,6 +175,12 @@ impl View {
             }
             self.quarantine = None;
         }
+        if let Some(url) = self.lookup.poll() {
+            match url {
+                Ok(url) => self.open_url = Some(url),
+                Err(e) => self.message = Some((false, e)),
+            }
+        }
         if let Some(list) = self.quarantine_task.poll() {
             self.quarantine = Some(list.unwrap_or_default());
         }
@@ -195,23 +205,36 @@ impl View {
         let Some(Ok(status)) = self.status.clone() else {
             return;
         };
+        let mut excluded = self.settings.excluded.clone();
+        excluded.extend(antivirus::defender_excluded_folders());
+        // Programs in excluded folders are trusted: neither engine checks them.
+        let kind = match kind {
+            ScanKind::Files(files) => ScanKind::Files(
+                files
+                    .into_iter()
+                    .filter(|f| !antivirus::is_excluded(f, &excluded))
+                    .collect(),
+            ),
+            kind => kind,
+        };
+        // Only Defender's file-by-file scan counts its progress.
         let total = match &kind {
-            ScanKind::Files(files) => files.len(),
+            ScanKind::Files(files) if status.defender.is_some() => files.len(),
             _ => 0,
         };
+        let language = crate::i18n::Language::current();
         let progress = Arc::new(AtomicUsize::new(0));
         let counted = progress.clone();
         let cancel = Arc::new(AtomicBool::new(false));
         let (tx, rx) = mpsc::channel();
         let stop = cancel.clone();
         let clamav = status.clamav.clone().filter(|_| self.settings.use_clamav);
-        let mut excluded = self.settings.excluded.clone();
-        excluded.extend(antivirus::defender_excluded_folders());
         let ctx = ctx.clone();
         // Both engines run side by side; each reports when it is done.
         let spawned = std::thread::Builder::new()
             .name("virus-scan".into())
             .spawn(move || {
+                let _language = crate::i18n::scope(language);
                 let outcomes = std::thread::scope(|scope| {
                     let defender = status.defender.as_ref().map(|d| {
                         let (kind, stop, counted) = (&kind, &stop, &counted);
@@ -277,6 +300,9 @@ impl View {
     /// `programs`: the file and name of every running program, once each.
     pub fn show(&mut self, ui: &mut Ui, programs: &[(String, String)]) {
         self.poll();
+        if let Some(url) = self.open_url.take() {
+            ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+        }
         if self.status.is_none() && !self.status_task.busy() {
             self.status_task.start(ui.ctx(), || Ok(antivirus::status()));
         }
@@ -609,10 +635,26 @@ impl View {
                                 return;
                             }
                             let file = d.kind == "file";
-                            let quarantine = match d.engine {
-                                Engine::Defender => defender_exe.is_some(),
-                                Engine::ClamAv => file,
-                            };
+                            // Defender cleans up its non-file finds (startup
+                            // entries, registry keys) from Windows Security.
+                            let quarantine = file
+                                && match d.engine {
+                                    Engine::Defender => defender_exe.is_some(),
+                                    Engine::ClamAv => true,
+                                };
+                            if !file
+                                && d.engine == Engine::Defender
+                                && ui
+                                    .button(crate::i18n::tr("Windows Security"))
+                                    .on_hover_text(crate::i18n::tr(
+                                        "Opens Protection history, where Defender can remove it",
+                                    ))
+                                    .clicked()
+                            {
+                                ui.ctx().open_url(egui::OpenUrl::new_tab(
+                                    "windowsdefender://threat/",
+                                ));
+                            }
                             if ui
                                 .add_enabled(
                                     quarantine && !self.action.busy(),
@@ -702,25 +744,27 @@ impl View {
         match action {
             Action::Ignore => self.settings.ignored.push((d.threat, d.path)),
             Action::Reveal => {
-                if let Err(e) = crate::backend::reveal(std::path::Path::new(&d.path)) {
+                let path = antivirus::on_disk(&d.path);
+                if let Err(e) = crate::backend::reveal(std::path::Path::new(path)) {
                     self.message = Some((false, e.to_string()));
                 }
             }
             Action::VirusTotal => {
-                let path = d.path.clone();
-                match wtm_sys::filehash::sha256_file(std::path::Path::new(&path)) {
-                    Ok(digest) => {
-                        ui.ctx()
-                            .open_url(egui::OpenUrl::new_tab(crate::backend::virustotal_url(
-                                &wtm_sys::filehash::hex(&digest),
-                            )))
-                    }
-                    Err(e) => self.message = Some((false, e.to_string())),
-                }
+                // A large file takes a while to hash: not on the window's thread.
+                let path = antivirus::on_disk(&d.path).to_owned();
+                self.lookup.start(ui.ctx(), move || {
+                    wtm_sys::filehash::sha256_file(std::path::Path::new(&path))
+                        .map(|digest| {
+                            crate::backend::virustotal_url(&wtm_sys::filehash::hex(&digest))
+                        })
+                        .map_err(|e| e.to_string())
+                });
             }
             Action::Quarantine => {
                 let exe = defender_exe;
+                let language = crate::i18n::Language::current();
                 self.action.start(ui.ctx(), move || {
+                    let _language = crate::i18n::scope(language);
                     let result = match d.engine {
                         Engine::Defender => exe
                             .ok_or_else(|| "Defender not found".to_owned())
@@ -791,7 +835,9 @@ impl View {
                         }
                     });
                 if let Some((item, restore)) = chosen {
+                    let language = crate::i18n::Language::current();
                     self.quarantine_action.start(ui.ctx(), move || {
+                        let _language = crate::i18n::scope(language);
                         if restore {
                             antivirus::restore(&item)
                                 .map(|()| crate::i18n::tr("Restored to its original location").to_owned())

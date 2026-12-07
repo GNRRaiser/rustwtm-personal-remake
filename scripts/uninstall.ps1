@@ -100,7 +100,7 @@ function Remove-KestrelRegistration($Target) {
 }
 
 function Stop-TargetPrograms($Target) {
-    Get-Process -Name 'rustwtm', 'wtm' -ErrorAction SilentlyContinue |
+    Get-Process -Name 'kestrel', 'kestrel-cli' -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -iin @($Target.Gui, $Target.Cli) } |
         Stop-Process -Force
 }

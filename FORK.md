@@ -66,7 +66,9 @@ built locally; they are still in git history if wanted again.
   apps with a window and End task, like Task Manager's compact mode.
 - **Highlight**: new processes flash green and ending ones stay a moment in
   red (Columns > Highlight new and ending processes).
-- **Restart** in the process menu: ends a program and starts its command line again.
+- **Restart** in the process menu: ends a program and starts its command line
+  again. Not offered for service processes (restart those from Services) or
+  for Kestrel itself.
 - **Startup timing**: every start writes `%LOCALAPPDATA%\Kestrel\startup.log`
   with how long each step took.
 - **Service controls in Settings**: install, start, stop and uninstall the
@@ -78,7 +80,11 @@ built locally; they are still in git history if wanted again.
   self-made certificate that only PCs you set up trust.
 - **One-command update**: `scripts/update.ps1` (admin PowerShell) pulls,
   builds, signs, stops the service and Kestrel, copies the programs into
-  `C:\Program Files\Kestrel` and starts again what was running.
+  `C:\Program Files\Kestrel` and starts again what was running. It keeps the
+  replaced programs in `<install>\previous`, puts them back if copying fails,
+  always restarts what it stopped, and `-Rollback` returns to them.
+- **install.ps1** only builds a checkout (`-FromSource`): Kestrel has no
+  releases, and the download would have fetched upstream RustWTM.
 - **Virus scan page**: quick, full and folder scans with Microsoft Defender
   (`MpCmdRun`, threats listed before anything is removed) and ClamAV as a
   second opinion when it is installed. Results offer Quarantine (Defender's,
@@ -88,6 +94,8 @@ built locally; they are still in git history if wanted again.
   default) and is the page's only network use.
 - **Scan running programs** (Virus scan page): checks the file of every
   running program with Defender (three at a time) and ClamAV, and lists the
-  ones without a valid signature.
+  ones without a valid signature. Exclusions (Kestrel's and Defender's) are
+  honoured, a ClamAV without its database reports an error instead of a clean
+  result, and finds inside archives open the archive's location.
 - **Merged RustWTM 0.41.4** (2026-12-07): its audit fixes, without the AI
   assistant and Telegram parts.

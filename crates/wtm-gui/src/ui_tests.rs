@@ -421,6 +421,37 @@ fn cpu_type_menu_sends_tier_selection_and_hides_on_uniform_processors() {
     );
 }
 
+#[test]
+fn restart_is_offered_for_programs_but_not_for_services_or_kestrel() {
+    let shows_restart = |pid: u32, hosted: Vec<String>| {
+        let mut h = Harness::builder()
+            .allow_missing_glyphs()
+            .with_size([600.0, 1200.0])
+            .build_ui_state(
+                move |ui, intents: &mut Vec<Intent>| {
+                    crate::processes::context_menu(
+                        ui,
+                        &ProcessRef {
+                            pid,
+                            create_time: 1,
+                            name: "test.exe".into(),
+                        },
+                        8,
+                        None,
+                        &hosted,
+                        intents,
+                    );
+                },
+                Vec::new(),
+            );
+        h.run();
+        h.query_by_label("Restart").is_some()
+    };
+    assert!(shows_restart(100, Vec::new()));
+    assert!(!shows_restart(100, vec!["Print Spooler".to_owned()]));
+    assert!(!shows_restart(std::process::id(), Vec::new()));
+}
+
 fn target(pid: u32, name: &str) -> ProcessRef {
     ProcessRef::from(&proc(pid, 0, name, 0.0))
 }

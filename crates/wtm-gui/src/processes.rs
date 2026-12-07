@@ -3695,7 +3695,12 @@ pub fn context_menu(
         intents.push(Intent::RestartExplorer);
         ui.close();
     }
+    // A service is restarted from Services: started again from its command
+    // line it would run as a plain program, outside the service manager.
+    // Kestrel cannot start itself again after ending itself.
     if !t.name.eq_ignore_ascii_case("explorer.exe")
+        && hosted.is_empty()
+        && t.pid != std::process::id()
         && ui
             .button(crate::i18n::tr("Restart"))
             .on_hover_text(crate::i18n::tr(

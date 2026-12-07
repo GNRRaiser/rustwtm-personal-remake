@@ -30,9 +30,9 @@
     Does not need administrator rights.
 
 .EXAMPLE
-    .\install.ps1 -Version v0.36.3
+    .\install.ps1 -FromSource C:\Users\me\dev\rustwtm-personal-remake
 
-    Run a local copy from a verified release ZIP or a reviewed checkout.
+    Kestrel publishes no releases, so -FromSource is required.
 #>
 [CmdletBinding()]
 param(
@@ -127,7 +127,7 @@ function Close-TargetGui([string]$Dir, [switch]$Portable) {
     $gui = Join-Path $Dir 'kestrel.exe'
     $cli = Join-Path $Dir 'kestrel-cli.exe'
     $service = Join-Path $Dir 'kestrel-service.exe'
-    $running = @(Get-Process -Name 'rustwtm', 'wtm', 'wtm-service' -ErrorAction SilentlyContinue |
+    $running = @(Get-Process -Name 'kestrel', 'kestrel-cli', 'kestrel-service' -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -iin @($gui, $cli, $service) })
     if ($Portable) {
         if ($running.Count -gt 0) { throw 'Close the Kestrel programs in the portable directory before updating it.' }
@@ -212,6 +212,12 @@ function New-StartMenuShortcut([string]$Target) {
     Write-Step "Created Start Menu shortcut $link"
 }
 
+# Kestrel publishes no releases: the download below would fetch upstream
+# RustWTM, with the online features this fork removed.
+if (-not $FromSource) {
+    throw 'Kestrel has no published releases. Build your checkout instead: .\install.ps1 -FromSource <path to the checkout>'
+}
+
 if (-not $DownloadOnly -and -not (Test-Admin)) {
     throw 'Run this script from an elevated PowerShell (Run as administrator), or use -DownloadOnly.'
 }
@@ -291,8 +297,8 @@ try {
     $config = Join-Path $env:ProgramData 'Kestrel\config.toml'
     Write-Host ''
     Write-Host 'Kestrel is installed.' -ForegroundColor Green
-    Write-Host "  GUI:     Start Menu > Kestrel   (or: rustwtm)"
-    Write-Host "  CLI:     wtm --help"
+    Write-Host "  GUI:     Start Menu > Kestrel   (or: kestrel)"
+    Write-Host "  CLI:     kestrel-cli --help"
     if (-not $NoService) {
         Write-Host "  Config:  $config"
         Write-Host '  New configurations start in dry-run mode. Review the Events tab'
