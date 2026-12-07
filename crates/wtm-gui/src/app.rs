@@ -1985,11 +1985,15 @@ impl eframe::App for App {
                         }
                         crate::settings::Page::Window => {
                             let owner = backend.window.load(std::sync::atomic::Ordering::Relaxed);
-                            if let Some(command) = window_settings(ui, state, &data, owner) {
+                            if let Some(command) = window_settings(ui, state, &data) {
                                 backend.send(command);
                             }
                             if crate::numeric_tray::settings(ui, &mut state.numeric_tray, &data) {
                                 state.tab = Tab::Sensors;
+                            }
+                            // Last, below every setting it saves.
+                            if let Some(command) = backup_options(ui, state, &data, owner) {
+                                backend.send(command);
                             }
                         }
                         crate::settings::Page::Service | crate::settings::Page::File => {
@@ -2830,12 +2834,7 @@ fn theme_settings(ui: &mut Ui) {
 }
 
 /// Preferences of this window (the service's settings follow below them).
-fn window_settings(
-    ui: &mut Ui,
-    state: &mut UiState,
-    data: &Data,
-    owner: isize,
-) -> Option<UiCommand> {
+fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCommand> {
     if let Some(status) = data
         .gui_startup
         .as_ref()
@@ -3082,9 +3081,6 @@ fn window_settings(
             });
         });
     service_options(ui, &mut command);
-    if let Some(restore_command) = backup_options(ui, state, data, owner) {
-        command = Some(restore_command);
-    }
     state.experience.settings(ui);
     command
 }
@@ -6517,7 +6513,7 @@ mod tests {
                 .with_size([1000.0, 1100.0])
                 .build_ui_state(
                     |ui, s: &mut (UiState, Data, Option<UiCommand>)| {
-                        if let Some(command) = window_settings(ui, &mut s.0, &s.1, 0) {
+                        if let Some(command) = window_settings(ui, &mut s.0, &s.1) {
                             s.2 = Some(command);
                         }
                     },
@@ -6584,7 +6580,7 @@ mod tests {
             .with_size([1000.0, 1100.0])
             .build_ui_state(
                 |ui, s: &mut (UiState, Data, Option<UiCommand>)| {
-                    if let Some(command) = window_settings(ui, &mut s.0, &s.1, 0) {
+                    if let Some(command) = window_settings(ui, &mut s.0, &s.1) {
                         s.2 = Some(command);
                     }
                 },
@@ -6625,7 +6621,7 @@ mod tests {
                 .with_size([1000.0, 700.0])
                 .build_ui_state(
                     |ui, s: &mut (UiState, Data, Option<UiCommand>)| {
-                        if let Some(command) = window_settings(ui, &mut s.0, &s.1, 0) {
+                        if let Some(command) = window_settings(ui, &mut s.0, &s.1) {
                             s.2 = Some(command);
                         }
                     },
@@ -6692,7 +6688,7 @@ mod tests {
             .with_size([1000.0, 700.0])
             .build_ui_state(
                 |ui, s: &mut (UiState, Data, Option<UiCommand>)| {
-                    if let Some(command) = window_settings(ui, &mut s.0, &s.1, 0) {
+                    if let Some(command) = window_settings(ui, &mut s.0, &s.1) {
                         s.2 = Some(command);
                     }
                 },
