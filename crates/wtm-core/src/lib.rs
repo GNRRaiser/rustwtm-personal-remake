@@ -2,6 +2,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod antivirus;
 pub mod cleanup;
 pub mod control;
 pub mod devices;

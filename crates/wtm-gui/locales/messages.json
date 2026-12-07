@@ -13354,5 +13354,353 @@
     "de": "Dienst deinstallieren",
     "fr": "Désinstaller le service",
     "es": "Desinstalar servicio"
+  },
+  "Add": {
+    "tr": "Ekle",
+    "de": "Hinzufügen",
+    "fr": "Ajouter",
+    "es": "Añadir"
+  },
+  "Check again": {
+    "tr": "Yeniden denetle",
+    "de": "Erneut prüfen",
+    "fr": "Vérifier à nouveau",
+    "es": "Comprobar de nuevo"
+  },
+  "ClamAV is not installed. Install it from clamav.net to get a second opinion on every scan.": {
+    "tr": "ClamAV yüklü değil. Her taramada ikinci bir görüş için clamav.net adresinden yükleyin.",
+    "de": "ClamAV ist nicht installiert. Installieren Sie es von clamav.net, um bei jedem Scan eine zweite Meinung zu erhalten.",
+    "fr": "ClamAV n'est pas installé. Installez-le depuis clamav.net pour obtenir un second avis à chaque analyse.",
+    "es": "ClamAV no está instalado. Instálalo desde clamav.net para tener una segunda opinión en cada análisis."
+  },
+  "Custom scan": {
+    "tr": "Özel tarama",
+    "de": "Benutzerdefinierter Scan",
+    "fr": "Analyse personnalisée",
+    "es": "Análisis personalizado"
+  },
+  "Defender does not report its progress. A full scan can take an hour or more; you can keep using Kestrel meanwhile.": {
+    "tr": "Defender ilerlemesini bildirmez. Tam tarama bir saat veya daha uzun sürebilir; bu sırada Kestrel'i kullanmaya devam edebilirsiniz.",
+    "de": "Defender meldet keinen Fortschritt. Ein vollständiger Scan kann eine Stunde oder länger dauern; Sie können Kestrel währenddessen weiter verwenden.",
+    "fr": "Defender n'indique pas sa progression. Une analyse complète peut prendre une heure ou plus ; vous pouvez continuer à utiliser Kestrel pendant ce temps.",
+    "es": "Defender no informa de su progreso. Un análisis completo puede tardar una hora o más; mientras tanto puedes seguir usando Kestrel."
+  },
+  "Defender quarantines or removes it, as its settings say": {
+    "tr": "Defender, ayarlarına göre karantinaya alır veya kaldırır",
+    "de": "Defender stellt es unter Quarantäne oder entfernt es, wie in seinen Einstellungen festgelegt",
+    "fr": "Defender le met en quarantaine ou le supprime, selon ses paramètres",
+    "es": "Defender lo pone en cuarentena o lo elimina, según su configuración"
+  },
+  "Defender updates from Microsoft and ClamAV from its official mirror. This is the only thing on this page that uses the internet.": {
+    "tr": "Defender Microsoft'tan, ClamAV resmi yansısından güncellenir. Bu sayfada internet kullanan tek şey budur.",
+    "de": "Defender wird von Microsoft aktualisiert, ClamAV von seinem offiziellen Spiegel. Nur dies nutzt auf dieser Seite das Internet.",
+    "fr": "Defender se met à jour depuis Microsoft et ClamAV depuis son miroir officiel. C'est la seule chose de cette page qui utilise Internet.",
+    "es": "Defender se actualiza desde Microsoft y ClamAV desde su réplica oficial. Es lo único de esta página que usa Internet."
+  },
+  "Defender's own exclusions apply to both scanners. Add folders here that only ClamAV should skip.": {
+    "tr": "Defender'ın kendi dışlamaları iki tarayıcı için de geçerlidir. Yalnızca ClamAV'nin atlaması gereken klasörleri buraya ekleyin.",
+    "de": "Die Ausschlüsse von Defender gelten für beide Scanner. Fügen Sie hier Ordner hinzu, die nur ClamAV überspringen soll.",
+    "fr": "Les exclusions de Defender s'appliquent aux deux analyseurs. Ajoutez ici les dossiers que seul ClamAV doit ignorer.",
+    "es": "Las exclusiones de Defender se aplican a ambos analizadores. Añade aquí las carpetas que solo ClamAV debe omitir."
+  },
+  "Deleted": {
+    "tr": "Silindi",
+    "de": "Gelöscht",
+    "fr": "Supprimé",
+    "es": "Eliminado"
+  },
+  "Every file on every local drive. Can take hours.": {
+    "tr": "Tüm yerel sürücülerdeki tüm dosyalar. Saatler sürebilir.",
+    "de": "Jede Datei auf jedem lokalen Laufwerk. Kann Stunden dauern.",
+    "fr": "Tous les fichiers de tous les disques locaux. Peut prendre des heures.",
+    "es": "Todos los archivos de todas las unidades locales. Puede tardar horas."
+  },
+  "Files only ClamAV flagged are kept here. Defender's quarantine is in Windows Security > Protection history.": {
+    "tr": "Yalnızca ClamAV'nin işaretlediği dosyalar burada tutulur. Defender'ın karantinası Windows Güvenliği > Koruma geçmişi'ndedir.",
+    "de": "Hier liegen Dateien, die nur ClamAV gemeldet hat. Die Quarantäne von Defender finden Sie unter Windows-Sicherheit > Schutzverlauf.",
+    "fr": "Les fichiers signalés uniquement par ClamAV sont conservés ici. La quarantaine de Defender se trouve dans Sécurité Windows > Historique de protection.",
+    "es": "Aquí se guardan los archivos que solo ClamAV marcó. La cuarentena de Defender está en Seguridad de Windows > Historial de protección."
+  },
+  "Folder or file:": {
+    "tr": "Klasör veya dosya:",
+    "de": "Ordner oder Datei:",
+    "fr": "Dossier ou fichier :",
+    "es": "Carpeta o archivo:"
+  },
+  "Folders ClamAV skips": {
+    "tr": "ClamAV'nin atladığı klasörler",
+    "de": "Von ClamAV übersprungene Ordner",
+    "fr": "Dossiers ignorés par ClamAV",
+    "es": "Carpetas que ClamAV omite"
+  },
+  "Found by": {
+    "tr": "Bulan",
+    "de": "Gefunden von",
+    "fr": "Trouvé par",
+    "es": "Detectado por"
+  },
+  "Full scan": {
+    "tr": "Tam tarama",
+    "de": "Vollständiger Scan",
+    "fr": "Analyse complète",
+    "es": "Análisis completo"
+  },
+  "Ignore": {
+    "tr": "Yoksay",
+    "de": "Ignorieren",
+    "fr": "Ignorer",
+    "es": "Ignorar"
+  },
+  "Kestrel quarantine": {
+    "tr": "Kestrel karantinası",
+    "de": "Kestrel-Quarantäne",
+    "fr": "Quarantaine de Kestrel",
+    "es": "Cuarentena de Kestrel"
+  },
+  "Location": {
+    "tr": "Konum",
+    "de": "Ort",
+    "fr": "Emplacement",
+    "es": "Ubicación"
+  },
+  "Looking for virus scanners…": {
+    "tr": "Virüs tarayıcıları aranıyor…",
+    "de": "Virenscanner werden gesucht …",
+    "fr": "Recherche des antivirus…",
+    "es": "Buscando antivirus…"
+  },
+  "Memory, startup locations, Downloads, Desktop and Temp. A few minutes.": {
+    "tr": "Bellek, başlangıç konumları, İndirilenler, Masaüstü ve Temp. Birkaç dakika.",
+    "de": "Arbeitsspeicher, Autostart-Orte, Downloads, Desktop und Temp. Wenige Minuten.",
+    "fr": "Mémoire, emplacements de démarrage, Téléchargements, Bureau et Temp. Quelques minutes.",
+    "es": "Memoria, ubicaciones de inicio, Descargas, Escritorio y Temp. Unos minutos."
+  },
+  "Microsoft Defender was not found on this PC.": {
+    "tr": "Bu bilgisayarda Microsoft Defender bulunamadı.",
+    "de": "Microsoft Defender wurde auf diesem PC nicht gefunden.",
+    "fr": "Microsoft Defender est introuvable sur ce PC.",
+    "es": "No se encontró Microsoft Defender en este PC."
+  },
+  "Moves it into Kestrel's quarantine, where it cannot run": {
+    "tr": "Çalışamayacağı Kestrel karantinasına taşır",
+    "de": "Verschiebt es in die Kestrel-Quarantäne, wo es nicht ausgeführt werden kann",
+    "fr": "Le déplace dans la quarantaine de Kestrel, où il ne peut pas s'exécuter",
+    "es": "Lo mueve a la cuarentena de Kestrel, donde no puede ejecutarse"
+  },
+  "No virus scanner was found to update.": {
+    "tr": "Güncellenecek virüs tarayıcısı bulunamadı.",
+    "de": "Es wurde kein Virenscanner zum Aktualisieren gefunden.",
+    "fr": "Aucun antivirus à mettre à jour n'a été trouvé.",
+    "es": "No se encontró ningún antivirus que actualizar."
+  },
+  "Not removed: {0}": {
+    "tr": "Kaldırılmadı: {0}",
+    "de": "Nicht entfernt: {0}",
+    "fr": "Non supprimé : {0}",
+    "es": "No eliminado: {0}"
+  },
+  "Nothing is quarantined.": {
+    "tr": "Karantinada hiçbir şey yok.",
+    "de": "Nichts ist in Quarantäne.",
+    "fr": "Rien n'est en quarantaine.",
+    "es": "No hay nada en cuarentena."
+  },
+  "Open location": {
+    "tr": "Konumu aç",
+    "de": "Speicherort öffnen",
+    "fr": "Ouvrir l'emplacement",
+    "es": "Abrir ubicación"
+  },
+  "Opens its VirusTotal report in your browser. Only the file's hash is sent.": {
+    "tr": "VirusTotal raporunu tarayıcınızda açar. Yalnızca dosyanın karması gönderilir.",
+    "de": "Öffnet den VirusTotal-Bericht im Browser. Nur der Hash der Datei wird gesendet.",
+    "fr": "Ouvre son rapport VirusTotal dans votre navigateur. Seule l'empreinte du fichier est envoyée.",
+    "es": "Abre su informe de VirusTotal en el navegador. Solo se envía el hash del archivo."
+  },
+  "Quarantined": {
+    "tr": "Karantinaya alındı",
+    "de": "In Quarantäne",
+    "fr": "En quarantaine",
+    "es": "En cuarentena"
+  },
+  "Quick scan": {
+    "tr": "Hızlı tarama",
+    "de": "Schnellscan",
+    "fr": "Analyse rapide",
+    "es": "Análisis rápido"
+  },
+  "Reading the quarantine…": {
+    "tr": "Karantina okunuyor…",
+    "de": "Quarantäne wird gelesen …",
+    "fr": "Lecture de la quarantaine…",
+    "es": "Leyendo la cuarentena…"
+  },
+  "Real-time protection is off or another antivirus is in charge. Scans may not run.": {
+    "tr": "Gerçek zamanlı koruma kapalı veya başka bir antivirüs devrede. Taramalar çalışmayabilir.",
+    "de": "Der Echtzeitschutz ist aus oder ein anderes Antivirenprogramm ist zuständig. Scans laufen möglicherweise nicht.",
+    "fr": "La protection en temps réel est désactivée ou un autre antivirus est actif. Les analyses risquent de ne pas s'exécuter.",
+    "es": "La protección en tiempo real está desactivada u otro antivirus está a cargo. Es posible que los análisis no se ejecuten."
+  },
+  "Removed by Defender": {
+    "tr": "Defender tarafından kaldırıldı",
+    "de": "Von Defender entfernt",
+    "fr": "Supprimé par Defender",
+    "es": "Eliminado por Defender"
+  },
+  "Restore": {
+    "tr": "Geri yükle",
+    "de": "Wiederherstellen",
+    "fr": "Restaurer",
+    "es": "Restaurar"
+  },
+  "Restored to its original location": {
+    "tr": "Özgün konumuna geri yüklendi",
+    "de": "An den ursprünglichen Ort wiederhergestellt",
+    "fr": "Restauré à son emplacement d'origine",
+    "es": "Restaurado en su ubicación original"
+  },
+  "Scan": {
+    "tr": "Tara",
+    "de": "Scannen",
+    "fr": "Analyser",
+    "es": "Analizar"
+  },
+  "Scan for malware with Microsoft Defender and ClamAV": {
+    "tr": "Microsoft Defender ve ClamAV ile kötü amaçlı yazılım tarayın",
+    "de": "Mit Microsoft Defender und ClamAV nach Schadsoftware suchen",
+    "fr": "Rechercher des logiciels malveillants avec Microsoft Defender et ClamAV",
+    "es": "Busca malware con Microsoft Defender y ClamAV"
+  },
+  "Scan settings": {
+    "tr": "Tarama ayarları",
+    "de": "Scan-Einstellungen",
+    "fr": "Paramètres d'analyse",
+    "es": "Configuración del análisis"
+  },
+  "Scan this": {
+    "tr": "Bunu tara",
+    "de": "Dies scannen",
+    "fr": "Analyser ceci",
+    "es": "Analizar esto"
+  },
+  "Scanners": {
+    "tr": "Tarayıcılar",
+    "de": "Scanner",
+    "fr": "Analyseurs",
+    "es": "Analizadores"
+  },
+  "Show them again": {
+    "tr": "Yeniden göster",
+    "de": "Wieder anzeigen",
+    "fr": "Les afficher à nouveau",
+    "es": "Mostrarlos de nuevo"
+  },
+  "Signature age unknown": {
+    "tr": "İmza yaşı bilinmiyor",
+    "de": "Alter der Signaturen unbekannt",
+    "fr": "Âge des signatures inconnu",
+    "es": "Antigüedad de las firmas desconocida"
+  },
+  "Signatures {0} (updated {1} ago)": {
+    "tr": "İmzalar {0} ({1} önce güncellendi)",
+    "de": "Signaturen {0} (vor {1} aktualisiert)",
+    "fr": "Signatures {0} (mises à jour il y a {1})",
+    "es": "Firmas {0} (actualizadas hace {1})"
+  },
+  "Threat": {
+    "tr": "Tehdit",
+    "de": "Bedrohung",
+    "fr": "Menace",
+    "es": "Amenaza"
+  },
+  "Tip: drop a file or folder on this page to fill in the path.": {
+    "tr": "İpucu: yolu doldurmak için bu sayfaya bir dosya veya klasör bırakın.",
+    "de": "Tipp: Ziehen Sie eine Datei oder einen Ordner auf diese Seite, um den Pfad einzutragen.",
+    "fr": "Astuce : déposez un fichier ou un dossier sur cette page pour remplir le chemin.",
+    "es": "Consejo: suelta un archivo o una carpeta en esta página para rellenar la ruta."
+  },
+  "Update signatures now": {
+    "tr": "İmzaları şimdi güncelle",
+    "de": "Signaturen jetzt aktualisieren",
+    "fr": "Mettre à jour les signatures",
+    "es": "Actualizar firmas ahora"
+  },
+  "Update signatures once a day while Kestrel runs": {
+    "tr": "Kestrel çalışırken imzaları günde bir kez güncelle",
+    "de": "Signaturen einmal täglich aktualisieren, während Kestrel läuft",
+    "fr": "Mettre à jour les signatures une fois par jour pendant que Kestrel s'exécute",
+    "es": "Actualizar las firmas una vez al día mientras Kestrel se ejecuta"
+  },
+  "Updating signatures…": {
+    "tr": "İmzalar güncelleniyor…",
+    "de": "Signaturen werden aktualisiert …",
+    "fr": "Mise à jour des signatures…",
+    "es": "Actualizando firmas…"
+  },
+  "Use as a second opinion": {
+    "tr": "İkinci görüş olarak kullan",
+    "de": "Als zweite Meinung verwenden",
+    "fr": "Utiliser comme second avis",
+    "es": "Usar como segunda opinión"
+  },
+  "Virus scan": {
+    "tr": "Virüs taraması",
+    "de": "Virenscan",
+    "fr": "Analyse antivirus",
+    "es": "Análisis antivirus"
+  },
+  "{0} could not finish: {1}": {
+    "tr": "{0} tamamlanamadı: {1}",
+    "de": "{0} konnte nicht abschließen: {1}",
+    "fr": "{0} n'a pas pu terminer : {1}",
+    "es": "{0} no pudo terminar: {1}"
+  },
+  "{0} findings are ignored": {
+    "tr": "{0} bulgu yoksayılıyor",
+    "de": "{0} Funde werden ignoriert",
+    "fr": "{0} détections sont ignorées",
+    "es": "Se ignoran {0} detecciones"
+  },
+  "{0} ignored findings are hidden": {
+    "tr": "Yoksayılan {0} bulgu gizlendi",
+    "de": "{0} ignorierte Funde sind ausgeblendet",
+    "fr": "{0} détections ignorées sont masquées",
+    "es": "{0} detecciones ignoradas están ocultas"
+  },
+  "{0} results ({1})": {
+    "tr": "{0} sonuçları ({1})",
+    "de": "Ergebnisse: {0} ({1})",
+    "fr": "Résultats : {0} ({1})",
+    "es": "Resultados: {0} ({1})"
+  },
+  "{0} running for {1}…": {
+    "tr": "{0} {1} süredir çalışıyor…",
+    "de": "{0} läuft seit {1} …",
+    "fr": "{0} en cours depuis {1}…",
+    "es": "{0} en curso desde hace {1}…"
+  },
+  "{0}: no threats found": {
+    "tr": "{0}: tehdit bulunamadı",
+    "de": "{0}: keine Bedrohungen gefunden",
+    "fr": "{0} : aucune menace trouvée",
+    "es": "{0}: no se encontraron amenazas"
+  },
+  "{0}: signatures are up to date": {
+    "tr": "{0}: imzalar güncel",
+    "de": "{0}: Signaturen sind aktuell",
+    "fr": "{0} : signatures à jour",
+    "es": "{0}: las firmas están actualizadas"
+  },
+  "{0}: update failed: {1}": {
+    "tr": "{0}: güncelleme başarısız: {1}",
+    "de": "{0}: Aktualisierung fehlgeschlagen: {1}",
+    "fr": "{0} : échec de la mise à jour : {1}",
+    "es": "{0}: la actualización falló: {1}"
+  },
+  "{0}: {1} threats found": {
+    "tr": "{0}: {1} tehdit bulundu",
+    "de": "{0}: {1} Bedrohungen gefunden",
+    "fr": "{0} : {1} menaces trouvées",
+    "es": "{0}: {1} amenazas encontradas"
   }
 }

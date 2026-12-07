@@ -42,10 +42,11 @@ enum Tab {
     Cores,
     AppPower,
     Toolkit,
+    VirusScan,
 }
 
 /// Navigation follows the task: observe, protect, inspect the system, configure.
-const NAV: [(Tab, crate::navigation::Icon, &str); 23] = {
+const NAV: [(Tab, crate::navigation::Icon, &str); 24] = {
     use crate::navigation::Icon as I;
     [
         (Tab::Overview, I::Overview, "Overview"),
@@ -68,6 +69,7 @@ const NAV: [(Tab, crate::navigation::Icon, &str); 23] = {
         (Tab::Users, I::Users, "Users"),
         (Tab::Network, I::Network, "Network"),
         (Tab::Ports, I::Ports, "Ports"),
+        (Tab::VirusScan, I::Shield, "Virus scan"),
         (Tab::Toolkit, I::Toolkit, "Toolkit"),
         (Tab::Settings, I::Settings, "Settings"),
         (Tab::About, I::About, "About"),
@@ -340,6 +342,9 @@ impl Tab {
             Self::Toolkit => crate::i18n::tr(
                 "Scan risks, clean caches, apply reversible tweaks and repair Windows",
             ),
+            Self::VirusScan => {
+                crate::i18n::tr("Scan for malware with Microsoft Defender and ClamAV")
+            }
             Self::Settings => crate::i18n::tr("Make Kestrel work the way you do"),
             Self::About => crate::i18n::tr("Built for a responsive Windows PC"),
         }
@@ -479,6 +484,7 @@ struct UiState {
     history_incidents: bool,
     packages: crate::packages::View,
     toolkit: crate::toolkit_view::View,
+    virus_scan: crate::virus_scan::View,
     applications_page: u8,
     file_locks: crate::file_locks::View,
     disks_locks: bool,
@@ -681,6 +687,7 @@ struct Prefs {
     process_heat: bool,
     process_percent: bool,
     process_highlight: bool,
+    virus_scan: crate::virus_scan::Settings,
     process_stripes: bool,
     process_descriptions: bool,
     process_hold_sorting: bool,
@@ -786,6 +793,7 @@ impl UiState {
             process_heat: p.heat,
             process_percent: p.percent,
             process_highlight: p.highlight,
+            virus_scan: self.virus_scan.settings.clone(),
             process_stripes: p.stripes,
             process_descriptions: p.descriptive_names,
             process_hold_sorting: p.hold_sorting,
@@ -848,6 +856,7 @@ impl UiState {
         p.heat = prefs.process_heat;
         p.percent = prefs.process_percent;
         p.highlight = prefs.process_highlight;
+        self.virus_scan.settings = prefs.virus_scan;
         p.stripes = prefs.process_stripes;
         p.descriptive_names = prefs.process_descriptions;
         p.hold_sorting = prefs.process_hold_sorting;
@@ -879,6 +888,7 @@ impl Default for UiState {
             history_incidents: false,
             packages: crate::packages::View::default(),
             toolkit: crate::toolkit_view::View::default(),
+            virus_scan: crate::virus_scan::View::default(),
             applications_page: 0,
             disks_locks: false,
             devices: crate::devices::View::default(),
@@ -1076,6 +1086,7 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let _language = crate::i18n::scope(self.state.language);
         let ctx = ui.ctx().clone();
+        self.state.virus_scan.background(&ctx);
         if crate::startup_timing::pending() {
             crate::startup_timing::frame(self.backend.data().snapshot.is_some());
         }
@@ -1163,9 +1174,14 @@ impl eframe::App for App {
         if let Some(path) =
             ctx.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_path_buf()))
         {
-            state.tab = Tab::Disks;
-            state.disks_locks = true;
-            state.file_locks.dropped(&path, &ctx);
+            if state.tab == Tab::VirusScan {
+                // Dropped on the Virus scan page: that is what to scan.
+                state.virus_scan.dropped(&path);
+            } else {
+                state.tab = Tab::Disks;
+                state.disks_locks = true;
+                state.file_locks.dropped(&path, &ctx);
+            }
         }
 
         // Before the pages: a text field that Esc just left keeps it.
@@ -1853,6 +1869,7 @@ impl eframe::App for App {
                         service_cmds.extend(cmds);
                         intents.extend(more);
                     }
+                    Tab::VirusScan => state.virus_scan.show(ui),
                     Tab::Toolkit => {
                         let procs = data
                             .snapshot

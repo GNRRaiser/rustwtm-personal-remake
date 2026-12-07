@@ -71,6 +71,7 @@ mod tray;
 #[cfg(test)]
 mod ui_tests;
 mod views;
+mod virus_scan;
 mod windows_view;
 mod workspace_inspector;
 

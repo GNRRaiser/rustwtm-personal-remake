@@ -79,3 +79,10 @@ built locally; they are still in git history if wanted again.
 - **One-command update**: `scripts/update.ps1` (admin PowerShell) pulls,
   builds, signs, stops the service and Kestrel, copies the programs into
   `C:\Program Files\Kestrel` and starts again what was running.
+- **Virus scan page**: quick, full and folder scans with Microsoft Defender
+  (`MpCmdRun`, threats listed before anything is removed) and ClamAV as a
+  second opinion when it is installed. Results offer Quarantine (Defender's,
+  or Kestrel's own in `%ProgramData%\Kestrel\Quarantine` for ClamAV-only
+  finds), Ignore, Open location and VirusTotal. "Update signatures now" runs
+  Defender's and ClamAV's own updaters; a daily update is opt-in (off by
+  default) and is the page's only network use.
