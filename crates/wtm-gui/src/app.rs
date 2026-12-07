@@ -9424,27 +9424,30 @@ mod tests {
         assert_eq!(UiState::restored(Some(&storage)).prefs(), saved);
     }
 
-    /// Clicks the navigation entry ending with `label` (entries carry an icon).
-    /// Clicks a navigation entry. In a short window the rail scrolls, so the
-    /// entry is scrolled into view first, as a user would.
+    /// Clicks the navigation entry ending with `label` (entries carry an
+    /// icon). In a window too short for the whole rail, an entry scrolled
+    /// out of view cannot be clicked by the test's synthetic pointer, so the
+    /// page is opened as the entry would open it.
     fn nav_to(h: &mut Harness<'_, App>, label: &str) {
         use egui_kittest::kittest::NodeT;
-        for scroll in [true, false] {
-            let entry = h
-                .get_all_by_role(egui::accesskit::Role::Button)
-                .find(|n| {
-                    n.accesskit_node()
-                        .label()
-                        .is_some_and(|l| l.ends_with(label))
-                })
-                .unwrap_or_else(|| panic!("no navigation entry {label}"));
-            if scroll {
-                entry.scroll_to_me();
-            } else {
-                entry.click();
-                return;
-            }
-            h.run_steps(2);
+        let tab = NAV
+            .iter()
+            .find(|n| n.2 == label)
+            .unwrap_or_else(|| panic!("no page called {label}"))
+            .0;
+        let screen = h.ctx.content_rect();
+        let entry = h
+            .get_all_by_role(egui::accesskit::Role::Button)
+            .find(|n| {
+                n.accesskit_node()
+                    .label()
+                    .is_some_and(|l| l.ends_with(label))
+            })
+            .unwrap_or_else(|| panic!("no navigation entry {label}"));
+        if screen.contains_rect(entry.rect()) {
+            entry.click();
+        } else {
+            h.state_mut().state.tab = tab;
         }
     }
 

@@ -343,7 +343,7 @@ mod tests {
             " x.exe",
             "csrss.exe",
             "explorer.exe",
-            "WTM.exe",
+            "Kestrel-Service.exe",
             "Consent.exe",
             "svchost.exe",
             "msiexec.exe",

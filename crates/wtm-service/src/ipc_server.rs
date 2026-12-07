@@ -250,7 +250,7 @@ impl<T: Serialize + ?Sized> Serialize for Borrowed<'_, T> {
 
 const SNAPSHOT: (u32, &str) = (1, "Snapshot");
 const STATUS: (u32, &str) = (2, "Status");
-const RECENT: (u32, &str) = (10, "Recent");
+const RECENT: (u32, &str) = (9, "Recent");
 
 fn borrowed<'a, T: ?Sized>((index, variant): (u32, &'static str), value: &'a T) -> Borrowed<'a, T> {
     Borrowed {

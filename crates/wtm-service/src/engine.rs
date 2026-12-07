@@ -1297,7 +1297,7 @@ mod tests {
         let count: usize = alert.message.split(' ').next().unwrap().parse().unwrap();
         assert!((10..=12).contains(&count), "{alert:?}");
         assert!(
-            alert.message.contains("started by wtm_service"),
+            alert.message.contains("started by kestrel_service"),
             "{alert:?}"
         );
         drop(copies);
