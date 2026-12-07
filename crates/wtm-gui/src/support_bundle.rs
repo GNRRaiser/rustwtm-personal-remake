@@ -181,12 +181,22 @@ impl Redaction<'_> {
         if !self.keep_names_and_paths {
             text = command_patterns(&text);
             text = paths(&text);
-            text = exe_names(&text);
-            for name in self.names.iter().filter(|n| n.chars().count() >= 3) {
+            // Known names longest first, before `exe_names` cuts a name with
+            // spaces at them, and before a name that starts a longer one
+            // hides only its beginning.
+            let mut names: Vec<&str> = self
+                .names
+                .iter()
+                .copied()
+                .filter(|n| n.chars().count() >= 3)
+                .collect();
+            names.sort_by_key(|n| std::cmp::Reverse(n.chars().count()));
+            for name in names {
                 // Anywhere, not only as a word: a name glued to other text
                 // is still hidden, at the cost of some log targets.
                 text = replace_ignore_case(&text, name, "<process>");
             }
+            text = exe_names(&text);
         }
         text
     }
@@ -540,7 +550,10 @@ fn build_with(input: &Input<'_>, options: Options, account: Account) -> String {
         } else {
             "WARN"
         };
-        line(&format!("{when} {level} {}", r.apply(&e.message)));
+        // First line only, as for the status: a failed reload's message
+        // goes on to quote the configuration file.
+        let first = e.message.lines().next().unwrap_or_default();
+        line(&format!("{when} {level} {}", r.apply(first)));
     }
     line("");
     line("== Service log (warnings and errors, newest file) ==");
@@ -1200,5 +1213,78 @@ mod tests {
         assert_eq!(r.apply("throttled Çizim"), "throttled <process>");
         assert_eq!(r.apply("İREM"), "<process>");
         assert_eq!(replace_ignore_case("abc", "", "x"), "abc");
+    }
+
+    fn bundle_of_events(events: &[Event], names: Vec<&str>) -> String {
+        let input = Input {
+            diagnostics: String::new(),
+            engine: "service",
+            gui_elevated: false,
+            service_error: None,
+            status: None,
+            events: events.iter().collect(),
+            names,
+            log: LogTail::Lines(vec![]),
+            created: String::new(),
+        };
+        build_with(&input, Options::default(), account())
+    }
+
+    #[test]
+    fn reload_errors_and_spaced_or_prefixed_names_stay_hidden() {
+        let msg = "config reload failed, keeping previous: TOML parse error at line 5, column 11
+  |
+5 | cmdline = \"vitest\"
+";
+        let t = bundle_of_events(&[event(EventLevel::Warn, None, msg)], vec![]);
+        assert!(!t.contains("vitest") && !t.contains("5 | "), "{t}");
+        assert!(
+            t.contains(
+                "config reload failed, keeping previous: TOML parse error at line 5, column 11"
+            ),
+            "{t}"
+        );
+        let t = bundle_of_events(
+            &[event(EventLevel::Error, None, "disk nearly full")],
+            vec![],
+        );
+        assert!(t.contains("ERROR disk nearly full"), "{t}");
+        let t = bundle_of_events(
+            &[event(
+                EventLevel::Warn,
+                None,
+                "ended ADOBE desktop service.exe (pid 42)",
+            )],
+            vec!["Adobe Desktop Service.exe"],
+        );
+        assert!(t.contains("ended <process> (pid 42)"), "{t}");
+        let t = bundle_of_events(
+            &[event(
+                EventLevel::Warn,
+                None,
+                "vmmemWSL and vmmem hold 8 GiB",
+            )],
+            vec!["vmmem", "vmmemWSL"],
+        );
+        assert!(t.contains("<process> and <process> hold 8 GiB"), "{t}");
+        let t = bundle_of_events(
+            &[event(
+                EventLevel::Warn,
+                None,
+                r"cannot read D:\Apps\Creative Cloud.exe now",
+            )],
+            vec!["Creative Cloud.exe"],
+        );
+        assert!(!t.contains("Creative") && !t.contains("Apps"), "{t}");
+        // A known name at the end of a path with a space in a folder.
+        let t = bundle_of_events(
+            &[event(
+                EventLevel::Warn,
+                None,
+                r"cannot read D:\Clients\Acme Corp\tool.exe now",
+            )],
+            vec!["tool.exe"],
+        );
+        assert!(!t.contains("Corp") && !t.contains("Acme"), "{t}");
     }
 }

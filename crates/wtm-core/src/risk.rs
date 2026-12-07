@@ -155,6 +155,12 @@ fn windir_lower() -> String {
         .to_lowercase()
 }
 
+/// Whether `path` is `dir` or inside it, by whole path components and
+/// ignoring case: `C:\WindowsUpdate` is not inside `C:\Windows`.
+fn is_within(path: &str, dir: &str) -> bool {
+    Path::new(&path.to_lowercase()).starts_with(dir.to_lowercase())
+}
+
 fn is_self_path(path: &str) -> bool {
     let Ok(exe) = std::env::current_exe() else {
         return false;
@@ -162,16 +168,14 @@ fn is_self_path(path: &str) -> bool {
     let Some(dir) = exe.parent() else {
         return false;
     };
-    path.to_lowercase()
-        .starts_with(&dir.to_string_lossy().to_lowercase())
+    is_within(path, &dir.to_string_lossy())
 }
 
 fn is_removable_target(path: &str) -> bool {
     if path.is_empty() || is_self_path(path) {
         return false;
     }
-    let lower = path.to_lowercase();
-    if lower.starts_with(&windir_lower()) {
+    if is_within(path, &windir_lower()) {
         return false;
     }
     Path::new(path).is_file()
@@ -192,7 +196,7 @@ pub fn assess_process_risk(
     }
     let stem = name.strip_suffix(".exe").unwrap_or(name).to_lowercase();
     let lower = exe_path.to_lowercase();
-    if SYSTEM_PROCESS_NAMES.contains(&stem.as_str()) && !lower.starts_with(&windir_lower()) {
+    if SYSTEM_PROCESS_NAMES.contains(&stem.as_str()) && !is_within(exe_path, &windir_lower()) {
         return (
             RiskLevel::Suspicious,
             "Imitates a Windows system process name outside the Windows directory".into(),
@@ -801,6 +805,14 @@ mod tests {
             Some(&Signature::Unsigned),
         );
         assert_eq!(level, RiskLevel::Suspicious);
+    }
+
+    #[test]
+    fn folder_checks_respect_path_boundaries() {
+        assert!(is_within(r"C:\Windows\System32\svchost.exe", r"c:\windows"));
+        assert!(is_within(r"c:\WINDOWS\x.exe", r"C:\Windows\"));
+        assert!(!is_within(r"C:\WindowsUpdate\svchost.exe", r"c:\windows"));
+        assert!(!is_within(r"C:\Windows.old\svchost.exe", r"c:\windows"));
     }
 
     #[test]

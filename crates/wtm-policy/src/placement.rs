@@ -710,7 +710,12 @@ fn shares(total: usize, weights: &[u32]) -> Vec<usize> {
     }
     let mut left = total.saturating_sub(out.iter().sum::<usize>());
     let mut order: Vec<usize> = (0..weights.len()).collect();
-    order.sort_by_key(|&i| std::cmp::Reverse((total64 * u64::from(weights[i])) % sum));
+    // By how far each falls short of its exact share now: a member already
+    // raised to one is past its fraction and comes last.
+    order.sort_by_key(|&i| {
+        let exact = i128::from(total64 * u64::from(weights[i]));
+        std::cmp::Reverse(exact - out[i] as i128 * i128::from(sum))
+    });
     for i in order {
         if left == 0 {
             break;
@@ -990,6 +995,11 @@ impl Placer {
                               why: &mut Vec<Why>,
                               strict: &mut bool| {
                 if next == *allowed {
+                    // Same processors, but a strict entry still makes them hard affinity.
+                    if entry_strict && !*strict {
+                        why.push(reason);
+                        *strict = true;
+                    }
                     return;
                 }
                 if next.is_empty() {
@@ -1606,5 +1616,106 @@ mod tests {
             "{:?}",
             plan.notes
         );
+    }
+
+    #[test]
+    fn a_strict_entry_on_the_same_cores_stays_strict() {
+        let world = World::new(vec![proc(10, 1, "game.exe"), proc(20, 1, "obs64.exe")]);
+        let run = |toml: &str| {
+            let mut placer = Placer::new(config(toml));
+            world.plan(&mut placer, Instant::now()).placements[&(10, 10)].clone()
+        };
+        let split = |strict: bool| {
+            format!(
+                "[[separate]]
+name = \"Split\"
+apps = [\"game.exe\", \"obs64.exe\"]
+hold_secs = 0
+strict = {strict}
+
+"
+            )
+        };
+        let pin = |strict: bool| {
+            format!(
+                "[[pin]]
+name = \"Game\"
+match = {{ name = \"game.exe\" }}
+cores = \"performance\"
+strict = {strict}
+"
+            )
+        };
+        let both = |a, b| format!("{}{}", split(a), pin(b));
+        // Reproduction.
+        let p = run(&both(false, true));
+        assert!(p.strict);
+        assert_eq!(
+            p.why,
+            [Why::Separated("Split".into()), Why::Pinned("Game".into())]
+        );
+        // A non-strict pin on the same set is still a no-op.
+        let p = run(&both(false, false));
+        assert!(!p.strict);
+        assert_eq!(p.why, [Why::Separated("Split".into())]);
+        // Already strict: the pin adds nothing.
+        let p = run(&both(true, true));
+        assert!(p.strict);
+        assert_eq!(p.why, [Why::Separated("Split".into())]);
+        // Reserve then strict pin on the same two cores.
+        let p = run("[[reserve_cores]]
+name = \"R\"
+app = \"game.exe\"
+cores = 2
+
+[[pin]]
+name = \"Game\"
+match = { name = \"game.exe\" }
+cores = 2
+strict = true
+");
+        assert!(p.strict, "{p:?}");
+    }
+
+    #[test]
+    fn shares_never_give_a_lighter_weight_more() {
+        assert_eq!(shares(4, &[1, 2, 2]), [1, 2, 1]);
+        assert_eq!(shares(6, &[1, 4, 4]), [1, 3, 2]);
+        for (t, w, e) in [
+            (8, vec![1, 1], vec![4, 4]),
+            (8, vec![3, 1], vec![6, 2]),
+            (5, vec![1, 1, 1], vec![2, 2, 1]),
+            (3, vec![100, 1], vec![2, 1]),
+            (2, vec![1, 1], vec![1, 1]),
+            (8, vec![1, 3], vec![2, 6]),
+            (3, vec![1, 1, 100], vec![1, 1, 1]),
+            (10, vec![1, 1, 1], vec![4, 3, 3]),
+        ] {
+            assert_eq!(shares(t, &w), e, "{t} {w:?}");
+        }
+        for total in 2..=24usize {
+            for w in [
+                [1u32, 2, 2],
+                [1, 4, 4],
+                [5, 1, 1],
+                [1, 1, 9],
+                [2, 3, 7],
+                [100, 1, 1],
+            ] {
+                if total < w.len() {
+                    continue;
+                }
+                let out = shares(total, &w);
+                assert_eq!(out.iter().sum::<usize>(), total, "{total} {w:?} {out:?}");
+                assert!(out.iter().all(|&n| n >= 1), "{total} {w:?} {out:?}");
+                for i in 0..3 {
+                    for j in 0..3 {
+                        if w[i] > w[j] {
+                            assert!(out[i] >= out[j], "{total} {w:?} {out:?}");
+                        }
+                    }
+                }
+            }
+        }
     }
 }

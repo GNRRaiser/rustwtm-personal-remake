@@ -6,6 +6,64 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.41.4] - 2026-12-05
+
+[Release scope and validation](docs/0.41.4-review.md)
+
+Fixes found by an evidence-led audit: every fix below was first reproduced
+by a test on 0.41.3, and nearly all are covered by a test now.
+
+### Changed
+
+- **Stricter kill and rule guards**: A `[[kill]]` entry or a `[[rule]]`
+  that ends programs, whose name matches every program, is refused when its
+  command line is only wildcards with a `*` (such as `?*`), as `**` already
+  was. A rule with `cpu_cap_relative` now needs `when.cpu_above` above 0.
+  A configuration that relied on either is not loaded; the previous one
+  stays in force.
+- **Cleanup and junctions**: A cleanup folder that is itself a junction or
+  link (for example a cache moved to another drive) is skipped, like the
+  links inside cleanup folders already were.
+
+### Fixed
+
+- **Process trees**: Ending the tree of a protected process (such as
+  `wtm kill -t services`) no longer ends the processes under it.
+- **Disk cleanup**: A cleanup folder that was a junction could lead the
+  cleanup to delete files in the folder it pointed to.
+- **Windows tweaks**: A tweak that failed partway (an administrator-only
+  setting without elevation) left the settings it had already changed
+  without a backup, so they could not be undone. A tweak that changed
+  nothing no longer offers an undo.
+- **Security scan**: A system process name in a folder such as
+  `C:\WindowsUpdate` was taken as inside the Windows folder, and a folder
+  next to RustWTM's own as RustWTM; both are judged by whole folder names
+  now.
+- **Secrets and names leaving the PC**: Quoted secret values
+  (`--password="…"`, `Password='…'`) are masked; the assistant's default
+  question about a process masks the account name like the facts; the
+  support bundle hides process names that contain spaces or start a
+  longer name, and no longer quotes the configuration file through a
+  failed reload's event.
+- **Core placement**: A strict `[[pin]]` on the cores another entry had
+  already given the app now applies hard affinity, and a separation group
+  no longer gives a lighter-weighted app more cores than heavier ones.
+- **Telegram bot**: A batch of long alerts, or a reply echoing a long
+  process or service name, could exceed Telegram's limit and was never
+  sent; CPU that could not be measured showed as `NaN%`.
+  `telegram.toml` errors on a key at the start of a line named the line
+  before it.
+- **Processes**: A user row's PID and start time came from an arbitrary
+  app instead of the user's oldest process; an app row was labelled
+  Suspended when only its oldest process was, and Not responding only when
+  its oldest process was.
+- **Display**: Sizes and bit rates just under the next unit read as
+  `1024 KiB` or `1000 kbit/s`; integrity levels between the known ones
+  sorted above Protected; a search that hid every package update said all
+  packages were up to date.
+- **Documentation**: `protect_foreground` is documented under
+  `[governor]`, where it is read.
+
 ## [0.41.3] - 2026-12-01
 
 [Release scope and validation](docs/0.41.3-review.md)

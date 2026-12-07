@@ -286,7 +286,15 @@ pub fn format_bytes(n: f64) -> String {
     let sign = if n < 0.0 { "-" } else { "" };
     let mut v = n.abs();
     let mut unit = 0;
-    while v >= 1024.0 && unit < UNITS.len() - 1 {
+    // By the value as shown: 1023.7 B would print as "1024 B".
+    let shown = |v: f64, unit: usize| {
+        if unit == 0 {
+            v.round()
+        } else {
+            (v * 10.0).round() / 10.0
+        }
+    };
+    while shown(v, unit) >= 1024.0 && unit < UNITS.len() - 1 {
         v /= 1024.0;
         unit += 1;
     }
@@ -450,5 +458,14 @@ mod tests {
         p.net_rx_rate = f64::NEG_INFINITY;
         p.net_tx_rate = -10.0;
         assert_eq!(p.net_rate(), 0.0);
+    }
+
+    #[test]
+    fn sizes_just_under_the_next_unit_move_up() {
+        assert_eq!(format_bytes(1023.4), "1023 B");
+        assert_eq!(format_bytes(1023.7), "1.0 KiB");
+        assert_eq!(format_bytes(1_048_524.0), "1023.9 KiB");
+        assert_eq!(format_bytes(1_048_575.0), "1.0 MiB");
+        assert_eq!(format_bytes(-1023.7), "-1.0 KiB");
     }
 }

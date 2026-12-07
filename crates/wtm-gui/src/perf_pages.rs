@@ -54,11 +54,13 @@ pub fn bits(per_second: f64) -> String {
     } else {
         0.0
     };
-    let (value, unit) = if v >= 1e9 {
+    // By the value as shown: 999,960 bit/s would print as "1000 kbit/s".
+    let shown = |x: f64| (x * 10.0).round() / 10.0;
+    let (value, unit) = if shown(v / 1e6) >= 1e3 {
         (v / 1e9, "Gbit/s")
-    } else if v >= 1e6 {
+    } else if shown(v / 1e3) >= 1e3 {
         (v / 1e6, "Mbit/s")
-    } else if v >= 1e3 {
+    } else if shown(v) >= 1e3 {
         (v / 1e3, "kbit/s")
     } else {
         (v, "bit/s")
@@ -1319,5 +1321,26 @@ mod tests {
         assert_eq!(bits(f64::INFINITY), "0 bit/s");
         assert_eq!(bits(-100.0), "0 bit/s");
         assert_eq!(bits(1e9), "1 Gbit/s");
+    }
+
+    #[test]
+    fn bit_rates_move_up_a_unit_when_they_round_to_1000() {
+        for (v, e) in [
+            (0.0, "0 bit/s"),
+            (512.0, "512 bit/s"),
+            (999.94, "999.9 bit/s"),
+            (999.96, "1 kbit/s"),
+            (1000.0, "1 kbit/s"),
+            (999_940.0, "999.9 kbit/s"),
+            (999_960.0, "1 Mbit/s"),
+            (866.7e6, "866.7 Mbit/s"),
+            (999_960_000.0, "1 Gbit/s"),
+            (1e9, "1 Gbit/s"),
+            (2.5e12, "2500 Gbit/s"),
+            (f64::NAN, "0 bit/s"),
+            (-100.0, "0 bit/s"),
+        ] {
+            assert_eq!(bits(v), e, "{v}");
+        }
     }
 }

@@ -324,7 +324,7 @@ impl Architecture {
 /// The mandatory integrity level of a process's token: what it may write to.
 /// Sandboxed browsers run Low or Untrusted, ordinary programs Medium,
 /// programs run as administrator High, services System.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Integrity {
     Untrusted,
     Low,
@@ -350,6 +350,35 @@ impl Integrity {
             0x5000 => Self::Protected,
             other => Self::Other(other),
         }
+    }
+
+    /// The relative identifier the level stands for.
+    pub fn rid(self) -> u32 {
+        match self {
+            Self::Untrusted => 0x0000,
+            Self::Low => 0x1000,
+            Self::Medium => 0x2000,
+            Self::MediumPlus => 0x2100,
+            Self::High => 0x3000,
+            Self::System => 0x4000,
+            Self::Protected => 0x5000,
+            Self::Other(rid) => rid,
+        }
+    }
+}
+
+/// By trust, as the relative identifier says: `Other(0x2010)` (a UIAccess
+/// Medium) sits between Medium and High, not above Protected.
+impl Ord for Integrity {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        let key = |i: &Self| (i.rid(), matches!(i, Self::Other(_)));
+        key(self).cmp(&key(other))
+    }
+}
+
+impl PartialOrd for Integrity {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
     }
 }
 
@@ -1388,5 +1417,38 @@ mod tests {
         // Waiting needs SYNCHRONIZE.
         let q = ProcessHandle::open(pid, Access::QUERY).unwrap();
         assert!(q.wait_exit(Duration::ZERO).is_err());
+    }
+
+    #[test]
+    fn other_integrity_levels_sort_by_their_rid() {
+        use std::cmp::Ordering;
+        let f = Integrity::from_rid;
+        let mut v = vec![
+            f(0x5000),
+            f(0x2010),
+            f(0x0000),
+            f(0x4000),
+            f(0x2500),
+            f(0x3000),
+            f(0x1000),
+            f(0x2100),
+            f(0x2000),
+            f(0x6000),
+        ];
+        v.sort();
+        let rids: Vec<u32> = v.iter().map(|i| i.rid()).collect();
+        assert_eq!(
+            rids,
+            [
+                0, 0x1000, 0x2000, 0x2010, 0x2100, 0x2500, 0x3000, 0x4000, 0x5000, 0x6000
+            ]
+        );
+        // Consistent with Eq: a hand-built Other equal in RID is not Equal.
+        assert_ne!(
+            Integrity::Other(0x2000).cmp(&Integrity::Medium),
+            Ordering::Equal
+        );
+        assert_eq!(f(0x2000).cmp(&Integrity::Medium), Ordering::Equal);
+        assert!(Integrity::Low < Integrity::Medium && Integrity::High < Integrity::System);
     }
 }

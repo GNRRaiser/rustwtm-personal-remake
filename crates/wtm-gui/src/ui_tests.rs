@@ -3236,3 +3236,52 @@ fn suspended_processes_and_unmeasured_network_are_marked() {
     h.run();
     assert!(h.query_by_label("—").is_none());
 }
+
+#[test]
+fn group_rows_show_a_state_only_when_every_member_has_it() {
+    use crate::processes::ViewMode;
+    let mut h = process_harness();
+    h.state_mut().view.mode = ViewMode::Apps;
+    let three = || {
+        vec![
+            proc(100, 0, "alpha.exe", 1.0),
+            proc(101, 0, "alpha.exe", 1.0),
+            proc(102, 0, "alpha.exe", 1.0),
+        ]
+    };
+    // Only the oldest suspended: no label on the group.
+    h.state_mut().snap.processes = three();
+    h.state_mut().snap.processes[0].suspended = true;
+    h.run_steps(2);
+    assert_eq!(h.query_all_by_label("Suspended").count(), 0);
+    // All suspended: the group is.
+    for p in h.state_mut().snap.processes.iter_mut() {
+        p.suspended = true;
+    }
+    h.run_steps(2);
+    assert!(h.query_all_by_label("Suspended").count() > 0);
+    // Expanded: each member row still shows its own state.
+    h.state_mut().snap.processes = three();
+    h.state_mut().snap.processes[1].suspended = true;
+    h.state_mut().view.expanded.insert("alpha.exe".into());
+    h.run_steps(2);
+    assert_eq!(h.query_all_by_label("Suspended").count(), 1);
+    // Not responding: any member's window hangs (helpers have none).
+    h.state_mut().view.expanded.clear();
+    h.state_mut().snap.processes = three();
+    h.state_mut().hung.insert(101, "Window".into());
+    h.run_steps(2);
+    assert!(h.query_all_by_label("Not responding").count() > 0);
+    h.state_mut().hung.clear();
+    h.run_steps(2);
+    let before = h.query_all_by_label("Not responding").count();
+    h.state_mut().hung.insert(999, "Other".into());
+    h.run_steps(2);
+    assert_eq!(h.query_all_by_label("Not responding").count(), before);
+    h.state_mut().hung.clear();
+    // A lone process is unchanged.
+    h.state_mut().snap.processes = vec![proc(200, 0, "beta.exe", 1.0)];
+    h.state_mut().snap.processes[0].suspended = true;
+    h.run_steps(2);
+    assert!(h.query_all_by_label("Suspended").count() > 0);
+}
