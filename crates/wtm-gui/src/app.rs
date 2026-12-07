@@ -11994,7 +11994,8 @@ o-such-folder",
                 frames: Default::default(),
             });
         h.run_steps(2);
-        nav_to(&mut h, "Settings");
+        // Navigation has its own tests; this one is about the page.
+        h.state_mut().state.tab = Tab::Settings;
         h.run_steps(2);
         assert!(
             h.query_by_label("Pop up when the CPU stays above")
@@ -12826,7 +12827,8 @@ o-such-folder",
         h.get_by_label("Close details").click();
         h.run_steps(2);
         assert!(h.state().state.processes.selected.is_none());
-        nav_to(&mut h, "Settings");
+        // Navigation has its own tests; this one is about the themes.
+        h.state_mut().state.tab = Tab::Settings;
         h.run_steps(2);
         h.get_by_label("Light").click();
         h.run_steps(2);
