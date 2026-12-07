@@ -9425,16 +9425,27 @@ mod tests {
     }
 
     /// Clicks the navigation entry ending with `label` (entries carry an icon).
+    /// Clicks a navigation entry. In a short window the rail scrolls, so the
+    /// entry is scrolled into view first, as a user would.
     fn nav_to(h: &mut Harness<'_, App>, label: &str) {
         use egui_kittest::kittest::NodeT;
-        h.get_all_by_role(egui::accesskit::Role::Button)
-            .find(|n| {
-                n.accesskit_node()
-                    .label()
-                    .is_some_and(|l| l.ends_with(label))
-            })
-            .unwrap_or_else(|| panic!("no navigation entry {label}"))
-            .click();
+        for scroll in [true, false] {
+            let entry = h
+                .get_all_by_role(egui::accesskit::Role::Button)
+                .find(|n| {
+                    n.accesskit_node()
+                        .label()
+                        .is_some_and(|l| l.ends_with(label))
+                })
+                .unwrap_or_else(|| panic!("no navigation entry {label}"));
+            if scroll {
+                entry.scroll_to_me();
+            } else {
+                entry.click();
+                return;
+            }
+            h.run_steps(2);
+        }
     }
 
     fn describe_command(c: UiCommand) -> String {
