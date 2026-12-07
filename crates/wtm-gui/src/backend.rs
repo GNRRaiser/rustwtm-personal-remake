@@ -422,6 +422,13 @@ pub struct Data {
     /// The publisher of each startup command's program, read once per
     /// command.
     pub startup_publishers: std::collections::HashMap<String, Option<String>>,
+    /// The signature of each startup command's program, read once per
+    /// command; `None` when its file is not on a local drive.
+    pub startup_signatures: std::collections::HashMap<String, Option<wtm_core::Signature>>,
+    /// What the Virus scan page asks to be warned about.
+    pub program_watch: crate::program_watch::WatchSettings,
+    /// Warnings about programs that started, newest first.
+    pub program_alerts: VecDeque<crate::program_watch::ProgramAlert>,
     /// CPU and disk per program (lower-case image path) at the last
     /// sign-in, or why they cannot be read.
     pub startup_impact: Option<
@@ -793,6 +800,7 @@ impl Backend {
                     controls: None,
                     sampler_paused: false,
                     facts: crate::device_facts::Collector::default(),
+                    program_watch: crate::program_watch::Watch::default(),
                 };
                 worker.run(&rx);
             })
@@ -901,6 +909,8 @@ struct Worker {
     sampler_paused: bool,
     /// Reads the device facts of the Performance pages.
     facts: crate::device_facts::Collector,
+    /// Warns about suspicious programs that start, when asked to.
+    program_watch: crate::program_watch::Watch,
 }
 
 fn unexpected(r: Response) -> io::Error {
@@ -995,6 +1005,8 @@ impl Worker {
             self.collect_facts();
             self.watch_cpu();
             self.check_exits();
+            self.program_watch
+                .tick(&self.data, self.notify, &self.notifications);
             let seconds =
                 crate::experience::cadence(&self.ctx, self.window.load(Ordering::Relaxed));
             let seconds = crate::numeric_tray::background_interval(&self.ctx)
@@ -2252,16 +2264,20 @@ impl Worker {
                 // Each command once, and only programs on local fixed drives:
                 // this thread also carries out commands, and a mapped share
                 // or an empty removable drive could hold it.
-                let found: Vec<(String, Option<String>)> = list
+                let found: Vec<(String, Option<String>, Option<wtm_core::Signature>)> = list
                     .iter()
                     .filter(|e| !known.contains_key(&e.command))
                     .take(128)
                     .map(|e| {
-                        let publisher =
+                        let path =
                             wtm_core::startup::executable(&e.command, |v| std::env::var(v).ok())
-                                .filter(|path| wtm_sys::volumes::on_fixed_drive(path))
-                                .and_then(|path| wtm_sys::image_metadata::company(&path));
-                        (e.command.clone(), publisher)
+                                .filter(|path| wtm_sys::volumes::on_fixed_drive(path));
+                        let publisher = path.as_deref().and_then(wtm_sys::image_metadata::company);
+                        let signature = path
+                            .as_deref()
+                            .filter(|p| std::path::Path::new(p).is_file())
+                            .map(wtm_core::signature);
+                        (e.command.clone(), publisher, signature)
                     })
                     .collect();
                 // Written once per sign-in: read at most once a minute.
@@ -2275,7 +2291,10 @@ impl Worker {
                     None
                 };
                 let mut data = self.data();
-                data.startup_publishers.extend(found);
+                for (command, publisher, signature) in found {
+                    data.startup_signatures.insert(command.clone(), signature);
+                    data.startup_publishers.insert(command, publisher);
+                }
                 data.startup = Some(list);
                 if let Some(impact) = impact {
                     data.startup_impact = Some(impact.map(|l| l.into_iter().collect()));
@@ -3124,6 +3143,31 @@ fn notify(e: &Event) {
     let _ = notification(e).show();
 }
 
+/// Adds an event noticed by this window (not the service) to the list.
+pub fn add_local_event(data: &mut Data, event: Event) {
+    data.events.push_back(event);
+    trim(&mut data.events, EVENTS_KEPT);
+}
+
+/// Shows a desktop notification with already translated text, off the
+/// calling thread. Tests show nothing.
+pub fn toast(summary: String, body: String) {
+    if cfg!(test) {
+        return;
+    }
+    let _ = std::thread::Builder::new()
+        .name("toast".into())
+        .spawn(move || {
+            let _ = notify_rust::Notification::new()
+                .app_id(APP_ID)
+                .appname("Kestrel")
+                .summary(&summary)
+                .body(&body)
+                .finalize()
+                .show();
+        });
+}
+
 /// Shows container notices while the tray menu's Notifications is checked.
 fn container_toast(
     notifications: Arc<AtomicBool>,
@@ -3317,6 +3361,7 @@ mod tests {
             controls: None,
             sampler_paused: false,
             facts: crate::device_facts::Collector::default(),
+            program_watch: crate::program_watch::Watch::default(),
         }
     }
 

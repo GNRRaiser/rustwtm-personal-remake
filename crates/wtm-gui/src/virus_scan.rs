@@ -1,19 +1,36 @@
 //! The Virus scan page: Microsoft Defender and, when installed, ClamAV scan
-//! on demand. Threats are listed first; the user decides what happens.
+//! on demand or once a week. Threats are listed first; the user decides
+//! what happens. It also sets what the program watch warns about.
 
+use std::collections::VecDeque;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use chrono::{Datelike, TimeZone};
 use eframe::egui::{self, RichText, Ui};
-use wtm_core::antivirus::{self, Detection, Engine, Outcome, Quarantined, ScanKind, Status};
+use wtm_core::antivirus::{
+    self, CleanFiles, Detection, Engine, Outcome, Quarantined, ScanKind, Status,
+};
 
 use crate::background::Task;
+use crate::program_watch::{ProgramAlert, WatchSettings};
 use crate::theme::{BAD, GOOD, WARN};
 
 /// Signatures older than this are flagged, and the daily update runs.
 const DAY: u64 = 24 * 60 * 60;
+
+/// The days of the week, Monday first, as chrono counts them.
+const WEEKDAYS: [&str; 7] = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+];
 
 /// What the page remembers between runs.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -26,10 +43,28 @@ pub struct Settings {
     pub daily_updates: bool,
     /// When the signatures were last updated from Kestrel, seconds since 1970.
     pub last_update: u64,
-    /// Folders ClamAV skips (Defender keeps its own exclusions).
+    /// Trusted folders: ClamAV, scans of running and startup programs and
+    /// the program watch skip them (Defender keeps its own exclusions).
     pub excluded: Vec<String>,
     /// Findings the user said to ignore: (threat, path).
     pub ignored: Vec<(String, String)>,
+    /// Scanning the running or startup programs skips files that scanned
+    /// clean in the last week and have not changed since.
+    pub skip_clean: bool,
+    /// Warn when a program without a valid signature starts.
+    pub alert_unsigned: bool,
+    /// Warn when a suspicious program starts.
+    pub alert_suspicious: bool,
+    /// Run a quick scan once a week.
+    pub weekly: bool,
+    /// The day of the weekly scan, 0 for Monday.
+    pub weekly_day: u8,
+    /// Its hour, local time.
+    pub weekly_hour: u8,
+    /// When the weekly scan last started, seconds since 1970.
+    pub weekly_last: u64,
+    /// What the last weekly scan found.
+    pub report: Option<Report>,
 }
 
 impl Default for Settings {
@@ -40,18 +75,89 @@ impl Default for Settings {
             last_update: 0,
             excluded: Vec::new(),
             ignored: Vec::new(),
+            skip_clean: true,
+            alert_unsigned: false,
+            alert_suspicious: false,
+            weekly: false,
+            weekly_day: 6,
+            weekly_hour: 12,
+            weekly_last: 0,
+            report: None,
         }
     }
+}
+
+/// The outcome of a weekly scan, kept until the user has seen it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Report {
+    /// When it finished, seconds since 1970.
+    pub at: u64,
+    pub threats: usize,
+    /// Scanners that could not finish, and why.
+    pub problems: Vec<String>,
+    pub seen: bool,
+}
+
+/// The start of the most recent weekly slot (`day`, 0 for Monday, at
+/// `hour`) at or before `now`, seconds since 1970.
+fn last_slot<Tz: TimeZone>(now: &chrono::DateTime<Tz>, day: u8, hour: u8) -> Option<i64> {
+    let zone = now.timezone();
+    let today = now.date_naive();
+    let back =
+        (i64::from(today.weekday().num_days_from_monday()) - i64::from(day.min(6))).rem_euclid(7);
+    let slot = |days: i64| {
+        let date = today.checked_sub_days(chrono::Days::new(days as u64))?;
+        let at = date.and_hms_opt(u32::from(hour.min(23)), 0, 0)?;
+        // A slot inside a daylight-saving gap starts at the first instant after it.
+        zone.from_local_datetime(&at)
+            .earliest()
+            .or_else(|| {
+                zone.from_local_datetime(&(at + chrono::Duration::hours(1)))
+                    .earliest()
+            })
+            .map(|t| t.timestamp())
+    };
+    let this_week = slot(back)?;
+    if this_week <= now.timestamp() {
+        Some(this_week)
+    } else {
+        slot(back + 7)
+    }
+}
+
+/// Whether the weekly scan is due: its last slot passed after it last ran.
+/// A slot missed while Kestrel was not running is caught up on.
+fn weekly_due<Tz: TimeZone>(now: &chrono::DateTime<Tz>, day: u8, hour: u8, last: u64) -> bool {
+    last_slot(now, day, hour).is_some_and(|slot| (last as i64) < slot)
+}
+
+/// A scan waiting to start once the scanners are known.
+struct Pending {
+    kind: ScanKind,
+    label: &'static str,
+    programs: Vec<(String, String)>,
+    scheduled: bool,
 }
 
 struct Running {
     label: &'static str,
     started: Instant,
     cancel: Arc<AtomicBool>,
-    /// Files done, out of how many, when the scan goes file by file.
+    /// Files done, out of how many, when Defender goes file by file.
     progress: Arc<AtomicUsize>,
-    total: usize,
-    done: Receiver<(Vec<Outcome>, Vec<Unsigned>)>,
+    total: Arc<AtomicUsize>,
+    /// The weekly scan, which reports when it is done.
+    scheduled: bool,
+    done: Receiver<Done>,
+}
+
+/// What a scan thread hands back.
+struct Done {
+    outcomes: Vec<Outcome>,
+    unsigned: Vec<Unsigned>,
+    /// Unchanged files skipped because they scanned clean recently.
+    skipped: usize,
 }
 
 /// A running program whose file has no valid signature.
@@ -68,6 +174,7 @@ struct Results {
     took: Duration,
     outcomes: Vec<Outcome>,
     unsigned: Vec<Unsigned>,
+    skipped: usize,
     /// Findings acted on, with what happened.
     handled: Vec<(Detection, String)>,
 }
@@ -91,6 +198,9 @@ pub struct View {
     message: Option<(bool, String)>,
     /// An address to open in the browser on the next frame.
     open_url: Option<String>,
+    pending: Option<Pending>,
+    /// What the program watch was last told.
+    sent_watch: Option<WatchSettings>,
 }
 
 fn now() -> u64 {
@@ -100,9 +210,11 @@ fn now() -> u64 {
 }
 
 impl View {
-    /// Runs the daily signature update when it is due. Called every frame,
-    /// whatever page shows.
-    pub fn background(&mut self, ctx: &egui::Context) {
+    /// Runs the daily signature update and the weekly scan when they are
+    /// due, and starts a scan asked for from another page. Called every
+    /// frame, whatever page shows. Returns what the program watch should
+    /// now warn about, when that changed.
+    pub fn background(&mut self, ctx: &egui::Context) -> Option<WatchSettings> {
         self.poll();
         if self.settings.daily_updates
             && now().saturating_sub(self.settings.last_update) >= DAY
@@ -111,6 +223,92 @@ impl View {
         {
             self.start_update(ctx);
         }
+        if self.settings.weekly
+            && self.running.is_none()
+            && self.pending.is_none()
+            && weekly_due(
+                &chrono::Local::now(),
+                self.settings.weekly_day,
+                self.settings.weekly_hour,
+                self.settings.weekly_last,
+            )
+        {
+            self.settings.weekly_last = now();
+            self.pending = Some(Pending {
+                kind: ScanKind::Quick,
+                label: "Weekly scan",
+                programs: Vec::new(),
+                scheduled: true,
+            });
+        }
+        self.start_pending(ctx);
+        let watch = WatchSettings {
+            unsigned: self.settings.alert_unsigned,
+            suspicious: self.settings.alert_suspicious,
+            excluded: self.settings.excluded.clone(),
+        };
+        (self.sent_watch.as_ref() != Some(&watch)).then(|| {
+            self.sent_watch = Some(watch.clone());
+            watch
+        })
+    }
+
+    /// Scans `programs` (path, name) file by file: their files with the
+    /// scanners and their signatures. Starts as soon as it can.
+    pub fn queue_files(&mut self, label: &'static str, programs: Vec<(String, String)>) {
+        let files = programs.iter().map(|(path, _)| path.clone()).collect();
+        self.pending = Some(Pending {
+            kind: ScanKind::Files(files),
+            label,
+            programs,
+            scheduled: false,
+        });
+    }
+
+    /// Starts the waiting scan once the scanners are known and none runs.
+    fn start_pending(&mut self, ctx: &egui::Context) {
+        if self.pending.is_none() || self.running.is_some() {
+            return;
+        }
+        match &self.status {
+            None => {
+                if !self.status_task.busy() {
+                    self.status_task.start(ctx, || Ok(antivirus::status()));
+                }
+            }
+            Some(Err(e)) => {
+                let e = e.clone();
+                if let Some(pending) = self.pending.take()
+                    && pending.scheduled
+                {
+                    self.report(0, vec![e.clone()]);
+                }
+                self.message = Some((false, e));
+            }
+            Some(Ok(_)) => {
+                if let Some(p) = self.pending.take() {
+                    self.start_scan(ctx, p.kind, p.label, p.programs, p.scheduled);
+                }
+            }
+        }
+    }
+
+    /// Keeps what the weekly scan found, and says so when it found anything.
+    fn report(&mut self, threats: usize, problems: Vec<String>) {
+        if threats > 0 || !problems.is_empty() {
+            let body = if threats > 0 {
+                crate::i18n::format("{0} threats found", &[threats.to_string()])
+            } else {
+                crate::i18n::format("It could not finish: {0}", &[problems.join("; ")])
+            };
+            crate::backend::toast(crate::i18n::tr("Kestrel weekly scan").to_owned(), body);
+        }
+        self.settings.report = Some(Report {
+            at: now(),
+            threats,
+            problems,
+            seen: false,
+        });
     }
 
     fn start_update(&mut self, ctx: &egui::Context) {
@@ -153,16 +351,33 @@ impl View {
             self.status = None;
         }
         if let Some(running) = &self.running
-            && let Ok((outcomes, unsigned)) = running.done.try_recv()
+            && let Ok(done) = running.done.try_recv()
         {
-            self.results = Some(Results {
+            let scheduled = running.scheduled;
+            let results = Results {
                 label: running.label,
                 took: running.started.elapsed(),
-                outcomes,
-                unsigned,
+                outcomes: done.outcomes,
+                unsigned: done.unsigned,
+                skipped: done.skipped,
                 handled: Vec::new(),
-            });
+            };
             self.running = None;
+            if scheduled {
+                let threats = results
+                    .outcomes
+                    .iter()
+                    .flat_map(|o| &o.detections)
+                    .filter(|d| !self.ignored(d))
+                    .count();
+                let problems = results
+                    .outcomes
+                    .iter()
+                    .filter_map(|o| Some(format!("{}: {}", o.engine.name(), o.error.as_ref()?)))
+                    .collect();
+                self.report(threats, problems);
+            }
+            self.results = Some(results);
         }
         if let Some(result) = self.action.poll() {
             match result {
@@ -193,67 +408,103 @@ impl View {
         }
     }
 
-    /// Starts a scan; `programs` (path, name) are the running programs, whose
-    /// signatures are checked too when `kind` scans them.
+    /// Starts a scan; the signatures of `programs` (path, name) are checked
+    /// too. `scheduled`: the weekly scan.
     fn start_scan(
         &mut self,
         ctx: &egui::Context,
         kind: ScanKind,
         label: &'static str,
         programs: Vec<(String, String)>,
+        scheduled: bool,
     ) {
         let Some(Ok(status)) = self.status.clone() else {
             return;
         };
         let mut excluded = self.settings.excluded.clone();
         excluded.extend(antivirus::defender_excluded_folders());
-        // Programs in excluded folders are trusted: neither engine checks them.
-        let kind = match kind {
-            ScanKind::Files(files) => ScanKind::Files(
-                files
-                    .into_iter()
-                    .filter(|f| !antivirus::is_excluded(f, &excluded))
-                    .collect(),
-            ),
-            kind => kind,
-        };
-        // Only Defender's file-by-file scan counts its progress.
-        let total = match &kind {
-            ScanKind::Files(files) if status.defender.is_some() => files.len(),
-            _ => 0,
-        };
+        let clamav = status.clamav.clone().filter(|_| self.settings.use_clamav);
+        // Clean results only count for the scanners that found them.
+        let engines = [
+            status.defender.is_some().then_some("Defender"),
+            clamav.is_some().then_some("ClamAV"),
+        ]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join("+");
+        let skip_clean = self.settings.skip_clean;
+        let defender_counts = status.defender.is_some();
         let language = crate::i18n::Language::current();
         let progress = Arc::new(AtomicUsize::new(0));
-        let counted = progress.clone();
+        let total = Arc::new(AtomicUsize::new(0));
+        let (counted, totals) = (progress.clone(), total.clone());
         let cancel = Arc::new(AtomicBool::new(false));
         let (tx, rx) = mpsc::channel();
         let stop = cancel.clone();
-        let clamav = status.clamav.clone().filter(|_| self.settings.use_clamav);
         let ctx = ctx.clone();
         // Both engines run side by side; each reports when it is done.
         let spawned = std::thread::Builder::new()
             .name("virus-scan".into())
             .spawn(move || {
                 let _language = crate::i18n::scope(language);
-                let outcomes = std::thread::scope(|scope| {
-                    let defender = status.defender.as_ref().map(|d| {
-                        let (kind, stop, counted) = (&kind, &stop, &counted);
-                        scope.spawn(move || {
-                            antivirus::scan_with_defender(&d.exe, kind, stop, counted)
-                        })
-                    });
-                    let clam = clamav.as_ref().map(|c| {
-                        let (kind, stop, excluded) = (&kind, &stop, &excluded);
-                        scope.spawn(move || {
-                            antivirus::scan_with_clamav(&c.clamscan, kind, excluded, stop)
-                        })
-                    });
-                    [defender, clam]
-                        .into_iter()
-                        .flatten()
-                        .filter_map(|h| h.join().ok())
-                        .collect::<Vec<_>>()
-                });
+                let mut clean = match &kind {
+                    ScanKind::Files(_) if skip_clean => Some(CleanFiles::load(&engines)),
+                    _ => None,
+                };
+                let mut skipped = 0;
+                let kind = match kind {
+                    ScanKind::Files(files) => {
+                        let at = now();
+                        let files: Vec<String> = files
+                            .into_iter()
+                            // Programs in excluded folders are trusted:
+                            // neither scanner checks them.
+                            .filter(|f| !antivirus::is_excluded(f, &excluded))
+                            .filter(|f| {
+                                let fresh = clean.as_ref().is_some_and(|c| c.is_clean(f, at));
+                                skipped += usize::from(fresh);
+                                !fresh
+                            })
+                            .collect();
+                        // Only Defender's file-by-file scan counts its progress.
+                        if defender_counts {
+                            totals.store(files.len(), Ordering::Relaxed);
+                        }
+                        ScanKind::Files(files)
+                    }
+                    kind => kind,
+                };
+                let outcomes = match &kind {
+                    ScanKind::Files(files) if files.is_empty() => Vec::new(),
+                    _ => std::thread::scope(|scope| {
+                        let defender = status.defender.as_ref().map(|d| {
+                            let (kind, stop, counted) = (&kind, &stop, &counted);
+                            scope.spawn(move || {
+                                antivirus::scan_with_defender(&d.exe, kind, stop, counted)
+                            })
+                        });
+                        let clam = clamav.as_ref().map(|c| {
+                            let (kind, stop, excluded) = (&kind, &stop, &excluded);
+                            scope.spawn(move || {
+                                antivirus::scan_with_clamav(&c.clamscan, kind, excluded, stop)
+                            })
+                        });
+                        [defender, clam]
+                            .into_iter()
+                            .flatten()
+                            .filter_map(|h| h.join().ok())
+                            .collect::<Vec<_>>()
+                    }),
+                };
+                if let (Some(cache), ScanKind::Files(files)) = (&mut clean, &kind) {
+                    let at = now();
+                    cache.prune(at);
+                    for file in antivirus::clean_files(files, &outcomes) {
+                        cache.mark_clean(&file, at);
+                    }
+                    let _ = cache.save();
+                }
                 let unsigned = programs
                     .into_iter()
                     .take_while(|_| !stop.load(Ordering::Relaxed))
@@ -268,7 +519,11 @@ impl View {
                         Some(Unsigned { path, name, why })
                     })
                     .collect();
-                let _ = tx.send((outcomes, unsigned));
+                let _ = tx.send(Done {
+                    outcomes,
+                    unsigned,
+                    skipped,
+                });
                 ctx.request_repaint();
             });
         if spawned.is_ok() {
@@ -280,8 +535,14 @@ impl View {
                 cancel,
                 progress,
                 total,
+                scheduled,
                 done: rx,
             });
+        } else if scheduled {
+            self.report(
+                0,
+                vec![crate::i18n::tr("The scan could not start").to_owned()],
+            );
         }
     }
 
@@ -297,9 +558,17 @@ impl View {
         self.folder = path.display().to_string();
     }
 
-    /// `programs`: the file and name of every running program, once each.
-    pub fn show(&mut self, ui: &mut Ui, programs: &[(String, String)]) {
+    /// `programs`: the file and name of every running program, once each;
+    /// `alerts`: the program watch's warnings. True when the user clears
+    /// those.
+    pub fn show(
+        &mut self,
+        ui: &mut Ui,
+        programs: &[(String, String)],
+        alerts: &VecDeque<ProgramAlert>,
+    ) -> bool {
         self.poll();
+        self.start_pending(ui.ctx());
         if let Some(url) = self.open_url.take() {
             ui.ctx().open_url(egui::OpenUrl::new_tab(url));
         }
@@ -309,6 +578,7 @@ impl View {
         if self.running.is_some() || self.updating.busy() || self.action.busy() {
             ui.ctx().request_repaint_after(Duration::from_secs(1));
         }
+        self.weekly_report(ui);
         self.engines(ui);
         ui.add_space(6.0);
         self.scan_controls(ui, programs);
@@ -319,9 +589,171 @@ impl View {
         ui.add_space(6.0);
         self.results(ui);
         ui.add_space(6.0);
+        let clear = self.alerts_card(ui, alerts);
+        ui.add_space(6.0);
         self.quarantine_card(ui);
         ui.add_space(6.0);
         self.settings_card(ui);
+        clear
+    }
+
+    /// The last weekly scan's outcome, until the user has seen it.
+    fn weekly_report(&mut self, ui: &mut Ui) {
+        let Some(report) = self.settings.report.as_mut().filter(|r| !r.seen) else {
+            return;
+        };
+        let when = chrono::Local
+            .timestamp_opt(report.at as i64, 0)
+            .single()
+            .map(|t| t.format("%Y-%m-%d %H:%M").to_string())
+            .unwrap_or_default();
+        let (color, text) = if report.threats > 0 {
+            (
+                BAD,
+                crate::i18n::format(
+                    "The weekly scan on {0} found {1} threats.",
+                    &[when, report.threats.to_string()],
+                ),
+            )
+        } else if !report.problems.is_empty() {
+            (
+                WARN,
+                crate::i18n::format(
+                    "The weekly scan on {0} could not finish: {1}",
+                    &[when, report.problems.join("; ")],
+                ),
+            )
+        } else {
+            (
+                GOOD,
+                crate::i18n::format("The weekly scan on {0} found no threats.", &[when]),
+            )
+        };
+        let mut seen = false;
+        let mut again = false;
+        crate::theme::card(ui, crate::i18n::tr("Weekly scan"), |ui| {
+            crate::theme::colored(ui, color, text.as_str());
+            ui.horizontal_wrapped(|ui| {
+                if ui.button(crate::i18n::tr("Dismiss")).clicked() {
+                    seen = true;
+                }
+                // The details are gone once Kestrel has restarted.
+                if report.threats > 0
+                    && self.results.is_none()
+                    && self.running.is_none()
+                    && ui.button(crate::i18n::tr("Scan again")).clicked()
+                {
+                    again = true;
+                }
+            });
+        });
+        if seen {
+            report.seen = true;
+        }
+        if again {
+            report.seen = true;
+            self.pending = Some(Pending {
+                kind: ScanKind::Quick,
+                label: "Quick scan",
+                programs: Vec::new(),
+                scheduled: false,
+            });
+        }
+        ui.add_space(6.0);
+    }
+
+    /// Warnings about programs that started; true when the user clears them.
+    fn alerts_card(&mut self, ui: &mut Ui, alerts: &VecDeque<ProgramAlert>) -> bool {
+        let watching = self.settings.alert_unsigned || self.settings.alert_suspicious;
+        if alerts.is_empty() && !watching {
+            return false;
+        }
+        let mut clear = false;
+        let mut act: Option<(String, Action)> = None;
+        let title = crate::i18n::format("Program warnings ({0})", &[alerts.len().to_string()]);
+        egui::CollapsingHeader::new(title)
+            .id_salt("virus_alerts")
+            .default_open(!alerts.is_empty())
+            .show(ui, |ui| {
+                if alerts.is_empty() {
+                    ui.weak(crate::i18n::tr(
+                        "Nothing so far. Programs that start from now on are checked.",
+                    ));
+                    return;
+                }
+                egui::Grid::new("virus_alert_rows")
+                    .num_columns(4)
+                    .striped(true)
+                    .spacing([12.0, 6.0])
+                    .show(ui, |ui| {
+                        for a in alerts {
+                            let when = chrono::Local
+                                .timestamp_millis_opt(a.unix_ms as i64)
+                                .single()
+                                .map(|t| t.format("%m-%d %H:%M").to_string())
+                                .unwrap_or_default();
+                            ui.weak(when);
+                            ui.label(&a.name).on_hover_text(&a.path);
+                            crate::theme::colored(
+                                ui,
+                                if a.suspicious { BAD } else { WARN },
+                                a.why.as_str(),
+                            );
+                            ui.horizontal(|ui| {
+                                if ui.button(crate::i18n::tr("Open location")).clicked() {
+                                    act = Some((a.path.clone(), Action::Reveal));
+                                }
+                                if ui.button("VirusTotal").clicked() {
+                                    act = Some((a.path.clone(), Action::VirusTotal));
+                                }
+                                if ui
+                                    .add_enabled(
+                                        self.running.is_none(),
+                                        egui::Button::new(crate::i18n::tr("Scan")),
+                                    )
+                                    .clicked()
+                                {
+                                    act = Some((a.path.clone(), Action::Scan(a.name.clone())));
+                                }
+                            });
+                            ui.end_row();
+                        }
+                    });
+                if ui.button(crate::i18n::tr("Clear the list")).clicked() {
+                    clear = true;
+                }
+            });
+        if let Some((path, action)) = act {
+            match action {
+                Action::Scan(name) => self.queue_files("Custom scan", vec![(path, name)]),
+                action => self.act_on_file(ui.ctx(), path, action),
+            }
+        }
+        clear
+    }
+
+    /// Shows `path` in Explorer or opens its VirusTotal report.
+    fn act_on_file(&mut self, ctx: &egui::Context, path: String, action: Action) {
+        match action {
+            Action::Reveal => {
+                let path = antivirus::on_disk(&path);
+                if let Err(e) = crate::backend::reveal(std::path::Path::new(path)) {
+                    self.message = Some((false, e.to_string()));
+                }
+            }
+            Action::VirusTotal => {
+                // A large file takes a while to hash: not on the window's thread.
+                let path = antivirus::on_disk(&path).to_owned();
+                self.lookup.start(ctx, move || {
+                    wtm_sys::filehash::sha256_file(std::path::Path::new(&path))
+                        .map(|digest| {
+                            crate::backend::virustotal_url(&wtm_sys::filehash::hex(&digest))
+                        })
+                        .map_err(|e| e.to_string())
+                });
+            }
+            _ => {}
+        }
     }
 
     fn engines(&mut self, ui: &mut Ui) {
@@ -440,16 +872,15 @@ impl View {
                         running.cancel.store(true, Ordering::Relaxed);
                     }
                 });
-                if running.total > 0 {
-                    let done = running.progress.load(Ordering::Relaxed).min(running.total);
-                    ui.add(
-                        egui::ProgressBar::new(done as f32 / running.total as f32).text(
-                            crate::i18n::format(
-                                "{0} of {1} programs checked",
-                                &[done.to_string(), running.total.to_string()],
-                            ),
+                let total = running.total.load(Ordering::Relaxed);
+                if total > 0 {
+                    let done = running.progress.load(Ordering::Relaxed).min(total);
+                    ui.add(egui::ProgressBar::new(done as f32 / total as f32).text(
+                        crate::i18n::format(
+                            "{0} of {1} programs checked",
+                            &[done.to_string(), total.to_string()],
                         ),
-                    );
+                    ));
                 } else {
                     ui.weak(crate::i18n::tr(
                         "Defender does not report its progress. A full scan can take an hour or more; you can keep using Kestrel meanwhile.",
@@ -466,7 +897,7 @@ impl View {
                     ))
                     .clicked()
                 {
-                    self.start_scan(ui.ctx(), ScanKind::Quick, "Quick scan", Vec::new());
+                    self.start_scan(ui.ctx(), ScanKind::Quick, "Quick scan", Vec::new(), false);
                 }
                 if ui
                     .add_enabled(ready, egui::Button::new(crate::i18n::tr("Full scan")))
@@ -475,7 +906,7 @@ impl View {
                     ))
                     .clicked()
                 {
-                    self.start_scan(ui.ctx(), ScanKind::Full, "Full scan", Vec::new());
+                    self.start_scan(ui.ctx(), ScanKind::Full, "Full scan", Vec::new(), false);
                 }
                 if ui
                     .add_enabled(
@@ -490,13 +921,8 @@ impl View {
                     ))
                     .clicked()
                 {
-                    let files = programs.iter().map(|(path, _)| path.clone()).collect();
-                    self.start_scan(
-                        ui.ctx(),
-                        ScanKind::Files(files),
-                        "Running programs scan",
-                        programs.to_vec(),
-                    );
+                    self.queue_files("Running programs scan", programs.to_vec());
+                    self.start_pending(ui.ctx());
                 }
             });
             ui.horizontal_wrapped(|ui| {
@@ -521,6 +947,7 @@ impl View {
                         ScanKind::Folder(path.into()),
                         "Custom scan",
                         Vec::new(),
+                        false,
                     );
                 }
             });
@@ -595,6 +1022,12 @@ impl View {
                         );
                     }
                 }
+            }
+            if results.skipped > 0 {
+                ui.weak(crate::i18n::format(
+                    "{0} unchanged programs that scanned clean in the last week were skipped",
+                    &[results.skipped.to_string()],
+                ));
             }
             if ignored > 0 {
                 ui.weak(crate::i18n::format(
@@ -699,7 +1132,7 @@ impl View {
         if !results.unsigned.is_empty() {
             ui.add_space(6.0);
             let title = crate::i18n::format(
-                "Running programs without a valid signature ({0})",
+                "Programs without a valid signature ({0})",
                 &[results.unsigned.len().to_string()],
             );
             crate::theme::card(ui, &title, |ui| {
@@ -743,23 +1176,8 @@ impl View {
         };
         match action {
             Action::Ignore => self.settings.ignored.push((d.threat, d.path)),
-            Action::Reveal => {
-                let path = antivirus::on_disk(&d.path);
-                if let Err(e) = crate::backend::reveal(std::path::Path::new(path)) {
-                    self.message = Some((false, e.to_string()));
-                }
-            }
-            Action::VirusTotal => {
-                // A large file takes a while to hash: not on the window's thread.
-                let path = antivirus::on_disk(&d.path).to_owned();
-                self.lookup.start(ui.ctx(), move || {
-                    wtm_sys::filehash::sha256_file(std::path::Path::new(&path))
-                        .map(|digest| {
-                            crate::backend::virustotal_url(&wtm_sys::filehash::hex(&digest))
-                        })
-                        .map_err(|e| e.to_string())
-                });
-            }
+            Action::Reveal | Action::VirusTotal => self.act_on_file(ui.ctx(), d.path, action),
+            Action::Scan(_) => {}
             Action::Quarantine => {
                 let exe = defender_exe;
                 let language = crate::i18n::Language::current();
@@ -869,9 +1287,78 @@ impl View {
                     "Defender updates from Microsoft and ClamAV from its official mirror. This is the only thing on this page that uses the internet.",
                 ));
                 ui.add_space(4.0);
-                ui.strong(crate::i18n::tr("Folders ClamAV skips"));
+                ui.strong(crate::i18n::tr("Weekly scan"));
+                ui.horizontal_wrapped(|ui| {
+                    if ui
+                        .checkbox(
+                            &mut self.settings.weekly,
+                            crate::i18n::tr("Run a quick scan every week on"),
+                        )
+                        .changed()
+                        && self.settings.weekly
+                    {
+                        // The first one runs at the next slot, not now.
+                        self.settings.weekly_last = now();
+                    }
+                    let day = &mut self.settings.weekly_day;
+                    egui::ComboBox::from_id_salt("virus_weekly_day")
+                        .selected_text(crate::i18n::tr(WEEKDAYS[usize::from((*day).min(6))]))
+                        .show_ui(ui, |ui| {
+                            for (i, name) in WEEKDAYS.into_iter().enumerate() {
+                                ui.selectable_value(day, i as u8, crate::i18n::tr(name));
+                            }
+                        });
+                    ui.label(crate::i18n::tr("at"));
+                    ui.add(
+                        egui::DragValue::new(&mut self.settings.weekly_hour)
+                            .range(0..=23)
+                            .custom_formatter(|h, _| format!("{h:02}:00")),
+                    );
+                });
                 ui.weak(crate::i18n::tr(
-                    "Defender's own exclusions apply to both scanners. Add folders here that only ClamAV should skip.",
+                    "Kestrel must be running, in the tray is enough. A scan it missed runs the next time it starts.",
+                ));
+                ui.add_space(4.0);
+                ui.strong(crate::i18n::tr("Faster repeat scans"));
+                ui.horizontal_wrapped(|ui| {
+                    ui.checkbox(
+                        &mut self.settings.skip_clean,
+                        crate::i18n::tr(
+                            "Skip unchanged programs that scanned clean in the last week",
+                        ),
+                    )
+                    .on_hover_text(crate::i18n::tr(
+                        "Applies to scanning running and startup programs. A program is scanned again as soon as its file changes.",
+                    ));
+                    if ui.button(crate::i18n::tr("Forget clean results")).clicked() {
+                        if let Some(path) = CleanFiles::location() {
+                            let _ = std::fs::remove_file(path);
+                        }
+                        self.message = Some((
+                            true,
+                            crate::i18n::tr("The next scan checks every program again.").into(),
+                        ));
+                    }
+                });
+                ui.add_space(4.0);
+                ui.strong(crate::i18n::tr("Warnings when programs start"));
+                ui.checkbox(
+                    &mut self.settings.alert_suspicious,
+                    crate::i18n::tr(
+                        "Warn about suspicious programs: unsigned ones from Temp, Downloads or AppData, broken signatures, fake Windows names",
+                    ),
+                );
+                ui.checkbox(
+                    &mut self.settings.alert_unsigned,
+                    crate::i18n::tr("Warn about every program without a valid signature"),
+                );
+                ui.weak(crate::i18n::tr(
+                    "Each program is reported once while Kestrel runs, with at most three notifications a minute (the tray's Notifications switch turns them off). Programs in the folders below are trusted.",
+                ));
+                ui.add_space(4.0);
+                ui.strong(crate::i18n::tr("Trusted folders"));
+                ui.weak(crate::i18n::tr(
+                    "Skipped by ClamAV, by scans of running and startup programs, and by the warnings above. Defender's own exclusions count too.",
                 ));
                 let mut remove = None;
                 for (i, folder) in self.settings.excluded.iter().enumerate() {
@@ -921,6 +1408,8 @@ enum Action {
     Ignore,
     Reveal,
     VirusTotal,
+    /// Scan this program's file (its name).
+    Scan(String),
 }
 
 #[cfg(test)]
@@ -941,6 +1430,50 @@ mod tests {
         };
         assert!(view.ignored(&d("Win.Test", r"c:\tools\X.EXE")));
         assert!(!view.ignored(&d("Win.Other", r"C:\Tools\x.exe")));
+    }
+
+    #[test]
+    fn the_weekly_slot_is_the_last_one_that_began() {
+        use chrono::Utc;
+        let at = |d: u32, h: u32| Utc.with_ymd_and_hms(2026, 12, d, h, 0, 0).unwrap();
+        // Wednesday 9 December 2026, 10:00.
+        let now = at(9, 10);
+        assert_eq!(last_slot(&now, 0, 12), Some(at(7, 12).timestamp()));
+        // Later today: last week's.
+        assert_eq!(last_slot(&now, 2, 12), Some(at(2, 12).timestamp()));
+        // Right now counts.
+        assert_eq!(last_slot(&now, 2, 10), Some(now.timestamp()));
+        assert!(weekly_due(&now, 0, 12, 0));
+        assert!(!weekly_due(&now, 0, 12, at(7, 12).timestamp() as u64));
+        // A slot missed while Kestrel was not running is caught up on.
+        assert!(weekly_due(&now, 0, 12, at(7, 11).timestamp() as u64));
+    }
+
+    #[test]
+    fn the_program_watch_hears_of_each_change_once() {
+        let ctx = egui::Context::default();
+        let mut view = View::default();
+        assert_eq!(view.background(&ctx), Some(WatchSettings::default()));
+        assert_eq!(view.background(&ctx), None);
+        view.settings.alert_suspicious = true;
+        let sent = view.background(&ctx).unwrap();
+        assert!(sent.suspicious && !sent.unsigned);
+        assert_eq!(view.background(&ctx), None);
+    }
+
+    #[test]
+    fn the_weekly_scan_waits_for_its_first_slot() {
+        let mut settings = Settings::default();
+        assert!(!settings.weekly);
+        settings.weekly = true;
+        settings.weekly_last = now();
+        let local = chrono::Local::now();
+        assert!(!weekly_due(
+            &local,
+            settings.weekly_day,
+            settings.weekly_hour,
+            settings.weekly_last
+        ));
     }
 
     #[test]

@@ -1934,6 +1934,21 @@ fn services_and_startup_views_select_and_toggle() {
     h.state_mut().data.startup_impact = Some(Ok(Default::default()));
     h.run();
     assert!(h.query_by_label("Not measured").is_some());
+    // Programs without a valid signature are counted above the table.
+    assert!(
+        h.query_by_label_contains("have no valid signature")
+            .is_none()
+    );
+    h.state_mut().data.startup_signatures.insert(
+        r"C:\Apps\updater.exe /background".into(),
+        Some(wtm_core::Signature::Unsigned),
+    );
+    h.run();
+    assert!(
+        h.query_by_label_contains("1 startup apps have no valid signature")
+            .is_some()
+    );
+    assert!(h.query_by_label("Scan startup apps for viruses").is_some());
     h.state_mut().startup_filter = "example soft".into();
     h.run();
     assert!(

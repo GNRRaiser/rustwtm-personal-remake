@@ -99,5 +99,23 @@ built locally; they are still in git history if wanted again.
   ones without a valid signature. Exclusions (Kestrel's and Defender's) are
   honoured, a ClamAV without its database reports an error instead of a clean
   result, and finds inside archives open the archive's location.
+- **Startup apps signatures**: the Startup page has a Signature column,
+  counts the apps without a valid signature and has "Scan startup apps for
+  viruses", which scans their files on the Virus scan page.
+- **Program warnings** (Virus scan > Scan settings, both off by default): a
+  notification when a suspicious program starts (unsigned from Temp,
+  Downloads or AppData, a broken signature, a Windows name outside Windows),
+  or optionally any unsigned program. Each file once per run, at most three
+  notifications a minute, trusted folders skipped; listed on the Virus scan
+  page and in Events.
+- **Weekly scan** (off by default): a quick scan on a chosen day and hour
+  while Kestrel runs (the tray is enough), caught up at the next start if
+  missed; the result stays on the Virus scan page until dismissed and a
+  notification says when it found something.
+- **Faster repeat scans**: scans of running or startup programs skip files
+  that scanned clean in the last 7 days and have not changed (size and
+  modification time), kept in `%LOCALAPPDATA%\Kestrel\clean-files.json`.
+- **Settings backup** (Settings > This window > Backup): export and import of
+  the window's settings and the service's config.toml in one JSON file.
 - **Merged RustWTM 0.41.4** (2026-12-07): its audit fixes, without the AI
   assistant and Telegram parts.

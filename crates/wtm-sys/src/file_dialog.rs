@@ -1,4 +1,4 @@
-//! The Windows Save As dialog.
+//! The Windows Save As and Open dialogs.
 
 use std::path::PathBuf;
 
@@ -8,7 +8,9 @@ use windows::Win32::System::Com::{
     CoInitializeEx, CoTaskMemFree, CoUninitialize,
 };
 use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
-use windows::Win32::UI::Shell::{FileSaveDialog, IFileSaveDialog, SIGDN_FILESYSPATH};
+use windows::Win32::UI::Shell::{
+    FileOpenDialog, FileSaveDialog, IFileOpenDialog, IFileSaveDialog, SIGDN_FILESYSPATH,
+};
 use windows::core::{HRESULT, HSTRING, PCWSTR};
 
 use crate::Result;
@@ -51,6 +53,55 @@ pub fn save_as(
     }
 }
 
+/// Asks which file to open. Like [`save_as`], it blocks the calling thread
+/// until the user answers; `Ok(None)` when the user cancels.
+pub fn open_file(owner: isize, title: &str, types: &[FileType<'_>]) -> Result<Option<PathBuf>> {
+    let _com = Apartment::enter();
+    let (strings, specs) = filters(types);
+    let title = HSTRING::from(title);
+    // SAFETY: COM is entered by `_com`; `strings` and `title` outlive the
+    // dialog's use of them, and the result is freed below.
+    unsafe {
+        let dialog: IFileOpenDialog =
+            CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
+        if !specs.is_empty() {
+            dialog.SetFileTypes(&specs)?;
+        }
+        dialog.SetTitle(&title)?;
+        if let Err(e) = dialog.Show(Some(HWND(owner as *mut _))) {
+            if e.code() == HRESULT::from_win32(ERROR_CANCELLED.0) {
+                return Ok(None);
+            }
+            return Err(e.into());
+        }
+        let item = dialog.GetResult()?;
+        let raw = item.GetDisplayName(SIGDN_FILESYSPATH)?;
+        let path = raw.to_string();
+        CoTaskMemFree(Some(raw.0 as *const _));
+        drop(strings);
+        Ok(Some(PathBuf::from(path.map_err(|e| {
+            windows::core::Error::new(windows::Win32::Foundation::E_UNEXPECTED, e.to_string())
+        })?)))
+    }
+}
+
+/// The dialog's file types: the strings, and the specs pointing into them.
+fn filters(types: &[FileType<'_>]) -> (Vec<HSTRING>, Vec<COMDLG_FILTERSPEC>) {
+    let mut strings: Vec<HSTRING> = Vec::with_capacity(types.len() * 2);
+    for t in types {
+        strings.push(HSTRING::from(t.name));
+        strings.push(HSTRING::from(t.pattern));
+    }
+    let specs = strings
+        .chunks(2)
+        .map(|pair| COMDLG_FILTERSPEC {
+            pszName: PCWSTR(pair[0].as_ptr()),
+            pszSpec: PCWSTR(pair[1].as_ptr()),
+        })
+        .collect();
+    (strings, specs)
+}
+
 /// A Save As dialog set up but not shown, with the strings it was given:
 /// the file types are read from them when it is shown.
 struct Prepared {
@@ -66,18 +117,7 @@ impl Prepared {
         default_extension: &str,
         types: &[FileType<'_>],
     ) -> Result<Self> {
-        let mut strings: Vec<HSTRING> = Vec::with_capacity(types.len() * 2 + 3);
-        for t in types {
-            strings.push(HSTRING::from(t.name));
-            strings.push(HSTRING::from(t.pattern));
-        }
-        let specs: Vec<COMDLG_FILTERSPEC> = strings
-            .chunks(2)
-            .map(|pair| COMDLG_FILTERSPEC {
-                pszName: PCWSTR(pair[0].as_ptr()),
-                pszSpec: PCWSTR(pair[1].as_ptr()),
-            })
-            .collect();
+        let (mut strings, specs) = filters(types);
         let (title, file_name, extension) = (
             HSTRING::from(title),
             HSTRING::from(file_name),

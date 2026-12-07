@@ -216,6 +216,9 @@ pub struct Outcome {
     pub detections: Vec<Detection>,
     /// Why the engine could not finish, if it could not.
     pub error: Option<String>,
+    /// Files of a file-by-file scan that could not be scanned; `error` then
+    /// says how many.
+    pub failed: Vec<String>,
 }
 
 /// Scans `kind` with Defender. Threats are only reported, not removed.
@@ -255,6 +258,7 @@ pub fn scan_with_defender(
             engine: Engine::Defender,
             detections: parse_defender(&out),
             error: None,
+            failed: Vec::new(),
         },
         _ if cancel.load(Ordering::Relaxed) => failed(Engine::Defender, "Stopped".into()),
         _ => failed(
@@ -275,7 +279,7 @@ fn defender_files(
     progress: &AtomicUsize,
 ) -> Outcome {
     let next = AtomicUsize::new(0);
-    let failures = AtomicUsize::new(0);
+    let failures = std::sync::Mutex::new(Vec::new());
     let detections = std::sync::Mutex::new(Vec::new());
     std::thread::scope(|scope| {
         for _ in 0..DEFENDER_FILE_WORKERS {
@@ -299,16 +303,20 @@ fn defender_files(
                             .lock()
                             .unwrap_or_else(std::sync::PoisonError::into_inner)
                             .extend(parse_defender(&out)),
-                        _ => {
-                            failures.fetch_add(1, Ordering::Relaxed);
-                        }
+                        _ if cancel.load(Ordering::Relaxed) => {}
+                        _ => failures
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner)
+                            .push(file.clone()),
                     }
                     progress.fetch_add(1, Ordering::Relaxed);
                 }
             });
         }
     });
-    let failures = failures.into_inner();
+    let failed = failures
+        .into_inner()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     Outcome {
         engine: Engine::Defender,
         detections: detections
@@ -317,9 +325,15 @@ fn defender_files(
         error: if cancel.load(Ordering::Relaxed) {
             Some("Stopped".into())
         } else {
-            (failures > 0)
-                .then(|| format!("{failures} of {} files could not be scanned", files.len()))
+            (!failed.is_empty()).then(|| {
+                format!(
+                    "{} of {} files could not be scanned",
+                    failed.len(),
+                    files.len()
+                )
+            })
         },
+        failed,
     }
 }
 
@@ -370,6 +384,7 @@ pub fn scan_with_clamav(
             engine: Engine::ClamAv,
             detections: parse_clamav(&out),
             error: None,
+            failed: Vec::new(),
         },
         _ => failed(
             Engine::ClamAv,
@@ -381,6 +396,7 @@ pub fn scan_with_clamav(
 /// Scans `files` in a few runs, each with a command line Windows accepts.
 fn clamav_files(clamscan: &Path, files: &[String], cancel: &AtomicBool) -> Outcome {
     let mut detections = Vec::new();
+    let mut unread = Vec::new();
     let mut batch: Vec<String> = Vec::new();
     let mut length = 0;
     let mut error = None;
@@ -397,7 +413,10 @@ fn clamav_files(clamscan: &Path, files: &[String], cancel: &AtomicBool) -> Outco
             Ok((_, out)) if clamav_problem(&out).is_some() => {
                 return failed(Engine::ClamAv, clamav_problem(&out).unwrap_or_default());
             }
-            Ok((Some(0..=2), out)) => detections.extend(parse_clamav(&out)),
+            Ok((Some(0..=2), out)) => {
+                detections.extend(parse_clamav(&out));
+                unread.extend(parse_clamav_errors(&out));
+            }
             Ok((_, out)) => {
                 error = Some(last_line(&out).unwrap_or_else(|| "ClamAV could not scan".into()));
             }
@@ -407,10 +426,18 @@ fn clamav_files(clamscan: &Path, files: &[String], cancel: &AtomicBool) -> Outco
             return failed(Engine::ClamAv, "Stopped".into());
         }
     }
+    if error.is_none() && !unread.is_empty() {
+        error = Some(format!(
+            "{} of {} files could not be scanned",
+            unread.len(),
+            files.len()
+        ));
+    }
     Outcome {
         engine: Engine::ClamAv,
         detections,
         error,
+        failed: unread,
     }
 }
 
@@ -538,6 +565,7 @@ fn clean(engine: Engine) -> Outcome {
         engine,
         detections: Vec::new(),
         error: None,
+        failed: Vec::new(),
     }
 }
 
@@ -546,6 +574,7 @@ fn failed(engine: Engine, error: String) -> Outcome {
         engine,
         detections: Vec::new(),
         error: Some(error),
+        failed: Vec::new(),
     }
 }
 
@@ -656,6 +685,131 @@ pub fn parse_clamav(out: &str) -> Vec<Detection> {
             })
         })
         .collect()
+}
+
+/// The files ClamAV could not read: `C:\x.sys: Can't open file or directory ERROR`.
+pub fn parse_clamav_errors(out: &str) -> Vec<String> {
+    out.lines()
+        .filter_map(|line| {
+            line.trim_end().strip_suffix(" ERROR")?;
+            // A path holds no ": " (only the drive's colon, before a `\`).
+            let (path, _) = line.split_once(": ")?;
+            Some(path.trim().to_owned())
+        })
+        .collect()
+}
+
+/// How long a clean result lets an unchanged file skip the next scan.
+pub const CLEAN_FOR: Duration = Duration::from_secs(7 * 24 * 60 * 60);
+
+/// Files that scanned clean, so that scanning the running programs again
+/// skips those that have not changed since. A file counts as unchanged while
+/// its size and modification time are the same; results older than
+/// [`CLEAN_FOR`], or from other scanners, are not trusted.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CleanFiles {
+    /// The scanners the results come from, e.g. `Defender+ClamAV`.
+    pub engines: String,
+    /// Lower-case path: (size, modified, scanned), times in seconds since 1970.
+    pub files: std::collections::HashMap<String, (u64, u64, u64)>,
+}
+
+impl CleanFiles {
+    /// `%LOCALAPPDATA%\Kestrel\clean-files.json`.
+    pub fn location() -> Option<PathBuf> {
+        let local = std::env::var_os("LOCALAPPDATA")?;
+        Some(Path::new(&local).join(r"Kestrel\clean-files.json"))
+    }
+
+    /// The saved results for `engines`; none when unreadable or from other
+    /// scanners.
+    pub fn load(engines: &str) -> Self {
+        let saved = Self::location()
+            .and_then(|p| std::fs::read(p).ok())
+            .and_then(|bytes| serde_json::from_slice::<Self>(&bytes).ok())
+            .unwrap_or_default();
+        Self::for_engines(saved, engines)
+    }
+
+    fn for_engines(saved: Self, engines: &str) -> Self {
+        if saved.engines == engines {
+            saved
+        } else {
+            Self {
+                engines: engines.to_owned(),
+                files: Default::default(),
+            }
+        }
+    }
+
+    pub fn save(&self) -> std::io::Result<()> {
+        let path =
+            Self::location().ok_or_else(|| std::io::Error::other("LOCALAPPDATA is not set"))?;
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        let text = serde_json::to_vec(self).map_err(std::io::Error::other)?;
+        // Written whole, then moved over the old file: never half written.
+        let temp = path.with_extension("json.tmp");
+        std::fs::write(&temp, text)?;
+        std::fs::rename(&temp, &path)
+    }
+
+    /// Whether `path` scanned clean recently and has not changed since.
+    pub fn is_clean(&self, path: &str, now: u64) -> bool {
+        self.files
+            .get(&path.to_lowercase())
+            .is_some_and(|&(size, modified, scanned)| {
+                now.saturating_sub(scanned) < CLEAN_FOR.as_secs()
+                    && fingerprint(Path::new(path)) == Some((size, modified))
+            })
+    }
+
+    pub fn mark_clean(&mut self, path: &str, now: u64) {
+        if let Some((size, modified)) = fingerprint(Path::new(path)) {
+            self.files
+                .insert(path.to_lowercase(), (size, modified, now));
+        }
+    }
+
+    /// Forgets results too old to be used.
+    pub fn prune(&mut self, now: u64) {
+        self.files
+            .retain(|_, &mut (_, _, scanned)| now.saturating_sub(scanned) < CLEAN_FOR.as_secs());
+    }
+}
+
+/// A file's size and modification time (seconds since 1970).
+fn fingerprint(path: &Path) -> Option<(u64, u64)> {
+    let meta = std::fs::metadata(path).ok()?;
+    let modified = meta
+        .modified()
+        .ok()?
+        .duration_since(UNIX_EPOCH)
+        .ok()?
+        .as_secs();
+    meta.is_file().then_some((meta.len(), modified))
+}
+
+/// The files of a file-by-file scan that every scanner checked and found
+/// clean. None when a scanner stopped, or failed other than file by file.
+pub fn clean_files(files: &[String], outcomes: &[Outcome]) -> Vec<String> {
+    let finished = outcomes
+        .iter()
+        .all(|o| o.error.is_none() || !o.failed.is_empty());
+    if !finished || outcomes.is_empty() {
+        return Vec::new();
+    }
+    let flagged = |file: &str| {
+        outcomes.iter().any(|o| {
+            o.failed.iter().any(|f| f.eq_ignore_ascii_case(file))
+                || o.detections
+                    .iter()
+                    .any(|d| on_disk(&d.path).eq_ignore_ascii_case(file))
+        })
+    };
+    files.iter().filter(|f| !flagged(f)).cloned().collect()
 }
 
 /// Lets Defender act on one file it flagged: it quarantines or removes it
@@ -859,6 +1013,73 @@ mod tests {
         assert_eq!(found[1].path, r"C:\Users\me\Downloads\eicar copy.com");
         assert_eq!(found[2].kind, "startup");
         assert_eq!(found[2].threat, "Trojan:Win32/Wacatac.B!ml");
+    }
+
+    #[test]
+    fn clamav_errors_name_the_unread_files() {
+        let out = "C:\\a b\\x.exe: Win.Test.EICAR_HDB-1 FOUND\n\
+C:\\locked.sys: Can't open file or directory ERROR\r\n";
+        assert_eq!(parse_clamav_errors(out), [r"C:\locked.sys"]);
+    }
+
+    #[test]
+    fn only_files_every_scanner_finished_clean_are_remembered() {
+        let files: Vec<String> = [r"C:\a.exe", r"C:\b.exe", r"C:\c.exe", r"C:\d.zip"]
+            .map(String::from)
+            .to_vec();
+        let defender = Outcome {
+            engine: Engine::Defender,
+            detections: vec![Detection {
+                engine: Engine::Defender,
+                threat: "T".into(),
+                kind: "file".into(),
+                path: r"C:\D.ZIP->inner.exe".into(),
+            }],
+            error: Some("1 of 4 files could not be scanned".into()),
+            failed: vec![r"c:\b.exe".into()],
+        };
+        let clam = Outcome {
+            engine: Engine::ClamAv,
+            detections: Vec::new(),
+            error: None,
+            failed: Vec::new(),
+        };
+        assert_eq!(
+            clean_files(&files, &[defender.clone(), clam.clone()]),
+            [r"C:\a.exe", r"C:\c.exe"]
+        );
+        // A stopped scanner proves nothing.
+        let stopped = Outcome {
+            error: Some("Stopped".into()),
+            failed: Vec::new(),
+            ..clam
+        };
+        assert!(clean_files(&files, &[defender, stopped]).is_empty());
+        assert!(clean_files(&files, &[]).is_empty());
+    }
+
+    #[test]
+    fn clean_results_from_other_scanners_are_dropped() {
+        let mut saved = CleanFiles {
+            engines: "Defender".into(),
+            files: Default::default(),
+        };
+        saved.files.insert("c:\\a.exe".into(), (1, 2, 3));
+        assert_eq!(CleanFiles::for_engines(saved.clone(), "Defender"), saved);
+        let other = CleanFiles::for_engines(saved, "Defender+ClamAV");
+        assert!(other.files.is_empty());
+        assert_eq!(other.engines, "Defender+ClamAV");
+    }
+
+    #[test]
+    fn old_clean_results_are_pruned() {
+        let mut cache = CleanFiles::default();
+        cache.files.insert("old".into(), (1, 1, 0));
+        cache
+            .files
+            .insert("new".into(), (1, 1, CLEAN_FOR.as_secs()));
+        cache.prune(CLEAN_FOR.as_secs() + 1);
+        assert_eq!(cache.files.keys().collect::<Vec<_>>(), ["new"]);
     }
 
     #[test]

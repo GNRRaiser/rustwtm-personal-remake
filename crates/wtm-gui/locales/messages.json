@@ -13397,12 +13397,6 @@
     "fr": "Defender se met à jour depuis Microsoft et ClamAV depuis son miroir officiel. C'est la seule chose de cette page qui utilise Internet.",
     "es": "Defender se actualiza desde Microsoft y ClamAV desde su réplica oficial. Es lo único de esta página que usa Internet."
   },
-  "Defender's own exclusions apply to both scanners. Add folders here that only ClamAV should skip.": {
-    "tr": "Defender'ın kendi dışlamaları iki tarayıcı için de geçerlidir. Yalnızca ClamAV'nin atlaması gereken klasörleri buraya ekleyin.",
-    "de": "Die Ausschlüsse von Defender gelten für beide Scanner. Fügen Sie hier Ordner hinzu, die nur ClamAV überspringen soll.",
-    "fr": "Les exclusions de Defender s'appliquent aux deux analyseurs. Ajoutez ici les dossiers que seul ClamAV doit ignorer.",
-    "es": "Las exclusiones de Defender se aplican a ambos analizadores. Añade aquí las carpetas que solo ClamAV debe omitir."
-  },
   "Deleted": {
     "tr": "Silindi",
     "de": "Gelöscht",
@@ -13733,12 +13727,6 @@
     "fr": "Analyse des programmes en cours",
     "es": "Análisis de programas en ejecución"
   },
-  "Running programs without a valid signature ({0})": {
-    "tr": "Geçerli imzası olmayan çalışan programlar ({0})",
-    "de": "Laufende Programme ohne gültige Signatur ({0})",
-    "fr": "Programmes en cours sans signature valide ({0})",
-    "es": "Programas en ejecución sin firma válida ({0})"
-  },
   "Many safe programs are not signed, so this is not a verdict. Check any you do not recognise on VirusTotal.": {
     "tr": "Birçok güvenli program imzalı değildir; bu bir hüküm değildir. Tanımadıklarınızı VirusTotal'da denetleyin.",
     "de": "Viele sichere Programme sind nicht signiert, das ist also kein Urteil. Prüfen Sie unbekannte auf VirusTotal.",
@@ -13756,5 +13744,371 @@
     "de": "Öffnet den Schutzverlauf, in dem Defender es entfernen kann",
     "fr": "Ouvre l'historique de protection, où Defender peut le supprimer",
     "es": "Abre el Historial de protección, donde Defender puede eliminarlo"
+  },
+  "Also restore the service's limits and rules (needs the service and administrator rights)": {
+    "tr": "Hizmetin sınırlarını ve kurallarını da geri yükle (hizmet ve yönetici hakları gerekir)",
+    "de": "Auch die Grenzen und Regeln des Dienstes wiederherstellen (braucht den Dienst und Administratorrechte)",
+    "fr": "Restaurer aussi les limites et règles du service (nécessite le service et les droits d'administrateur)",
+    "es": "Restaurar también los límites y reglas del servicio (requiere el servicio y derechos de administrador)"
+  },
+  "Applies to scanning running and startup programs. A program is scanned again as soon as its file changes.": {
+    "tr": "Çalışan ve başlangıç programlarının taranması için geçerlidir. Dosyası değişen program yeniden taranır.",
+    "de": "Gilt für das Scannen laufender und Autostart-Programme. Ein Programm wird erneut gescannt, sobald sich seine Datei ändert.",
+    "fr": "S'applique à l'analyse des programmes en cours et au démarrage. Un programme est réanalysé dès que son fichier change.",
+    "es": "Se aplica al análisis de programas en ejecución y de inicio. Un programa se vuelve a analizar en cuanto cambia su archivo."
+  },
+  "Backup": {
+    "tr": "Yedek",
+    "de": "Sicherung",
+    "fr": "Sauvegarde",
+    "es": "Copia de seguridad"
+  },
+  "Clear the list": {
+    "tr": "Listeyi temizle",
+    "de": "Liste leeren",
+    "fr": "Vider la liste",
+    "es": "Vaciar la lista"
+  },
+  "Each program is reported once while Kestrel runs, with at most three notifications a minute (the tray's Notifications switch turns them off). Programs in the folders below are trusted.": {
+    "tr": "Kestrel çalıştığı sürece her program bir kez bildirilir, dakikada en fazla üç bildirim gösterilir (tepsideki Bildirimler anahtarı bunları kapatır). Aşağıdaki klasörlerdeki programlara güvenilir.",
+    "de": "Jedes Programm wird einmal gemeldet, solange Kestrel läuft, mit höchstens drei Benachrichtigungen pro Minute (der Schalter Benachrichtigungen im Infobereich schaltet sie aus). Programmen in den Ordnern unten wird vertraut.",
+    "fr": "Chaque programme est signalé une fois tant que Kestrel tourne, avec au plus trois notifications par minute (l'option Notifications de la zone de notification les coupe). Les programmes des dossiers ci-dessous sont approuvés.",
+    "es": "Cada programa se notifica una vez mientras Kestrel se ejecuta, con un máximo de tres notificaciones por minuto (el interruptor Notificaciones de la bandeja las desactiva). Los programas de las carpetas de abajo son de confianza."
+  },
+  "Export Kestrel settings": {
+    "tr": "Kestrel ayarlarını dışa aktar",
+    "de": "Kestrel-Einstellungen exportieren",
+    "fr": "Exporter les paramètres de Kestrel",
+    "es": "Exportar la configuración de Kestrel"
+  },
+  "Export settings…": {
+    "tr": "Ayarları dışa aktar…",
+    "de": "Einstellungen exportieren…",
+    "fr": "Exporter les paramètres…",
+    "es": "Exportar configuración…"
+  },
+  "Faster repeat scans": {
+    "tr": "Daha hızlı tekrar taramaları",
+    "de": "Schnellere Wiederholungsscans",
+    "fr": "Analyses répétées plus rapides",
+    "es": "Análisis repetidos más rápidos"
+  },
+  "Forget clean results": {
+    "tr": "Temiz sonuçları unut",
+    "de": "Saubere Ergebnisse vergessen",
+    "fr": "Oublier les résultats sains",
+    "es": "Olvidar los resultados limpios"
+  },
+  "Import": {
+    "tr": "İçe aktar",
+    "de": "Importieren",
+    "fr": "Importer",
+    "es": "Importar"
+  },
+  "Import Kestrel settings": {
+    "tr": "Kestrel ayarlarını içe aktar",
+    "de": "Kestrel-Einstellungen importieren",
+    "fr": "Importer les paramètres de Kestrel",
+    "es": "Importar la configuración de Kestrel"
+  },
+  "Import settings?": {
+    "tr": "Ayarlar içe aktarılsın mı?",
+    "de": "Einstellungen importieren?",
+    "fr": "Importer les paramètres ?",
+    "es": "¿Importar la configuración?"
+  },
+  "Import settings…": {
+    "tr": "Ayarları içe aktar…",
+    "de": "Einstellungen importieren…",
+    "fr": "Importer des paramètres…",
+    "es": "Importar configuración…"
+  },
+  "Invalid signature": {
+    "tr": "Geçersiz imza",
+    "de": "Ungültige Signatur",
+    "fr": "Signature non valide",
+    "es": "Firma no válida"
+  },
+  "It could not finish: {0}": {
+    "tr": "Tamamlanamadı: {0}",
+    "de": "Er konnte nicht abgeschlossen werden: {0}",
+    "fr": "Elle n'a pas pu se terminer : {0}",
+    "es": "No pudo terminar: {0}"
+  },
+  "Its signature is not valid: {0}": {
+    "tr": "İmzası geçerli değil: {0}",
+    "de": "Seine Signatur ist ungültig: {0}",
+    "fr": "Sa signature n'est pas valide : {0}",
+    "es": "Su firma no es válida: {0}"
+  },
+  "Kestrel must be running, in the tray is enough. A scan it missed runs the next time it starts.": {
+    "tr": "Kestrel çalışıyor olmalıdır, tepside olması yeterlidir. Kaçırılan tarama bir sonraki açılışta çalışır.",
+    "de": "Kestrel muss laufen, im Infobereich genügt. Ein verpasster Scan läuft beim nächsten Start.",
+    "fr": "Kestrel doit être en cours d'exécution, dans la zone de notification suffit. Une analyse manquée s'exécute au prochain démarrage.",
+    "es": "Kestrel debe estar en ejecución; en la bandeja es suficiente. Un análisis perdido se ejecuta la próxima vez que se inicie."
+  },
+  "Kestrel settings backup": {
+    "tr": "Kestrel ayar yedeği",
+    "de": "Kestrel-Einstellungssicherung",
+    "fr": "Sauvegarde des paramètres de Kestrel",
+    "es": "Copia de seguridad de la configuración de Kestrel"
+  },
+  "Kestrel weekly scan": {
+    "tr": "Kestrel haftalık tarama",
+    "de": "Kestrel-Wochenscan",
+    "fr": "Analyse hebdomadaire de Kestrel",
+    "es": "Análisis semanal de Kestrel"
+  },
+  "Not signed, and started from Temp, Downloads, AppData or another risky folder": {
+    "tr": "İmzasız ve Temp, İndirilenler, AppData veya başka riskli bir klasörden başlatıldı",
+    "de": "Nicht signiert und aus Temp, Downloads, AppData oder einem anderen riskanten Ordner gestartet",
+    "fr": "Non signé, et lancé depuis Temp, Téléchargements, AppData ou un autre dossier à risque",
+    "es": "Sin firmar, e iniciado desde Temp, Descargas, AppData u otra carpeta de riesgo"
+  },
+  "Nothing so far. Programs that start from now on are checked.": {
+    "tr": "Şimdilik bir şey yok. Bundan sonra başlayan programlar denetlenir.",
+    "de": "Bisher nichts. Programme, die ab jetzt starten, werden geprüft.",
+    "fr": "Rien pour l'instant. Les programmes qui démarrent à partir de maintenant sont vérifiés.",
+    "es": "Nada por ahora. Se comprueban los programas que se inicien a partir de ahora."
+  },
+  "Opens the Virus scan page and scans the file of every startup app": {
+    "tr": "Virüs taraması sayfasını açar ve her başlangıç uygulamasının dosyasını tarar",
+    "de": "Öffnet die Seite Virenscan und scannt die Datei jeder Autostart-App",
+    "fr": "Ouvre la page Analyse antivirus et analyse le fichier de chaque application au démarrage",
+    "es": "Abre la página Análisis de virus y analiza el archivo de cada aplicación de inicio"
+  },
+  "Program warnings ({0})": {
+    "tr": "Program uyarıları ({0})",
+    "de": "Programmwarnungen ({0})",
+    "fr": "Alertes de programmes ({0})",
+    "es": "Avisos de programas ({0})"
+  },
+  "Programs without a valid signature ({0})": {
+    "tr": "Geçerli imzası olmayan programlar ({0})",
+    "de": "Programme ohne gültige Signatur ({0})",
+    "fr": "Programmes sans signature valide ({0})",
+    "es": "Programas sin firma válida ({0})"
+  },
+  "Replaces this window's settings with the backup made on {0}.": {
+    "tr": "Bu pencerenin ayarlarını {0} tarihinde alınan yedekle değiştirir.",
+    "de": "Ersetzt die Einstellungen dieses Fensters durch die Sicherung vom {0}.",
+    "fr": "Remplace les paramètres de cette fenêtre par la sauvegarde du {0}.",
+    "es": "Sustituye la configuración de esta ventana por la copia de seguridad del {0}."
+  },
+  "Run a quick scan every week on": {
+    "tr": "Her hafta şu gün hızlı tarama yap:",
+    "de": "Jede Woche einen Schnellscan ausführen am",
+    "fr": "Lancer une analyse rapide chaque semaine le",
+    "es": "Ejecutar un análisis rápido cada semana el"
+  },
+  "Saves the window's settings (layout, columns, alerts, virus scan settings and trusted folders) and the service's limits and rules to one file, to keep or to use on another PC.": {
+    "tr": "Pencere ayarlarını (düzen, sütunlar, uyarılar, virüs taraması ayarları ve güvenilir klasörler) ve hizmetin sınırlarını ve kurallarını saklamak ya da başka bir bilgisayarda kullanmak için tek bir dosyaya kaydeder.",
+    "de": "Speichert die Fenstereinstellungen (Layout, Spalten, Warnungen, Virenscan-Einstellungen und vertrauenswürdige Ordner) sowie die Grenzen und Regeln des Dienstes in einer Datei, zum Aufbewahren oder für einen anderen PC.",
+    "fr": "Enregistre les paramètres de la fenêtre (disposition, colonnes, alertes, paramètres d'analyse antivirus et dossiers approuvés) ainsi que les limites et règles du service dans un fichier, à conserver ou à utiliser sur un autre PC.",
+    "es": "Guarda la configuración de la ventana (diseño, columnas, alertas, configuración del análisis de virus y carpetas de confianza) y los límites y reglas del servicio en un archivo, para conservarlo o usarlo en otro PC."
+  },
+  "Scan again": {
+    "tr": "Yeniden tara",
+    "de": "Erneut scannen",
+    "fr": "Analyser à nouveau",
+    "es": "Volver a analizar"
+  },
+  "Scan startup apps for viruses": {
+    "tr": "Başlangıç uygulamalarını virüslere karşı tara",
+    "de": "Autostart-Apps auf Viren scannen",
+    "fr": "Analyser les applications au démarrage",
+    "es": "Analizar las aplicaciones de inicio en busca de virus"
+  },
+  "Settings imported.": {
+    "tr": "Ayarlar içe aktarıldı.",
+    "de": "Einstellungen importiert.",
+    "fr": "Paramètres importés.",
+    "es": "Configuración importada."
+  },
+  "Signature": {
+    "tr": "İmza",
+    "de": "Signatur",
+    "fr": "Signature",
+    "es": "Firma"
+  },
+  "Signed": {
+    "tr": "İmzalı",
+    "de": "Signiert",
+    "fr": "Signé",
+    "es": "Firmado"
+  },
+  "Signed through a Windows catalog": {
+    "tr": "Bir Windows kataloğu aracılığıyla imzalı",
+    "de": "Über einen Windows-Katalog signiert",
+    "fr": "Signé par un catalogue Windows",
+    "es": "Firmado mediante un catálogo de Windows"
+  },
+  "Skip unchanged programs that scanned clean in the last week": {
+    "tr": "Son bir haftada temiz çıkan ve değişmeyen programları atla",
+    "de": "Unveränderte Programme überspringen, die in der letzten Woche sauber waren",
+    "fr": "Ignorer les programmes inchangés jugés sains la semaine dernière",
+    "es": "Omitir los programas sin cambios que salieron limpios la última semana"
+  },
+  "Skipped by ClamAV, by scans of running and startup programs, and by the warnings above. Defender's own exclusions count too.": {
+    "tr": "ClamAV, çalışan ve başlangıç programı taramaları ve yukarıdaki uyarılar bunları atlar. Defender'ın kendi dışlamaları da geçerlidir.",
+    "de": "Werden von ClamAV, von Scans laufender und Autostart-Programme und von den Warnungen oben übersprungen. Die eigenen Ausschlüsse von Defender gelten auch.",
+    "fr": "Ignorés par ClamAV, par les analyses des programmes en cours et au démarrage, et par les alertes ci-dessus. Les exclusions de Defender comptent aussi.",
+    "es": "ClamAV, los análisis de programas en ejecución y de inicio y los avisos de arriba los omiten. Las exclusiones propias de Defender también cuentan."
+  },
+  "Started: {0} ({1})": {
+    "tr": "Başlatıldı: {0} ({1})",
+    "de": "Gestartet: {0} ({1})",
+    "fr": "Démarré : {0} ({1})",
+    "es": "Iniciado: {0} ({1})"
+  },
+  "The backup's settings could not be read: {0}": {
+    "tr": "Yedeğin ayarları okunamadı: {0}",
+    "de": "Die Einstellungen der Sicherung konnten nicht gelesen werden: {0}",
+    "fr": "Les paramètres de la sauvegarde n'ont pas pu être lus : {0}",
+    "es": "No se pudo leer la configuración de la copia: {0}"
+  },
+  "The next scan checks every program again.": {
+    "tr": "Sonraki tarama her programı yeniden denetler.",
+    "de": "Der nächste Scan prüft jedes Programm erneut.",
+    "fr": "La prochaine analyse vérifie à nouveau chaque programme.",
+    "es": "El próximo análisis vuelve a comprobar todos los programas."
+  },
+  "The scan could not start": {
+    "tr": "Tarama başlatılamadı",
+    "de": "Der Scan konnte nicht starten",
+    "fr": "L'analyse n'a pas pu démarrer",
+    "es": "No se pudo iniciar el análisis"
+  },
+  "The weekly scan on {0} could not finish: {1}": {
+    "tr": "{0} tarihli haftalık tarama tamamlanamadı: {1}",
+    "de": "Der Wochenscan am {0} konnte nicht abgeschlossen werden: {1}",
+    "fr": "L'analyse hebdomadaire du {0} n'a pas pu se terminer : {1}",
+    "es": "El análisis semanal del {0} no pudo terminar: {1}"
+  },
+  "The weekly scan on {0} found no threats.": {
+    "tr": "{0} tarihli haftalık tarama tehdit bulmadı.",
+    "de": "Der Wochenscan am {0} hat keine Bedrohungen gefunden.",
+    "fr": "L'analyse hebdomadaire du {0} n'a trouvé aucune menace.",
+    "es": "El análisis semanal del {0} no encontró amenazas."
+  },
+  "The weekly scan on {0} found {1} threats.": {
+    "tr": "{0} tarihli haftalık tarama {1} tehdit buldu.",
+    "de": "Der Wochenscan am {0} hat {1} Bedrohungen gefunden.",
+    "fr": "L'analyse hebdomadaire du {0} a trouvé {1} menaces.",
+    "es": "El análisis semanal del {0} encontró {1} amenazas."
+  },
+  "This file is not a Kestrel settings backup.": {
+    "tr": "Bu dosya bir Kestrel ayar yedeği değil.",
+    "de": "Diese Datei ist keine Kestrel-Einstellungssicherung.",
+    "fr": "Ce fichier n'est pas une sauvegarde des paramètres de Kestrel.",
+    "es": "Este archivo no es una copia de seguridad de la configuración de Kestrel."
+  },
+  "Trusted folders": {
+    "tr": "Güvenilir klasörler",
+    "de": "Vertrauenswürdige Ordner",
+    "fr": "Dossiers approuvés",
+    "es": "Carpetas de confianza"
+  },
+  "Uses a Windows program's name outside the Windows folder": {
+    "tr": "Windows klasörü dışında bir Windows programının adını kullanıyor",
+    "de": "Verwendet den Namen eines Windows-Programms außerhalb des Windows-Ordners",
+    "fr": "Utilise le nom d'un programme Windows hors du dossier Windows",
+    "es": "Usa el nombre de un programa de Windows fuera de la carpeta de Windows"
+  },
+  "Warn about every program without a valid signature": {
+    "tr": "Geçerli imzası olmayan her program için uyar",
+    "de": "Bei jedem Programm ohne gültige Signatur warnen",
+    "fr": "Alerter pour chaque programme sans signature valide",
+    "es": "Avisar de cada programa sin firma válida"
+  },
+  "Warn about suspicious programs: unsigned ones from Temp, Downloads or AppData, broken signatures, fake Windows names": {
+    "tr": "Şüpheli programlar için uyar: Temp, İndirilenler veya AppData'dan imzasız olanlar, bozuk imzalar, sahte Windows adları",
+    "de": "Bei verdächtigen Programmen warnen: unsignierte aus Temp, Downloads oder AppData, defekte Signaturen, falsche Windows-Namen",
+    "fr": "Alerter pour les programmes suspects : non signés depuis Temp, Téléchargements ou AppData, signatures cassées, faux noms Windows",
+    "es": "Avisar de programas sospechosos: sin firmar desde Temp, Descargas o AppData, firmas rotas, nombres falsos de Windows"
+  },
+  "Warnings when programs start": {
+    "tr": "Programlar başladığında uyarılar",
+    "de": "Warnungen beim Programmstart",
+    "fr": "Alertes au démarrage des programmes",
+    "es": "Avisos al iniciarse programas"
+  },
+  "Weekly scan": {
+    "tr": "Haftalık tarama",
+    "de": "Wochenscan",
+    "fr": "Analyse hebdomadaire",
+    "es": "Análisis semanal"
+  },
+  "at": {
+    "tr": "saat",
+    "de": "um",
+    "fr": "à",
+    "es": "a las"
+  },
+  "{0} startup apps have no valid signature. Many safe programs are not signed; check the ones you do not recognise.": {
+    "tr": "{0} başlangıç uygulamasının geçerli imzası yok. Birçok güvenli program imzasızdır; tanımadıklarınızı denetleyin.",
+    "de": "{0} Autostart-Apps haben keine gültige Signatur. Viele sichere Programme sind nicht signiert; prüfen Sie die, die Sie nicht kennen.",
+    "fr": "{0} applications au démarrage n'ont pas de signature valide. Beaucoup de programmes sûrs ne sont pas signés ; vérifiez ceux que vous ne reconnaissez pas.",
+    "es": "{0} aplicaciones de inicio no tienen una firma válida. Muchos programas seguros no están firmados; compruebe los que no reconozca."
+  },
+  "{0} threats found": {
+    "tr": "{0} tehdit bulundu",
+    "de": "{0} Bedrohungen gefunden",
+    "fr": "{0} menaces trouvées",
+    "es": "{0} amenazas encontradas"
+  },
+  "{0} unchanged programs that scanned clean in the last week were skipped": {
+    "tr": "Son bir haftada temiz çıkan {0} değişmemiş program atlandı",
+    "de": "{0} unveränderte Programme, die in der letzten Woche sauber waren, wurden übersprungen",
+    "fr": "{0} programmes inchangés jugés sains la semaine dernière ont été ignorés",
+    "es": "Se omitieron {0} programas sin cambios que salieron limpios la última semana"
+  },
+  "Startup programs scan": {
+    "tr": "Başlangıç programları taraması",
+    "de": "Scan der Autostart-Programme",
+    "fr": "Analyse des programmes au démarrage",
+    "es": "Análisis de programas de inicio"
+  },
+  "Monday": {
+    "tr": "Pazartesi",
+    "de": "Montag",
+    "fr": "lundi",
+    "es": "lunes"
+  },
+  "Tuesday": {
+    "tr": "Salı",
+    "de": "Dienstag",
+    "fr": "mardi",
+    "es": "martes"
+  },
+  "Wednesday": {
+    "tr": "Çarşamba",
+    "de": "Mittwoch",
+    "fr": "mercredi",
+    "es": "miércoles"
+  },
+  "Thursday": {
+    "tr": "Perşembe",
+    "de": "Donnerstag",
+    "fr": "jeudi",
+    "es": "jueves"
+  },
+  "Friday": {
+    "tr": "Cuma",
+    "de": "Freitag",
+    "fr": "vendredi",
+    "es": "viernes"
+  },
+  "Saturday": {
+    "tr": "Cumartesi",
+    "de": "Samstag",
+    "fr": "samedi",
+    "es": "sábado"
+  },
+  "Sunday": {
+    "tr": "Pazar",
+    "de": "Sonntag",
+    "fr": "dimanche",
+    "es": "domingo"
   }
 }

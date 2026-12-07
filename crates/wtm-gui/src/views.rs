@@ -1349,6 +1349,48 @@ fn startup_scope_label(scope: wtm_core::startup::StartupScope) -> &'static str {
     })
 }
 
+/// The signature of a startup entry's program, when it was read.
+fn startup_signature<'a>(
+    data: &'a Data,
+    e: &wtm_core::startup::StartupEntry,
+) -> Option<&'a wtm_core::Signature> {
+    data.startup_signatures.get(&e.command)?.as_ref()
+}
+
+/// Sorts not signed and broken signatures first.
+fn signature_rank(signature: Option<&wtm_core::Signature>) -> u8 {
+    match signature {
+        Some(wtm_core::Signature::Invalid(_)) => 0,
+        Some(wtm_core::Signature::Unsigned) => 1,
+        None => 2,
+        Some(wtm_core::Signature::Signed { .. }) => 3,
+    }
+}
+
+fn startup_scan_key() -> egui::Id {
+    egui::Id::unique("startup-scan-request")
+}
+
+/// The startup programs (file, name) the user asked to scan, once.
+pub fn take_startup_scan(ctx: &egui::Context) -> Option<Vec<(String, String)>> {
+    ctx.data_mut(|d| d.remove_temp::<Vec<(String, String)>>(startup_scan_key()))
+}
+
+/// The files of the startup programs on local drives, once each.
+fn startup_files(entries: &[wtm_core::startup::StartupEntry]) -> Vec<(String, String)> {
+    let mut seen = std::collections::HashSet::new();
+    entries
+        .iter()
+        .filter_map(|e| {
+            let path = wtm_core::startup::executable(&e.command, |v| std::env::var(v).ok())?;
+            (wtm_sys::volumes::on_fixed_drive(&path)
+                && std::path::Path::new(&path).is_file()
+                && seen.insert(path.to_lowercase()))
+            .then(|| (path, e.name.clone()))
+        })
+        .collect()
+}
+
 /// Startup programs. Returns a command when the user toggles the selected entry.
 pub fn startup(
     ui: &mut Ui,
@@ -1380,6 +1422,34 @@ pub fn startup(
         }
     });
     ui.data_mut(|d| d.insert_temp(group_id, group));
+    if !entries.is_empty() {
+        ui.horizontal_wrapped(|ui| {
+            let unsigned = entries
+                .iter()
+                .filter(|e| signature_rank(startup_signature(data, e)) < 2)
+                .count();
+            if unsigned > 0 {
+                crate::theme::colored(
+                    ui,
+                    WARN,
+                    crate::i18n::format(
+                        "{0} startup apps have no valid signature. Many safe programs are not signed; check the ones you do not recognise.",
+                        &[unsigned.to_string()],
+                    ),
+                );
+            }
+            if ui
+                .button(crate::i18n::tr("Scan startup apps for viruses"))
+                .on_hover_text(crate::i18n::tr(
+                    "Opens the Virus scan page and scans the file of every startup app",
+                ))
+                .clicked()
+            {
+                let files = startup_files(entries);
+                ui.data_mut(|d| d.insert_temp(startup_scan_key(), files));
+            }
+        });
+    }
     crate::theme::divider(ui);
 
     let query = filter.trim().to_lowercase();
@@ -1422,6 +1492,8 @@ pub fn startup(
                 |e| startup_usage(data, e).map(|u| u.map(wtm_core::startup_impact::Impact::of));
             rank(a).cmp(&rank(b))
         }
+        6 => signature_rank(startup_signature(data, a))
+            .cmp(&signature_rank(startup_signature(data, b))),
         _ => text(&a.command, &b.command),
     });
     marks.pinned_first(&mut rows, |e| startup_key(e));
@@ -1492,6 +1564,7 @@ pub fn startup(
         ("Source", 80.0),
         ("Publisher", 160.0),
         ("Startup impact", 120.0),
+        ("Signature", 110.0),
     ]
     .iter()
     .map(|(label, width)| crate::sort::width(ui, label, *width))
@@ -1510,6 +1583,7 @@ pub fn startup(
             .column(Column::initial(widths[3]))
             .column(Column::initial(widths[4]).clip(true))
             .column(Column::initial(widths[5]).clip(true))
+            .column(Column::initial(widths[6]).clip(true))
             .column(Column::remainder().clip(true))
             .header(row_height, |mut h| {
                 for (col, label) in [
@@ -1519,6 +1593,7 @@ pub fn startup(
                     crate::i18n::tr("Source"),
                     crate::i18n::tr("Publisher"),
                     crate::i18n::tr("Startup impact"),
+                    crate::i18n::tr("Signature"),
                     crate::i18n::tr("Command"),
                 ]
                 .into_iter()
@@ -1617,6 +1692,34 @@ pub fn startup(
                                 if !why.is_empty() {
                                     r.on_hover_text(why);
                                 }
+                            }
+                        })
+                    });
+                    row.col(|ui| {
+                        crate::theme::table_cell(ui, |ui| match startup_signature(data, e) {
+                            Some(wtm_core::Signature::Signed { signer, catalog }) => {
+                                let r = crate::theme::pill(ui, GOOD, crate::i18n::tr("Signed"));
+                                match (signer, catalog) {
+                                    (Some(signer), _) => {
+                                        r.on_hover_text(signer);
+                                    }
+                                    (None, true) => {
+                                        r.on_hover_text(crate::i18n::tr(
+                                            "Signed through a Windows catalog",
+                                        ));
+                                    }
+                                    (None, false) => {}
+                                }
+                            }
+                            Some(wtm_core::Signature::Unsigned) => {
+                                crate::theme::pill(ui, WARN, crate::i18n::tr("Not signed"));
+                            }
+                            Some(wtm_core::Signature::Invalid(why)) => {
+                                crate::theme::pill(ui, BAD, crate::i18n::tr("Invalid signature"))
+                                    .on_hover_text(why);
+                            }
+                            None => {
+                                ui.weak("—");
                             }
                         })
                     });

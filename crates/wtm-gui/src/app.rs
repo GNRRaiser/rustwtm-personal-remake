@@ -485,6 +485,7 @@ struct UiState {
     packages: crate::packages::View,
     toolkit: crate::toolkit_view::View,
     virus_scan: crate::virus_scan::View,
+    backup: crate::backup::View,
     applications_page: u8,
     file_locks: crate::file_locks::View,
     disks_locks: bool,
@@ -889,6 +890,7 @@ impl Default for UiState {
             packages: crate::packages::View::default(),
             toolkit: crate::toolkit_view::View::default(),
             virus_scan: crate::virus_scan::View::default(),
+            backup: crate::backup::View::default(),
             applications_page: 0,
             disks_locks: false,
             devices: crate::devices::View::default(),
@@ -1013,6 +1015,11 @@ impl eframe::App for App {
         self.state
             .experience
             .apply(ctx, self.backend.window.clone());
+        // Signature updates, the weekly scan and the program watch also run
+        // while the window is hidden.
+        if let Some(watch) = self.state.virus_scan.background(ctx) {
+            self.backend.data().program_watch = watch;
+        }
         // The screen stays on for an entry that asks, also in the tray.
         let screen = crate::screen_awake::wanted(&self.backend.data());
         crate::screen_awake::update(screen);
@@ -1086,7 +1093,6 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let _language = crate::i18n::scope(self.state.language);
         let ctx = ui.ctx().clone();
-        self.state.virus_scan.background(&ctx);
         if crate::startup_timing::pending() {
             crate::startup_timing::frame(self.backend.data().snapshot.is_some());
         }
@@ -1851,6 +1857,12 @@ impl eframe::App for App {
                         ) {
                             service_cmds.push(cmd);
                         }
+                        if let Some(programs) = views::take_startup_scan(ui.ctx()) {
+                            state
+                                .virus_scan
+                                .queue_files("Startup programs scan", programs);
+                            state.tab = Tab::VirusScan;
+                        }
                     }
                     Tab::Users => {
                         if let Some((id, user, op)) = views::users(ui, &data) {
@@ -1884,7 +1896,9 @@ impl eframe::App for App {
                                     .then(|| (path.clone(), p.name.clone()))
                             })
                             .collect();
-                        state.virus_scan.show(ui, &programs);
+                        if state.virus_scan.show(ui, &programs, &data.program_alerts) {
+                            data.program_alerts.clear();
+                        }
                     }
                     Tab::Toolkit => {
                         let procs = data
@@ -1970,7 +1984,8 @@ impl eframe::App for App {
                             crate::preferences::charts(ui, &mut state.charts)
                         }
                         crate::settings::Page::Window => {
-                            if let Some(command) = window_settings(ui, state, &data) {
+                            let owner = backend.window.load(std::sync::atomic::Ordering::Relaxed);
+                            if let Some(command) = window_settings(ui, state, &data, owner) {
                                 backend.send(command);
                             }
                             if crate::numeric_tray::settings(ui, &mut state.numeric_tray, &data) {
@@ -2815,7 +2830,12 @@ fn theme_settings(ui: &mut Ui) {
 }
 
 /// Preferences of this window (the service's settings follow below them).
-fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCommand> {
+fn window_settings(
+    ui: &mut Ui,
+    state: &mut UiState,
+    data: &Data,
+    owner: isize,
+) -> Option<UiCommand> {
     if let Some(status) = data
         .gui_startup
         .as_ref()
@@ -3062,8 +3082,51 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
             });
         });
     service_options(ui, &mut command);
+    if let Some(restore_command) = backup_options(ui, state, data, owner) {
+        command = Some(restore_command);
+    }
     state.experience.settings(ui);
     command
+}
+
+/// Export and import of the window's settings and the service's
+/// configuration; the command that restores the latter, when chosen.
+fn backup_options(
+    ui: &mut Ui,
+    state: &mut UiState,
+    data: &Data,
+    owner: isize,
+) -> Option<UiCommand> {
+    let service_config = match &data.config {
+        Some(Ok((_, text))) => Some(text.as_str()),
+        _ => None,
+    };
+    let mut view = std::mem::take(&mut state.backup);
+    let restore = view.show(
+        ui,
+        || serde_json::to_value(state.prefs()).map_err(|e| e.to_string()),
+        service_config,
+        owner,
+    );
+    state.backup = view;
+    let restore = restore?;
+    match serde_json::from_value::<Prefs>(restore.settings) {
+        Ok(prefs) => {
+            let tab = state.tab;
+            state.apply(prefs);
+            // Stay where the user is.
+            state.tab = tab;
+        }
+        Err(e) => {
+            state.backup.failed(crate::i18n::format(
+                "The backup's settings could not be read: {0}",
+                &[e.to_string()],
+            ));
+        }
+    }
+    restore
+        .service_config
+        .map(|toml| UiCommand::SaveConfig { toml, base: None })
 }
 
 /// Installs, starts, stops and removes the Kestrel service through the
@@ -6454,7 +6517,7 @@ mod tests {
                 .with_size([1000.0, 1100.0])
                 .build_ui_state(
                     |ui, s: &mut (UiState, Data, Option<UiCommand>)| {
-                        if let Some(command) = window_settings(ui, &mut s.0, &s.1) {
+                        if let Some(command) = window_settings(ui, &mut s.0, &s.1, 0) {
                             s.2 = Some(command);
                         }
                     },
@@ -6521,7 +6584,7 @@ mod tests {
             .with_size([1000.0, 1100.0])
             .build_ui_state(
                 |ui, s: &mut (UiState, Data, Option<UiCommand>)| {
-                    if let Some(command) = window_settings(ui, &mut s.0, &s.1) {
+                    if let Some(command) = window_settings(ui, &mut s.0, &s.1, 0) {
                         s.2 = Some(command);
                     }
                 },
@@ -6562,7 +6625,7 @@ mod tests {
                 .with_size([1000.0, 700.0])
                 .build_ui_state(
                     |ui, s: &mut (UiState, Data, Option<UiCommand>)| {
-                        if let Some(command) = window_settings(ui, &mut s.0, &s.1) {
+                        if let Some(command) = window_settings(ui, &mut s.0, &s.1, 0) {
                             s.2 = Some(command);
                         }
                     },
@@ -6629,7 +6692,7 @@ mod tests {
             .with_size([1000.0, 700.0])
             .build_ui_state(
                 |ui, s: &mut (UiState, Data, Option<UiCommand>)| {
-                    if let Some(command) = window_settings(ui, &mut s.0, &s.1) {
+                    if let Some(command) = window_settings(ui, &mut s.0, &s.1, 0) {
                         s.2 = Some(command);
                     }
                 },
