@@ -76,3 +76,6 @@ built locally; they are still in git history if wanted again.
   C++ Redistributable.
 - **Personal signing**: `scripts/sign-local.ps1` signs the three exes with a
   self-made certificate that only PCs you set up trust.
+- **One-command update**: `scripts/update.ps1` (admin PowerShell) pulls,
+  builds, signs, stops the service and Kestrel, copies the programs into
+  `C:\Program Files\Kestrel` and starts again what was running.
