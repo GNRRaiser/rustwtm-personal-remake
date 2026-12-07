@@ -186,6 +186,7 @@ fn main() -> eframe::Result {
             }
         }
     };
+    startup_timing::mark("single-instance check");
     let startup_error =
         if !wtm_core::launch::is_elevated() && wtm_core::gui_startup::settings().administrator {
             let restarted = if scheduled {
@@ -200,7 +201,7 @@ fn main() -> eframe::Result {
         } else {
             None
         };
-    startup_timing::mark("single-instance and elevation checks");
+    startup_timing::mark("administrator check");
     harden();
     startup_timing::mark("process hardened");
     eframe::run_native(

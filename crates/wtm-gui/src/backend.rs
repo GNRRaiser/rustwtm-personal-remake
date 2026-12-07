@@ -755,40 +755,47 @@ impl Backend {
             ctx.clone(),
             container_toast(notifications.clone(), notify),
         );
-        let mut worker = Worker {
-            local_hardware: None,
-            startup_impact_at: None,
-            firewall_at: None,
-            threads: Default::default(),
-            data: data.clone(),
-            ctx,
-            notifications: notifications.clone(),
-            window: window.clone(),
-            raise: raise_window,
-            calm: calm_window,
-            last_cpu_observation: None,
-            client: None,
-            pipe: wtm_ipc::PIPE_NAME.to_owned(),
-            next_connect: Instant::now(),
-            last_event: 0,
-            backlog_pending: true,
-            notify,
-            open: open_location,
-            launch: wtm_core::launch::run,
-            restart: wtm_core::launch::restart_elevated,
-            restart_explorer: wtm_sys::explorer::restart,
-            native_task_manager: wtm_core::task_manager::open_windows_task_manager,
-            foreground: wtm_core::foreground_fullscreen,
-            sampler: local_sampler(),
-            disk_trace: None,
-            limiter: Limiter::new(),
-            controls: None,
-            sampler_paused: false,
-            facts: crate::device_facts::Collector::default(),
-        };
+        // The sampler (and, as administrator, its network trace) takes a
+        // moment to set up: it is made on the worker so the window opens
+        // meanwhile.
+        let (worker_data, worker_notifications, worker_window) =
+            (data.clone(), notifications.clone(), window.clone());
         let worker = std::thread::Builder::new()
             .name("backend".into())
-            .spawn(move || worker.run(&rx))
+            .spawn(move || {
+                let mut worker = Worker {
+                    local_hardware: None,
+                    startup_impact_at: None,
+                    firewall_at: None,
+                    threads: Default::default(),
+                    data: worker_data,
+                    ctx,
+                    notifications: worker_notifications,
+                    window: worker_window,
+                    raise: raise_window,
+                    calm: calm_window,
+                    last_cpu_observation: None,
+                    client: None,
+                    pipe: wtm_ipc::PIPE_NAME.to_owned(),
+                    next_connect: Instant::now(),
+                    last_event: 0,
+                    backlog_pending: true,
+                    notify,
+                    open: open_location,
+                    launch: wtm_core::launch::run,
+                    restart: wtm_core::launch::restart_elevated,
+                    restart_explorer: wtm_sys::explorer::restart,
+                    native_task_manager: wtm_core::task_manager::open_windows_task_manager,
+                    foreground: wtm_core::foreground_fullscreen,
+                    sampler: local_sampler(),
+                    disk_trace: None,
+                    limiter: Limiter::new(),
+                    controls: None,
+                    sampler_paused: false,
+                    facts: crate::device_facts::Collector::default(),
+                };
+                worker.run(&rx);
+            })
             .expect("spawn backend thread");
         Self {
             data,
@@ -965,6 +972,7 @@ impl Worker {
         self.data().cpu_topology = wtm_core::cpu::topology().ok();
         let mut next_tick = Instant::now();
         let mut last_periodic_repaint = Instant::now();
+        let mut shown = false;
         loop {
             match rx.recv_timeout(next_tick.saturating_duration_since(Instant::now())) {
                 Ok(cmd) => {
@@ -977,7 +985,14 @@ impl Worker {
             }
             next_tick = Instant::now() + TICK;
             self.stop_idle_disk_trace();
-            self.tick();
+            self.exchange();
+            // Show the first sample at once; the device facts below can
+            // take a moment on the first round.
+            if !shown && self.data().snapshot.is_some() {
+                shown = true;
+                self.ctx.request_repaint();
+            }
+            self.collect_facts();
             self.watch_cpu();
             self.check_exits();
             let seconds =
@@ -991,8 +1006,15 @@ impl Worker {
         }
     }
 
+    /// One round: a sample, then the device facts.
+    #[cfg(test)]
     fn tick(&mut self) {
+        self.exchange();
         self.collect_facts();
+    }
+
+    /// Asks the service for its latest sample, or measures locally.
+    fn exchange(&mut self) {
         if self.client.is_none() && Instant::now() >= self.next_connect {
             match Client::connect_to(&self.pipe) {
                 Ok(c) => {
@@ -2865,6 +2887,11 @@ struct Lookups {
     facts: Vec<((u32, i64), wtm_core::control::ProcessFacts)>,
 }
 
+/// New processes from which [`Lookups::fetch`] splits the work.
+const LOOKUP_SPLIT_AT: usize = 64;
+/// Threads that read new processes side by side.
+const LOOKUP_THREADS: usize = 4;
+
 impl Lookups {
     fn fetch(data: &Mutex<Data>, procs: &[wtm_core::ProcessInfo]) -> Self {
         let (known_lines, known_paths, known_facts): (
@@ -2879,24 +2906,55 @@ impl Lookups {
                 d.facts.keys().copied().collect(),
             )
         };
-        let mut lookups = Self::default();
-        for p in procs {
-            let key = (p.pid, p.create_time);
-            let target = || ProcessRef::from(p);
-            if !known_lines.contains(&key) {
-                let line = control::command_line(&target()).unwrap_or_default();
-                lookups.command_lines.push((key, line));
+        let fetch = |procs: &[wtm_core::ProcessInfo]| {
+            let mut lookups = Self::default();
+            for p in procs {
+                let key = (p.pid, p.create_time);
+                let target = || ProcessRef::from(p);
+                if !known_lines.contains(&key) {
+                    let line = control::command_line(&target()).unwrap_or_default();
+                    lookups.command_lines.push((key, line));
+                }
+                if !known_paths.contains(&key) {
+                    let path = control::image_path(&target()).unwrap_or_default();
+                    lookups.image_paths.push((key, path));
+                }
+                if !known_facts.contains(&key) {
+                    let facts = control::facts(&target()).unwrap_or_default();
+                    lookups.facts.push((key, facts));
+                }
             }
-            if !known_paths.contains(&key) {
-                let path = control::image_path(&target()).unwrap_or_default();
-                lookups.image_paths.push((key, path));
-            }
-            if !known_facts.contains(&key) {
-                let facts = control::facts(&target()).unwrap_or_default();
-                lookups.facts.push((key, facts));
-            }
+            lookups
+        };
+        let new = procs
+            .iter()
+            .filter(|p| !known_paths.contains(&(p.pid, p.create_time)))
+            .count();
+        // At startup every process is new: a few threads open them side by
+        // side, so the first list appears sooner. Later rounds see only a
+        // handful and stay on this thread.
+        if new < LOOKUP_SPLIT_AT {
+            return fetch(procs);
         }
-        lookups
+        let chunk = procs.len().div_ceil(LOOKUP_THREADS);
+        let fetch = &fetch;
+        std::thread::scope(|scope| {
+            let parts: Vec<_> = procs
+                .chunks(chunk)
+                .map(|part| scope.spawn(move || fetch(part)))
+                .collect();
+            let mut lookups = Self::default();
+            for part in parts {
+                // A lookup that panicked leaves its processes unknown; the
+                // next round asks again.
+                if let Ok(part) = part.join() {
+                    lookups.command_lines.extend(part.command_lines);
+                    lookups.image_paths.extend(part.image_paths);
+                    lookups.facts.extend(part.facts);
+                }
+            }
+            lookups
+        })
     }
 
     /// Stores the results; `publish` then finds every live process known.
