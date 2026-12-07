@@ -12,17 +12,26 @@ Options:
     -NoSign     skip scripts\sign-local.ps1
     -Install    the folder Kestrel is installed in (default C:\Program Files\Kestrel)
     -Rollback   put back the programs the last update replaced, without building
+    -Clean      empty the build folder (target) first, whatever its size
+    -MaxBuildGB empty the build folder first when it is bigger than this (default 20)
 
 Nothing is stopped or replaced until the build has succeeded, so a failed
 build leaves the running Kestrel as it was. The programs an update replaces
 are kept in <Install>\previous; if copying fails part way they are put back,
-and whatever was running is always started again.
+and whatever was running is always started again. Only one previous copy
+is kept, so the install folder does not grow.
+
+Cargo never deletes old build files, so the build folder (target) in the
+repository grows with every update and test run. When it is bigger than
+-MaxBuildGB it is emptied before building; that build then takes longer.
 #>
 [CmdletBinding()]
 param(
     [switch]$NoPull,
     [switch]$NoSign,
     [switch]$Rollback,
+    [switch]$Clean,
+    [ValidateRange(1, 10000)][int]$MaxBuildGB = 20,
     [string]$Install = 'C:\Program Files\Kestrel'
 )
 $ErrorActionPreference = 'Stop'
@@ -71,6 +80,21 @@ if ($Rollback) {
             Step 'Getting the latest code'
             git pull --ff-only
             if ($LASTEXITCODE -ne 0) { throw 'git pull failed. Nothing was changed.' }
+        }
+
+        $buildFolder = Join-Path $repo 'target'
+        if (Test-Path -LiteralPath $buildFolder) {
+            $bytes = (Get-ChildItem -LiteralPath $buildFolder -Recurse -File -Force -ErrorAction SilentlyContinue |
+                Measure-Object -Property Length -Sum).Sum
+            $gb = [math]::Round($bytes / 1GB, 1)
+            if ($Clean -or $gb -gt $MaxBuildGB) {
+                Step "Emptying the build folder ($gb GB)"
+                cargo clean
+                if ($LASTEXITCODE -ne 0) { throw 'cargo clean failed. The installed Kestrel was not touched.' }
+                Write-Host 'Done. This build starts from scratch, so it takes longer.'
+            } else {
+                Write-Host "Build folder: $gb GB (emptied automatically above $MaxBuildGB GB)"
+            }
         }
 
         Step 'Building (this can take several minutes)'

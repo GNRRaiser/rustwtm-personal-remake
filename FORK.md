@@ -83,6 +83,8 @@ built locally; they are still in git history if wanted again.
   `C:\Program Files\Kestrel` and starts again what was running. It keeps the
   replaced programs in `<install>\previous`, puts them back if copying fails,
   always restarts what it stopped, and `-Rollback` returns to them.
+  It empties the build folder (`target`) before building once it passes 20 GB
+  (`-MaxBuildGB`), or always with `-Clean`.
 - **install.ps1** only builds a checkout (`-FromSource`): Kestrel has no
   releases, and the download would have fetched upstream RustWTM.
 - **Virus scan page**: quick, full and folder scans with Microsoft Defender
