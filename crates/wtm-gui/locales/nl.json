@@ -2214,5 +2214,15 @@
   "Cannot restart {0}: {1}": "Cannot restart {0}: {1}",
   "Restarted {0}": "Restarted {0}",
   "{0} was ended but could not be started again: {1}": "{0} was ended but could not be started again: {1}",
-  "Cannot restart {0}: its command line could not be read": "Cannot restart {0}: its command line could not be read"
+  "Cannot restart {0}: its command line could not be read": "Cannot restart {0}: its command line could not be read",
+  "Kestrel service": "Kestrel service",
+  "Background service": "Background service",
+  "Runs the governor, limits and rules even while this window is closed.": "Runs the governor, limits and rules even while this window is closed.",
+  "Not installed": "Not installed",
+  "kestrel-service.exe is not in Kestrel's folder, so the service cannot be changed from here.": "kestrel-service.exe is not in Kestrel's folder, so the service cannot be changed from here.",
+  "Each change asks for administrator approval. Keep Service settings on Monitoring only until you trust its rules.": "Each change asks for administrator approval. Keep Service settings on Monitoring only until you trust its rules.",
+  "Install service": "Install service",
+  "Start service": "Start service",
+  "Stop service": "Stop service",
+  "Uninstall service": "Uninstall service"
 }

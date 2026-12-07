@@ -3028,8 +3028,102 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
                 }
             });
         });
+    service_options(ui, &mut command);
     state.experience.settings(ui);
     command
+}
+
+/// Installs, starts, stops and removes the Kestrel service through the
+/// `kestrel-service.exe` beside this program; Windows asks for
+/// administrator approval each time.
+fn service_options(ui: &mut Ui, command: &mut Option<UiCommand>) {
+    use wtm_sys::services::Presence;
+    crate::theme::option_group(ui, crate::i18n::tr("Kestrel service"));
+    let (presence, exe) = service_presence();
+    let title = crate::i18n::tr("Background service");
+    crate::theme::option_named_by_control(
+        ui,
+        crate::theme::icon::POWER,
+        title,
+        crate::i18n::tr("Runs the governor, limits and rules even while this window is closed."),
+        |ui| {
+            ui.label(crate::i18n::tr(match presence {
+                Presence::Missing => "Not installed",
+                Presence::NotRunning => "Stopped",
+                Presence::Running(_) => "Running",
+            }))
+        },
+    );
+    egui::Frame::new()
+        .inner_margin(egui::Margin { left: 14, right: 14, top: 2, bottom: 6 })
+        .show(ui, |ui| {
+            let Some(exe) = exe else {
+                ui.weak(crate::i18n::tr(
+                    "kestrel-service.exe is not in Kestrel's folder, so the service cannot be changed from here.",
+                ));
+                return;
+            };
+            ui.weak(crate::i18n::tr(
+                "Each change asks for administrator approval. Keep Service settings on Monitoring only until you trust its rules.",
+            ));
+            ui.horizontal_wrapped(|ui| {
+                let mut verb = None;
+                let mut button = |ui: &mut Ui, label: &str, name: &'static str| {
+                    if ui.button(crate::i18n::tr(label)).clicked() {
+                        verb = Some(name);
+                    }
+                };
+                match presence {
+                    Presence::Missing => button(ui, "Install service", "install"),
+                    Presence::NotRunning => {
+                        button(ui, "Start service", "start");
+                        button(ui, "Uninstall service", "uninstall");
+                    }
+                    Presence::Running(_) => {
+                        button(ui, "Stop service", "stop");
+                        button(ui, "Uninstall service", "uninstall");
+                    }
+                }
+                if let Some(verb) = verb {
+                    *command = Some(UiCommand::Run {
+                        line: format!("\"{}\" {verb}", exe.display()),
+                        elevated: true,
+                    });
+                    SERVICE_PRESENCE
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .take();
+                }
+            });
+        });
+}
+
+/// The service's state and the path of `kestrel-service.exe`, read at most
+/// every two seconds while the settings show.
+static SERVICE_PRESENCE: std::sync::Mutex<
+    Option<(
+        Instant,
+        wtm_sys::services::Presence,
+        Option<std::path::PathBuf>,
+    )>,
+> = std::sync::Mutex::new(None);
+
+fn service_presence() -> (wtm_sys::services::Presence, Option<std::path::PathBuf>) {
+    let mut cached = SERVICE_PRESENCE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((at, presence, exe)) = cached.as_ref()
+        && at.elapsed() < Duration::from_secs(2)
+    {
+        return (*presence, exe.clone());
+    }
+    let presence = wtm_sys::services::presence(wtm_ipc::SERVICE_NAME);
+    let exe = std::env::current_exe()
+        .ok()
+        .and_then(|p| Some(p.parent()?.join("kestrel-service.exe")))
+        .filter(|p| p.is_file());
+    *cached = Some((Instant::now(), presence, exe.clone()));
+    (presence, exe)
 }
 
 /// How much page content fades while its data is out of date.

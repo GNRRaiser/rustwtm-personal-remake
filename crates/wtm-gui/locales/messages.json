@@ -13294,5 +13294,65 @@
     "de": "{0} kann nicht neu gestartet werden: Die Befehlszeile ist nicht lesbar",
     "fr": "Impossible de redémarrer {0} : sa ligne de commande est illisible",
     "es": "No se puede reiniciar {0}: no se pudo leer su línea de comandos"
+  },
+  "Kestrel service": {
+    "tr": "Kestrel hizmeti",
+    "de": "Kestrel-Dienst",
+    "fr": "Service Kestrel",
+    "es": "Servicio de Kestrel"
+  },
+  "Background service": {
+    "tr": "Arka plan hizmeti",
+    "de": "Hintergrunddienst",
+    "fr": "Service en arrière-plan",
+    "es": "Servicio en segundo plano"
+  },
+  "Runs the governor, limits and rules even while this window is closed.": {
+    "tr": "Bu pencere kapalıyken bile yöneticiyi, sınırları ve kuralları çalıştırır.",
+    "de": "Führt Governor, Limits und Regeln aus, auch wenn dieses Fenster geschlossen ist.",
+    "fr": "Exécute le gouverneur, les limites et les règles même lorsque cette fenêtre est fermée.",
+    "es": "Ejecuta el gobernador, los límites y las reglas incluso con esta ventana cerrada."
+  },
+  "Not installed": {
+    "tr": "Yüklü değil",
+    "de": "Nicht installiert",
+    "fr": "Non installé",
+    "es": "No instalado"
+  },
+  "kestrel-service.exe is not in Kestrel's folder, so the service cannot be changed from here.": {
+    "tr": "kestrel-service.exe, Kestrel klasöründe değil; bu nedenle hizmet buradan değiştirilemez.",
+    "de": "kestrel-service.exe liegt nicht im Ordner von Kestrel, daher kann der Dienst hier nicht geändert werden.",
+    "fr": "kestrel-service.exe n'est pas dans le dossier de Kestrel : le service ne peut pas être modifié d'ici.",
+    "es": "kestrel-service.exe no está en la carpeta de Kestrel, así que el servicio no se puede cambiar desde aquí."
+  },
+  "Each change asks for administrator approval. Keep Service settings on Monitoring only until you trust its rules.": {
+    "tr": "Her değişiklik yönetici onayı ister. Kurallarına güvenene kadar Hizmet ayarlarını Yalnızca izleme konumunda tutun.",
+    "de": "Jede Änderung fragt nach Administratorfreigabe. Lassen Sie die Diensteinstellungen auf „Nur überwachen“, bis Sie den Regeln vertrauen.",
+    "fr": "Chaque modification demande l'accord d'un administrateur. Laissez les paramètres du service sur Surveillance seule tant que vous ne faites pas confiance à ses règles.",
+    "es": "Cada cambio pide aprobación de administrador. Deja la configuración del servicio en Solo supervisión hasta que confíes en sus reglas."
+  },
+  "Install service": {
+    "tr": "Hizmeti yükle",
+    "de": "Dienst installieren",
+    "fr": "Installer le service",
+    "es": "Instalar servicio"
+  },
+  "Start service": {
+    "tr": "Hizmeti başlat",
+    "de": "Dienst starten",
+    "fr": "Démarrer le service",
+    "es": "Iniciar servicio"
+  },
+  "Stop service": {
+    "tr": "Hizmeti durdur",
+    "de": "Dienst beenden",
+    "fr": "Arrêter le service",
+    "es": "Detener servicio"
+  },
+  "Uninstall service": {
+    "tr": "Hizmeti kaldır",
+    "de": "Dienst deinstallieren",
+    "fr": "Désinstaller le service",
+    "es": "Desinstalar servicio"
   }
 }

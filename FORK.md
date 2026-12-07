@@ -69,3 +69,10 @@ built locally; they are still in git history if wanted again.
 - **Restart** in the process menu: ends a program and starts its command line again.
 - **Startup timing**: every start writes `%LOCALAPPDATA%\Kestrel\startup.log`
   with how long each step took.
+- **Service controls in Settings**: install, start, stop and uninstall the
+  Kestrel service from Settings (next to the Ctrl+Shift+Esc option), through
+  `kestrel-service.exe` beside `kestrel.exe`, with a UAC prompt each time.
+- **Static C runtime** (`.cargo/config.toml`): the exes run without the Visual
+  C++ Redistributable.
+- **Personal signing**: `scripts/sign-local.ps1` signs the three exes with a
+  self-made certificate that only PCs you set up trust.

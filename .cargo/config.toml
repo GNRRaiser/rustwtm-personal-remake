@@ -1,0 +1,4 @@
+# The Microsoft C runtime is built into every program, so kestrel.exe and
+# its helpers run on a PC without the Visual C++ Redistributable installed.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

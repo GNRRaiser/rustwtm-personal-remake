@@ -4699,7 +4699,9 @@ mod tests {
     fn connects_notifies_and_handles_odd_answers() {
         let pipe = test_pipe("odd");
         let mut next_event = 0;
-        let server = serve(&pipe, 3, move |request| match request {
+        // The main connection, then one for Control (the Telegram test that
+        // made a third went with the Telegram feature).
+        let server = serve(&pipe, 2, move |request| match request {
             Request::Hello { .. } => hello(),
             // The service has not sampled yet.
             Request::Snapshot => Response::Error("no sample yet".into()),
