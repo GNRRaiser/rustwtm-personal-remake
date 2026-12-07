@@ -15,10 +15,12 @@ the internet are not removed by this: only a paid public certificate does that.
 #>
 [CmdletBinding()]
 param(
-    [string]$Folder = (Join-Path $PSScriptRoot '..\target\release'),
+    # Windows PowerShell 5.1 leaves $PSScriptRoot empty in defaults: set below.
+    [string]$Folder,
     [string]$Subject = 'CN=Kestrel (personal)'
 )
 $ErrorActionPreference = 'Stop'
+if (-not $Folder) { $Folder = Join-Path $PSScriptRoot '..\target\release' }
 
 $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
