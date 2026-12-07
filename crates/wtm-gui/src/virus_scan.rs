@@ -2,7 +2,7 @@
 //! on demand. Threats are listed first; the user decides what happens.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -48,13 +48,26 @@ struct Running {
     label: &'static str,
     started: Instant,
     cancel: Arc<AtomicBool>,
-    done: Receiver<Vec<Outcome>>,
+    /// Files done, out of how many, when the scan goes file by file.
+    progress: Arc<AtomicUsize>,
+    total: usize,
+    done: Receiver<(Vec<Outcome>, Vec<Unsigned>)>,
+}
+
+/// A running program whose file has no valid signature.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Unsigned {
+    path: String,
+    name: String,
+    /// Not signed, or why its signature does not hold.
+    why: String,
 }
 
 struct Results {
     label: &'static str,
     took: Duration,
     outcomes: Vec<Outcome>,
+    unsigned: Vec<Unsigned>,
     /// Findings acted on, with what happened.
     handled: Vec<(Detection, String)>,
 }
@@ -136,12 +149,13 @@ impl View {
             self.status = None;
         }
         if let Some(running) = &self.running
-            && let Ok(outcomes) = running.done.try_recv()
+            && let Ok((outcomes, unsigned)) = running.done.try_recv()
         {
             self.results = Some(Results {
                 label: running.label,
                 took: running.started.elapsed(),
                 outcomes,
+                unsigned,
                 handled: Vec::new(),
             });
             self.running = None;
@@ -169,10 +183,24 @@ impl View {
         }
     }
 
-    fn start_scan(&mut self, ctx: &egui::Context, kind: ScanKind, label: &'static str) {
+    /// Starts a scan; `programs` (path, name) are the running programs, whose
+    /// signatures are checked too when `kind` scans them.
+    fn start_scan(
+        &mut self,
+        ctx: &egui::Context,
+        kind: ScanKind,
+        label: &'static str,
+        programs: Vec<(String, String)>,
+    ) {
         let Some(Ok(status)) = self.status.clone() else {
             return;
         };
+        let total = match &kind {
+            ScanKind::Files(files) => files.len(),
+            _ => 0,
+        };
+        let progress = Arc::new(AtomicUsize::new(0));
+        let counted = progress.clone();
         let cancel = Arc::new(AtomicBool::new(false));
         let (tx, rx) = mpsc::channel();
         let stop = cancel.clone();
@@ -186,8 +214,10 @@ impl View {
             .spawn(move || {
                 let outcomes = std::thread::scope(|scope| {
                     let defender = status.defender.as_ref().map(|d| {
-                        let (kind, stop) = (&kind, &stop);
-                        scope.spawn(move || antivirus::scan_with_defender(&d.exe, kind, stop))
+                        let (kind, stop, counted) = (&kind, &stop, &counted);
+                        scope.spawn(move || {
+                            antivirus::scan_with_defender(&d.exe, kind, stop, counted)
+                        })
                     });
                     let clam = clamav.as_ref().map(|c| {
                         let (kind, stop, excluded) = (&kind, &stop, &excluded);
@@ -201,7 +231,21 @@ impl View {
                         .filter_map(|h| h.join().ok())
                         .collect::<Vec<_>>()
                 });
-                let _ = tx.send(outcomes);
+                let unsigned = programs
+                    .into_iter()
+                    .take_while(|_| !stop.load(Ordering::Relaxed))
+                    .filter_map(|(path, name)| {
+                        let why = match wtm_core::signature(&path) {
+                            wtm_core::Signature::Signed { .. } => return None,
+                            wtm_core::Signature::Unsigned => {
+                                crate::i18n::tr("Not signed").to_owned()
+                            }
+                            wtm_core::Signature::Invalid(why) => why,
+                        };
+                        Some(Unsigned { path, name, why })
+                    })
+                    .collect();
+                let _ = tx.send((outcomes, unsigned));
                 ctx.request_repaint();
             });
         if spawned.is_ok() {
@@ -211,6 +255,8 @@ impl View {
                 label,
                 started: Instant::now(),
                 cancel,
+                progress,
+                total,
                 done: rx,
             });
         }
@@ -228,7 +274,8 @@ impl View {
         self.folder = path.display().to_string();
     }
 
-    pub fn show(&mut self, ui: &mut Ui) {
+    /// `programs`: the file and name of every running program, once each.
+    pub fn show(&mut self, ui: &mut Ui, programs: &[(String, String)]) {
         self.poll();
         if self.status.is_none() && !self.status_task.busy() {
             self.status_task.start(ui.ctx(), || Ok(antivirus::status()));
@@ -238,7 +285,7 @@ impl View {
         }
         self.engines(ui);
         ui.add_space(6.0);
-        self.scan_controls(ui);
+        self.scan_controls(ui, programs);
         if let Some((ok, text)) = &self.message {
             ui.add_space(4.0);
             crate::theme::colored(ui, if *ok { GOOD } else { BAD }, text.as_str());
@@ -343,7 +390,7 @@ impl View {
         });
     }
 
-    fn scan_controls(&mut self, ui: &mut Ui) {
+    fn scan_controls(&mut self, ui: &mut Ui, programs: &[(String, String)]) {
         crate::theme::card(ui, crate::i18n::tr("Scan"), |ui| {
             if let Some(running) = &self.running {
                 ui.horizontal_wrapped(|ui| {
@@ -367,9 +414,21 @@ impl View {
                         running.cancel.store(true, Ordering::Relaxed);
                     }
                 });
-                ui.weak(crate::i18n::tr(
-                    "Defender does not report its progress. A full scan can take an hour or more; you can keep using Kestrel meanwhile.",
-                ));
+                if running.total > 0 {
+                    let done = running.progress.load(Ordering::Relaxed).min(running.total);
+                    ui.add(
+                        egui::ProgressBar::new(done as f32 / running.total as f32).text(
+                            crate::i18n::format(
+                                "{0} of {1} programs checked",
+                                &[done.to_string(), running.total.to_string()],
+                            ),
+                        ),
+                    );
+                } else {
+                    ui.weak(crate::i18n::tr(
+                        "Defender does not report its progress. A full scan can take an hour or more; you can keep using Kestrel meanwhile.",
+                    ));
+                }
                 return;
             }
             let ready =
@@ -381,7 +440,7 @@ impl View {
                     ))
                     .clicked()
                 {
-                    self.start_scan(ui.ctx(), ScanKind::Quick, "Quick scan");
+                    self.start_scan(ui.ctx(), ScanKind::Quick, "Quick scan", Vec::new());
                 }
                 if ui
                     .add_enabled(ready, egui::Button::new(crate::i18n::tr("Full scan")))
@@ -390,7 +449,28 @@ impl View {
                     ))
                     .clicked()
                 {
-                    self.start_scan(ui.ctx(), ScanKind::Full, "Full scan");
+                    self.start_scan(ui.ctx(), ScanKind::Full, "Full scan", Vec::new());
+                }
+                if ui
+                    .add_enabled(
+                        ready && !programs.is_empty(),
+                        egui::Button::new(crate::i18n::format(
+                            "Scan running programs ({0})",
+                            &[programs.len().to_string()],
+                        )),
+                    )
+                    .on_hover_text(crate::i18n::tr(
+                        "Scans the file of every program running now and lists those without a valid signature. A minute or two.",
+                    ))
+                    .clicked()
+                {
+                    let files = programs.iter().map(|(path, _)| path.clone()).collect();
+                    self.start_scan(
+                        ui.ctx(),
+                        ScanKind::Files(files),
+                        "Running programs scan",
+                        programs.to_vec(),
+                    );
                 }
             });
             ui.horizontal_wrapped(|ui| {
@@ -410,7 +490,12 @@ impl View {
                     )
                     .clicked()
                 {
-                    self.start_scan(ui.ctx(), ScanKind::Folder(path.into()), "Custom scan");
+                    self.start_scan(
+                        ui.ctx(),
+                        ScanKind::Folder(path.into()),
+                        "Custom scan",
+                        Vec::new(),
+                    );
                 }
             });
             ui.weak(crate::i18n::tr(
@@ -569,6 +654,48 @@ impl View {
                     }
                 });
         });
+        if !results.unsigned.is_empty() {
+            ui.add_space(6.0);
+            let title = crate::i18n::format(
+                "Running programs without a valid signature ({0})",
+                &[results.unsigned.len().to_string()],
+            );
+            crate::theme::card(ui, &title, |ui| {
+                ui.weak(crate::i18n::tr(
+                    "Many safe programs are not signed, so this is not a verdict. Check any you do not recognise on VirusTotal.",
+                ));
+                egui::Grid::new("virus_unsigned")
+                    .num_columns(4)
+                    .striped(true)
+                    .spacing([12.0, 6.0])
+                    .show(ui, |ui| {
+                        for u in &results.unsigned {
+                            ui.label(&u.name);
+                            crate::theme::colored(ui, WARN, u.why.as_str());
+                            ui.add(
+                                egui::Label::new(RichText::new(&u.path).monospace().size(11.5))
+                                    .truncate(),
+                            )
+                            .on_hover_text(&u.path);
+                            ui.horizontal(|ui| {
+                                let file = Detection {
+                                    engine: Engine::Defender,
+                                    threat: String::new(),
+                                    kind: "file".into(),
+                                    path: u.path.clone(),
+                                };
+                                if ui.button(crate::i18n::tr("Open location")).clicked() {
+                                    act = Some((file.clone(), Action::Reveal));
+                                }
+                                if ui.button("VirusTotal").clicked() {
+                                    act = Some((file, Action::VirusTotal));
+                                }
+                            });
+                            ui.end_row();
+                        }
+                    });
+            });
+        }
         let Some((d, action)) = act else {
             return;
         };

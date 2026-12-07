@@ -86,3 +86,8 @@ built locally; they are still in git history if wanted again.
   finds), Ignore, Open location and VirusTotal. "Update signatures now" runs
   Defender's and ClamAV's own updaters; a daily update is opt-in (off by
   default) and is the page's only network use.
+- **Scan running programs** (Virus scan page): checks the file of every
+  running program with Defender (three at a time) and ClamAV, and lists the
+  ones without a valid signature.
+- **Merged RustWTM 0.41.4** (2026-12-07): its audit fixes, without the AI
+  assistant and Telegram parts.

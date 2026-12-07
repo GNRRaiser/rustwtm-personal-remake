@@ -9,7 +9,7 @@ use std::io::Read;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -44,6 +44,8 @@ pub enum ScanKind {
     Full,
     /// One file or folder and everything in it.
     Folder(PathBuf),
+    /// These files only, such as the programs running now.
+    Files(Vec<String>),
 }
 
 /// One threat found by one engine.
@@ -218,7 +220,12 @@ pub struct Outcome {
 
 /// Scans `kind` with Defender. Threats are only reported, not removed.
 /// Setting `cancel` stops the scan.
-pub fn scan_with_defender(exe: &Path, kind: &ScanKind, cancel: &AtomicBool) -> Outcome {
+pub fn scan_with_defender(
+    exe: &Path,
+    kind: &ScanKind,
+    cancel: &AtomicBool,
+    progress: &AtomicUsize,
+) -> Outcome {
     let mut args: Vec<String> = vec!["-Scan".into(), "-ScanType".into()];
     match kind {
         ScanKind::Quick => args.push("1".into()),
@@ -226,6 +233,7 @@ pub fn scan_with_defender(exe: &Path, kind: &ScanKind, cancel: &AtomicBool) -> O
         ScanKind::Folder(path) => {
             args.extend(["3".into(), "-File".into(), path.display().to_string()]);
         }
+        ScanKind::Files(files) => return defender_files(exe, files, cancel, progress),
     }
     args.push("-DisableRemediation".into());
     let result = run(exe, &args, cancel);
@@ -258,6 +266,66 @@ pub fn scan_with_defender(exe: &Path, kind: &ScanKind, cancel: &AtomicBool) -> O
     }
 }
 
+/// MpCmdRun takes one file per run: a few run side by side, and `progress`
+/// counts the files done.
+fn defender_files(
+    exe: &Path,
+    files: &[String],
+    cancel: &AtomicBool,
+    progress: &AtomicUsize,
+) -> Outcome {
+    let next = AtomicUsize::new(0);
+    let failures = AtomicUsize::new(0);
+    let detections = std::sync::Mutex::new(Vec::new());
+    std::thread::scope(|scope| {
+        for _ in 0..DEFENDER_FILE_WORKERS {
+            scope.spawn(|| {
+                while !cancel.load(Ordering::Relaxed) {
+                    let Some(file) = files.get(next.fetch_add(1, Ordering::Relaxed)) else {
+                        break;
+                    };
+                    let args = [
+                        "-Scan",
+                        "-ScanType",
+                        "3",
+                        "-File",
+                        file,
+                        "-DisableRemediation",
+                    ]
+                    .map(str::to_owned);
+                    match run(exe, &args, cancel) {
+                        Ok((Some(0), _)) => {}
+                        Ok((Some(2), out)) => detections
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner)
+                            .extend(parse_defender(&out)),
+                        _ => {
+                            failures.fetch_add(1, Ordering::Relaxed);
+                        }
+                    }
+                    progress.fetch_add(1, Ordering::Relaxed);
+                }
+            });
+        }
+    });
+    let failures = failures.into_inner();
+    Outcome {
+        engine: Engine::Defender,
+        detections: detections
+            .into_inner()
+            .unwrap_or_else(std::sync::PoisonError::into_inner),
+        error: if cancel.load(Ordering::Relaxed) {
+            Some("Stopped".into())
+        } else {
+            (failures > 0)
+                .then(|| format!("{failures} of {} files could not be scanned", files.len()))
+        },
+    }
+}
+
+/// Defender scans of single files that run at once.
+const DEFENDER_FILE_WORKERS: usize = 3;
+
 /// Scans `kind` with ClamAV, skipping `excluded` folders.
 pub fn scan_with_clamav(
     clamscan: &Path,
@@ -269,6 +337,7 @@ pub fn scan_with_clamav(
         ScanKind::Quick => quick_folders(),
         ScanKind::Full => local_drives(),
         ScanKind::Folder(path) => vec![path.display().to_string()],
+        ScanKind::Files(files) => return clamav_files(clamscan, files, cancel),
     };
     if targets.is_empty() {
         return failed(Engine::ClamAv, "Nothing to scan".into());
@@ -304,6 +373,39 @@ pub fn scan_with_clamav(
             Engine::ClamAv,
             last_line(&out).unwrap_or_else(|| "ClamAV could not scan".into()),
         ),
+    }
+}
+
+/// Scans `files` in a few runs, each with a command line Windows accepts.
+fn clamav_files(clamscan: &Path, files: &[String], cancel: &AtomicBool) -> Outcome {
+    let mut detections = Vec::new();
+    let mut batch: Vec<String> = Vec::new();
+    let mut length = 0;
+    let mut error = None;
+    for (i, file) in files.iter().enumerate() {
+        length += file.len() + 3;
+        batch.push(file.clone());
+        if length < 24_000 && i + 1 < files.len() {
+            continue;
+        }
+        let mut args = vec!["--infected".to_owned(), "--no-summary".to_owned()];
+        args.append(&mut batch);
+        length = 0;
+        match run(clamscan, &args, cancel) {
+            Ok((Some(0..=2), out)) => detections.extend(parse_clamav(&out)),
+            Ok((_, out)) => {
+                error = Some(last_line(&out).unwrap_or_else(|| "ClamAV could not scan".into()));
+            }
+            Err(e) => error = Some(e),
+        }
+        if cancel.load(Ordering::Relaxed) {
+            return failed(Engine::ClamAv, "Stopped".into());
+        }
+    }
+    Outcome {
+        engine: Engine::ClamAv,
+        detections,
+        error,
     }
 }
 

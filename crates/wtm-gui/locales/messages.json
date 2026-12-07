@@ -13702,5 +13702,47 @@
     "de": "{0}: {1} Bedrohungen gefunden",
     "fr": "{0} : {1} menaces trouvées",
     "es": "{0}: {1} amenazas encontradas"
+  },
+  "Not signed": {
+    "tr": "İmzalı değil",
+    "de": "Nicht signiert",
+    "fr": "Non signé",
+    "es": "Sin firmar"
+  },
+  "{0} of {1} programs checked": {
+    "tr": "{1} programdan {0} tanesi denetlendi",
+    "de": "{0} von {1} Programmen geprüft",
+    "fr": "{0} programmes vérifiés sur {1}",
+    "es": "{0} de {1} programas comprobados"
+  },
+  "Scan running programs ({0})": {
+    "tr": "Çalışan programları tara ({0})",
+    "de": "Laufende Programme scannen ({0})",
+    "fr": "Analyser les programmes en cours ({0})",
+    "es": "Analizar programas en ejecución ({0})"
+  },
+  "Scans the file of every program running now and lists those without a valid signature. A minute or two.": {
+    "tr": "Şu anda çalışan her programın dosyasını tarar ve geçerli imzası olmayanları listeler. Bir iki dakika sürer.",
+    "de": "Scannt die Datei jedes gerade laufenden Programms und listet die ohne gültige Signatur auf. Ein bis zwei Minuten.",
+    "fr": "Analyse le fichier de chaque programme en cours et liste ceux sans signature valide. Une ou deux minutes.",
+    "es": "Analiza el archivo de cada programa en ejecución y muestra los que no tienen una firma válida. Uno o dos minutos."
+  },
+  "Running programs scan": {
+    "tr": "Çalışan programlar taraması",
+    "de": "Scan laufender Programme",
+    "fr": "Analyse des programmes en cours",
+    "es": "Análisis de programas en ejecución"
+  },
+  "Running programs without a valid signature ({0})": {
+    "tr": "Geçerli imzası olmayan çalışan programlar ({0})",
+    "de": "Laufende Programme ohne gültige Signatur ({0})",
+    "fr": "Programmes en cours sans signature valide ({0})",
+    "es": "Programas en ejecución sin firma válida ({0})"
+  },
+  "Many safe programs are not signed, so this is not a verdict. Check any you do not recognise on VirusTotal.": {
+    "tr": "Birçok güvenli program imzalı değildir; bu bir hüküm değildir. Tanımadıklarınızı VirusTotal'da denetleyin.",
+    "de": "Viele sichere Programme sind nicht signiert, das ist also kein Urteil. Prüfen Sie unbekannte auf VirusTotal.",
+    "fr": "Beaucoup de programmes sûrs ne sont pas signés : ce n'est donc pas un verdict. Vérifiez ceux que vous ne reconnaissez pas sur VirusTotal.",
+    "es": "Muchos programas seguros no están firmados, así que esto no es un veredicto. Comprueba en VirusTotal los que no reconozcas."
   }
 }

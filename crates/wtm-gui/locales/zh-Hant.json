@@ -2282,5 +2282,12 @@
   "{0}: no threats found": "{0}: no threats found",
   "{0}: signatures are up to date": "{0}: signatures are up to date",
   "{0}: update failed: {1}": "{0}: update failed: {1}",
-  "{0}: {1} threats found": "{0}: {1} threats found"
+  "{0}: {1} threats found": "{0}: {1} threats found",
+  "Not signed": "Not signed",
+  "{0} of {1} programs checked": "{0} of {1} programs checked",
+  "Scan running programs ({0})": "Scan running programs ({0})",
+  "Scans the file of every program running now and lists those without a valid signature. A minute or two.": "Scans the file of every program running now and lists those without a valid signature. A minute or two.",
+  "Running programs scan": "Running programs scan",
+  "Running programs without a valid signature ({0})": "Running programs without a valid signature ({0})",
+  "Many safe programs are not signed, so this is not a verdict. Check any you do not recognise on VirusTotal.": "Many safe programs are not signed, so this is not a verdict. Check any you do not recognise on VirusTotal."
 }

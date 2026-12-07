@@ -1869,7 +1869,23 @@ impl eframe::App for App {
                         service_cmds.extend(cmds);
                         intents.extend(more);
                     }
-                    Tab::VirusScan => state.virus_scan.show(ui),
+                    Tab::VirusScan => {
+                        // Every running program's file, once each.
+                        let mut seen = std::collections::HashSet::new();
+                        let programs: Vec<(String, String)> = data
+                            .snapshot
+                            .as_ref()
+                            .map(|s| s.processes.as_slice())
+                            .unwrap_or(&[])
+                            .iter()
+                            .filter_map(|p| {
+                                let path = data.image_paths.get(&(p.pid, p.create_time))?;
+                                (!path.is_empty() && seen.insert(path.to_lowercase()))
+                                    .then(|| (path.clone(), p.name.clone()))
+                            })
+                            .collect();
+                        state.virus_scan.show(ui, &programs);
+                    }
                     Tab::Toolkit => {
                         let procs = data
                             .snapshot
