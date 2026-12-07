@@ -27,10 +27,10 @@ const PROTECTED_NAMES: &[&str] = &[
 /// way back.
 pub fn automatic_end_blocked(name: &str) -> Option<&'static str> {
     const SERVICE_HOSTS: [&str; 1] = ["svchost.exe"];
-    const RUSTWTM: [&str; 3] = ["kestrel.exe", "wtm.exe", "wtm-service.exe"];
+    const KESTREL: [&str; 3] = ["kestrel.exe", "kestrel-cli.exe", "kestrel-service.exe"];
     if SERVICE_HOSTS.iter().any(|n| n.eq_ignore_ascii_case(name)) {
         Some("it hosts Windows services")
-    } else if RUSTWTM.iter().any(|n| n.eq_ignore_ascii_case(name)) {
+    } else if KESTREL.iter().any(|n| n.eq_ignore_ascii_case(name)) {
         Some("it is part of Kestrel")
     } else {
         None
@@ -58,7 +58,9 @@ mod tests {
     #[test]
     fn policies_never_end_service_hosts_or_rustwtm() {
         assert!(automatic_end_blocked("SVCHOST.EXE").is_some());
-        assert!(automatic_end_blocked("kestrel-service.exe").is_some());
+        for own in ["kestrel.exe", "Kestrel-CLI.exe", "kestrel-service.exe"] {
+            assert!(automatic_end_blocked(own).is_some(), "{own}");
+        }
         assert!(automatic_end_blocked("chrome.exe").is_none());
     }
 
