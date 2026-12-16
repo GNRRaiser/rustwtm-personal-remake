@@ -73,6 +73,7 @@ mod toolkit_view;
 mod tray;
 #[cfg(test)]
 mod ui_tests;
+mod updates;
 mod views;
 mod virus_scan;
 mod windows_view;
@@ -165,7 +166,12 @@ fn main() -> eframe::Result {
             || std::env::temp_dir().join("kestrel-install.txt"),
             std::path::PathBuf::from,
         );
-        std::process::exit(install_here::run(&report));
+        let keep = args
+            .iter()
+            .position(|a| a == install_here::KEEP_ARG)
+            .and_then(|at| args.get(at + 1))
+            .and_then(|pid| pid.parse().ok());
+        std::process::exit(install_here::run(&report, keep));
     }
     if args.iter().any(|a| a == install_here::REGISTER_ARG) {
         std::process::exit(install_here::register_task_manager());
@@ -192,7 +198,7 @@ fn main() -> eframe::Result {
     let _instance = if args.iter().any(|a| a == "--new-instance") {
         None
     } else {
-        match wtm_core::window::single_instance(INSTANCE_MUTEX) {
+        match wtm_core::window::single_instance(&instance_lock()) {
             Some(lock) => Some(lock),
             None => {
                 if !background {
@@ -249,6 +255,24 @@ fn launch_arguments(args: Vec<String>) -> Vec<String> {
 
 /// Held by the running Kestrel window of this session.
 const INSTANCE_MUTEX: &str = r"Local\Kestrel-GUI";
+
+/// The installed Kestrel holds [`INSTANCE_MUTEX`]; a copy elsewhere (such
+/// as a downloaded `Kestrel-1.2.1.exe` used to install or update) holds a
+/// lock of its own path, so it opens beside the installed one instead of
+/// handing over to a window of another program.
+fn instance_lock() -> String {
+    if install_here::installed_here() {
+        return INSTANCE_MUTEX.to_owned();
+    }
+    let path = std::env::current_exe()
+        .map(|p| p.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    // FNV-1a: stable between builds, unlike the standard hasher.
+    let hash = path.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    });
+    format!("{INSTANCE_MUTEX}-{hash:016x}")
+}
 
 /// How long a new copy waits for the one it replaces to exit.
 const REPLACE_WAIT: std::time::Duration = std::time::Duration::from_secs(10);

@@ -18,6 +18,9 @@ mod embedded {
 
 /// Starts the administrator copy that installs: `--install-here <report>`.
 pub const ARG: &str = "--install-here";
+/// `--keep <pid>`: the installed Kestrel that asked for an update, which
+/// stays open until the update is in place.
+pub const KEEP_ARG: &str = "--keep";
 /// Run by the installation from its own folder: Ctrl+Shift+Esc opens it.
 pub const REGISTER_ARG: &str = "--register-task-manager";
 
@@ -85,8 +88,8 @@ pub fn single_file() -> bool {
 
 /// The administrator copy's work. Writes "ok" or what failed to `report`
 /// and returns the process exit code.
-pub fn run(report: &Path) -> i32 {
-    let result = install();
+pub fn run(report: &Path, keep: Option<u32>) -> i32 {
+    let result = install(keep);
     let text = match &result {
         Ok(()) => "ok".to_owned(),
         Err(e) => e.clone(),
@@ -95,7 +98,7 @@ pub fn run(report: &Path) -> i32 {
     i32::from(result.is_err())
 }
 
-fn install() -> Result<(), String> {
+fn install(keep: Option<u32>) -> Result<(), String> {
     if !wtm_core::launch::is_elevated() {
         return Err(crate::i18n::tr("Installing needs administrator rights.").to_owned());
     }
@@ -111,7 +114,8 @@ fn install() -> Result<(), String> {
     ];
     // Everything that holds the files being replaced stops first.
     stop_service()?;
-    close_installed_windows(&dir);
+    close_installed_windows(&dir, keep);
+    remove_old_copies(&dir);
     // Only administrators may change what the service (SYSTEM) runs: the
     // service program makes (or secures) the folder, run from outside it
     // since securing may move a folder others could change aside.
@@ -124,9 +128,8 @@ fn install() -> Result<(), String> {
         let target = dir.join(name);
         let temporary = dir.join(format!("{name}.new"));
         std::fs::write(&temporary, bytes).map_err(|e| format!("{}: {e}", temporary.display()))?;
-        std::fs::rename(&temporary, &target).map_err(|e| {
+        replace(&temporary, &target).inspect_err(|_| {
             let _ = std::fs::remove_file(&temporary);
-            format!("{}: {e}", target.display())
         })?;
     }
     let service = dir.join(SERVICE);
@@ -139,6 +142,36 @@ fn install() -> Result<(), String> {
     command(&service, &["start"])?;
     command(&dir.join(GUI), &[REGISTER_ARG])?;
     Ok(())
+}
+
+/// Puts `new` in place of `target`. A program still running (the Kestrel
+/// that asked for the update) cannot be overwritten, but it can be renamed:
+/// it moves aside to `<name>.old` and is removed by the next installation.
+fn replace(new: &Path, target: &Path) -> Result<(), String> {
+    if std::fs::rename(new, target).is_ok() {
+        return Ok(());
+    }
+    let mut aside = target.as_os_str().to_owned();
+    aside.push(format!(".{}.old", std::process::id()));
+    let aside = PathBuf::from(aside);
+    std::fs::rename(target, &aside).map_err(|e| format!("{}: {e}", target.display()))?;
+    std::fs::rename(new, target).map_err(|e| {
+        let _ = std::fs::rename(&aside, target);
+        format!("{}: {e}", target.display())
+    })
+}
+
+/// Removes what [`replace`] moved aside earlier, where nothing runs it now.
+fn remove_old_copies(dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_lowercase();
+        if name.starts_with("kestrel") && name.ends_with(".old") {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
 }
 
 /// Stops the service and waits until it has.
@@ -168,14 +201,14 @@ fn stop_service() -> Result<(), String> {
 
 /// Closes Kestrel windows started from the installation, which hold its
 /// kestrel.exe. Their settings were saved at most 30 seconds ago.
-fn close_installed_windows(dir: &Path) {
+fn close_installed_windows(dir: &Path, keep: Option<u32>) {
     let installed = dir.join(GUI);
     let Ok(snapshot) = wtm_core::Sampler::new().sample() else {
         return;
     };
     let me = std::process::id();
     for p in &snapshot.processes {
-        if p.pid == me || !p.name.eq_ignore_ascii_case(GUI) {
+        if p.pid == me || Some(p.pid) == keep || !p.name.eq_ignore_ascii_case(GUI) {
             continue;
         }
         let target = wtm_core::control::ProcessRef::from(p);
@@ -285,20 +318,31 @@ impl View {
 /// Runs the administrator copy and reads its report.
 fn start_installation() -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    run_installer(&exe, false)
+}
+
+/// Updates the installation from `installer` (a downloaded kestrel.exe)
+/// while this installed copy stays open.
+pub fn install_from(installer: &Path) -> Result<(), String> {
+    run_installer(installer, true)
+}
+
+fn run_installer(installer: &Path, keep_me: bool) -> Result<(), String> {
     let report = std::env::temp_dir().join(format!("kestrel-install-{}.txt", std::process::id()));
     let _ = std::fs::remove_file(&report);
-    let code = wtm_sys::shell::launch_elevated_and_wait(
-        &exe.to_string_lossy(),
-        &format!("{ARG} \"{}\"", report.display()),
-        TIMEOUT,
-    )
-    .map_err(|e| {
-        if e.is_cancelled() {
-            crate::i18n::tr("Cancelled at the administrator prompt").to_owned()
-        } else {
-            e.to_string()
-        }
-    })?;
+    let mut args = format!("{ARG} \"{}\"", report.display());
+    if keep_me {
+        args.push_str(&format!(" {KEEP_ARG} {}", std::process::id()));
+    }
+    let code =
+        wtm_sys::shell::launch_elevated_and_wait(&installer.to_string_lossy(), &args, TIMEOUT)
+            .map_err(|e| {
+                if e.is_cancelled() {
+                    crate::i18n::tr("Cancelled at the administrator prompt").to_owned()
+                } else {
+                    e.to_string()
+                }
+            })?;
     let text = std::fs::read_to_string(&report).unwrap_or_default();
     let _ = std::fs::remove_file(&report);
     if code == 0 && text.trim() == "ok" {

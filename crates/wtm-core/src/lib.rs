@@ -19,7 +19,7 @@ mod model;
 pub mod packages;
 pub mod ports;
 pub mod power;
-mod powershell;
+pub mod powershell;
 mod probe;
 pub mod project;
 mod protection;

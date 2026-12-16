@@ -14,7 +14,7 @@ pub(crate) fn ps_quote(text: &str) -> String {
     out
 }
 
-pub(crate) fn encode_command(script: &str) -> String {
+pub fn encode_command(script: &str) -> String {
     const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let bytes: Vec<u8> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);

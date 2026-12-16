@@ -10,6 +10,7 @@ Run it from an administrator PowerShell:
 Options:
     -NoPull     build what is checked out now, without git pull
     -NoSign     skip scripts\sign-local.ps1
+    -NoPublish  do not publish the new version as a GitHub release
     -Install    the folder Kestrel is installed in (default C:\Program Files\Kestrel)
     -Rollback   put back the programs the last update replaced, without building
     -Clean      empty the build folder (target) first, whatever its size
@@ -29,6 +30,7 @@ repository grows with every update and test run. When it is bigger than
 param(
     [switch]$NoPull,
     [switch]$NoSign,
+    [switch]$NoPublish,
     [switch]$Rollback,
     [switch]$Clean,
     [ValidateRange(1, 10000)][int]$MaxBuildGB = 20,
@@ -266,4 +268,41 @@ if ($Rollback) {
     Write-Host ''
     Write-Host "For another PC: $carry" -ForegroundColor Green
     Write-Host 'It is the only file needed there. Open it, then Settings > Install Kestrel on this PC.'
+
+    # Other PCs with a token update from the repository's releases
+    # (Settings > Updates from GitHub). Needs GitHub CLI, signed in once.
+    if (-not $NoPublish) {
+        Step 'Publishing on GitHub'
+        if ($NoSign) {
+            Write-Host 'Skipped: unsigned builds are not published (other PCs only install signed ones).'
+        } elseif (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+            Write-Host 'Skipped: GitHub CLI is not installed. Once, run:  winget install GitHub.cli  then  gh auth login'
+        } else {
+            $tag = "v$versionAfter"
+            Push-Location $repo
+            try {
+                $ErrorActionPreference = 'Continue'
+                gh release view $tag 2>&1 | Out-Null
+                if ($LASTEXITCODE -eq 0) {
+                    Write-Host "GitHub already has $tag"
+                } else {
+                    $changes = Get-Content -Raw -LiteralPath (Join-Path $repo 'CHANGES.md')
+                    $pattern = '(?ms)^## \[' + [regex]::Escape($versionAfter) + '\][^\n]*\n(.*?)(?=^## \[|\z)'
+                    $notes = if ($changes -match $pattern) { $Matches[1].Trim() } else { "Kestrel $versionAfter" }
+                    $notesFile = Join-Path $env:TEMP "kestrel-notes-$versionAfter.md"
+                    Set-Content -LiteralPath $notesFile -Value $notes -Encoding UTF8
+                    gh release create $tag $carry --title "Kestrel $versionAfter" --notes-file $notesFile --target (git rev-parse HEAD)
+                    if ($LASTEXITCODE -eq 0) {
+                        Write-Host "Published ${tag}: other PCs can update from Settings > Updates from GitHub" -ForegroundColor Green
+                    } else {
+                        Write-Host "Could not publish $tag (see above). Run  gh auth login  if GitHub CLI is not signed in." -ForegroundColor Yellow
+                    }
+                    Remove-Item -LiteralPath $notesFile -ErrorAction SilentlyContinue
+                }
+            } finally {
+                $ErrorActionPreference = 'Stop'
+                Pop-Location
+            }
+        }
+    }
 }

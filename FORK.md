@@ -21,6 +21,18 @@ Kept, since they only act when you use them:
   to list and apply package updates you review.
 - The Docker view talks to the local Docker Engine over its named pipe.
 
+Added back, opt-in (since 1.3.0): **updates from your own GitHub releases**.
+`scripts\update.ps1` publishes each new version's one-file
+`Kestrel-<version>.exe` as a release of this private repository (with
+GitHub CLI). An installed Kestrel with a read-only token saved under
+Settings › Updates from GitHub looks for a newer release on start and every
+six hours, and installs it in place when you click Update. It asks
+api.github.com (and the download host GitHub redirects to) only while a
+token is saved, sends the token to the API alone, and installs only files
+signed with the same certificate as itself (`crates/wtm-gui/src/updates.rs`).
+The requests go through Windows PowerShell, so still no HTTP client is
+compiled in.
+
 The text redactor used by support bundles moved from `wtm-ai` to
 `crates/wtm-gui/src/redact.rs`.
 

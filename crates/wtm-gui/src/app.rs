@@ -487,6 +487,7 @@ struct UiState {
     virus_scan: crate::virus_scan::View,
     backup: crate::backup::View,
     install_here: crate::install_here::View,
+    updates: crate::updates::View,
     applications_page: u8,
     file_locks: crate::file_locks::View,
     disks_locks: bool,
@@ -899,6 +900,7 @@ impl Default for UiState {
             virus_scan: crate::virus_scan::View::default(),
             backup: crate::backup::View::default(),
             install_here: crate::install_here::View::default(),
+            updates: crate::updates::View::default(),
             applications_page: 0,
             disks_locks: false,
             devices: crate::devices::View::default(),
@@ -1041,6 +1043,27 @@ impl eframe::App for App {
         // while the window is hidden.
         if let Some(watch) = self.state.virus_scan.background(ctx) {
             self.backend.data().program_watch = watch;
+        }
+        // A saved GitHub token: now and then, look for a newer release.
+        if self.state.updates.take_installed() {
+            match crate::install_here::open_installed() {
+                Ok(()) => crate::tray::request_exit(ctx),
+                Err(e) => {
+                    self.backend
+                        .send(UiCommand::Notify(EventLevel::Error, e.to_string()));
+                }
+            }
+        }
+        if !cfg!(test)
+            && let Some(version) = self.state.updates.tick(ctx)
+        {
+            self.backend.send(UiCommand::Notify(
+                EventLevel::Info,
+                crate::i18n::format(
+                    "Kestrel {0} is ready to install: Settings › Updates from GitHub.",
+                    &[version.to_string()],
+                ),
+            ));
         }
         // The screen stays on for an entry that asks, also in the tray.
         let screen = crate::screen_awake::wanted(&self.backend.data());
@@ -3107,6 +3130,7 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
                 }
             });
         });
+    state.updates.show(ui);
     if state.install_here.show(ui) {
         match crate::install_here::open_installed() {
             Ok(()) => crate::tray::request_exit(ui.ctx()),

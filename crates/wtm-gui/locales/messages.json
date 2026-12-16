@@ -14236,5 +14236,167 @@
     "de": "Die Installation ist fehlgeschlagen (Exitcode {0}).",
     "fr": "L'installation a échoué (code de sortie {0}).",
     "es": "La instalación falló (código de salida {0})."
+  },
+  "Downloading and installing…": {
+    "tr": "İndiriliyor ve yükleniyor…",
+    "de": "Wird heruntergeladen und installiert…",
+    "fr": "Téléchargement et installation…",
+    "es": "Descargando e instalando…"
+  },
+  "Forget token": {
+    "tr": "Belirteci unut",
+    "de": "Token vergessen",
+    "fr": "Oublier le jeton",
+    "es": "Olvidar el token"
+  },
+  "GitHub could not be reached.": {
+    "tr": "GitHub'a ulaşılamadı.",
+    "de": "GitHub war nicht erreichbar.",
+    "fr": "GitHub est injoignable.",
+    "es": "No se pudo conectar con GitHub."
+  },
+  "GitHub did not accept the token. It may have expired: make a new one.": {
+    "tr": "GitHub belirteci kabul etmedi. Süresi dolmuş olabilir: yenisini oluşturun.",
+    "de": "GitHub hat das Token nicht akzeptiert. Es ist vielleicht abgelaufen: Erstellen Sie ein neues.",
+    "fr": "GitHub a refusé le jeton. Il a peut-être expiré : créez-en un nouveau.",
+    "es": "GitHub no aceptó el token. Puede haber caducado: cree uno nuevo."
+  },
+  "GitHub did not answer in time.": {
+    "tr": "GitHub zamanında yanıt vermedi.",
+    "de": "GitHub hat nicht rechtzeitig geantwortet.",
+    "fr": "GitHub n'a pas répondu à temps.",
+    "es": "GitHub no respondió a tiempo."
+  },
+  "GitHub refused the request. The token needs read access to Contents.": {
+    "tr": "GitHub isteği reddetti. Belirtecin Contents için okuma izni olmalı.",
+    "de": "GitHub hat die Anfrage abgelehnt. Das Token braucht Lesezugriff auf Contents.",
+    "fr": "GitHub a refusé la demande. Le jeton doit pouvoir lire Contents.",
+    "es": "GitHub rechazó la solicitud. El token necesita acceso de lectura a Contents."
+  },
+  "Installs new versions you publish as releases of {0}. Needs a read-only GitHub token; Kestrel goes online only for this, and installs only programs signed with your certificate.": {
+    "tr": "{0} deposunda sürüm olarak yayımladığınız yeni sürümleri yükler. Salt okunur bir GitHub belirteci gerekir; Kestrel yalnızca bunun için çevrimiçi olur ve yalnızca sertifikanızla imzalanmış programları yükler.",
+    "de": "Installiert neue Versionen, die Sie als Releases von {0} veröffentlichen. Braucht ein GitHub-Token mit Lesezugriff; Kestrel geht nur dafür online und installiert nur Programme, die mit Ihrem Zertifikat signiert sind.",
+    "fr": "Installe les nouvelles versions que vous publiez comme releases de {0}. Nécessite un jeton GitHub en lecture seule ; Kestrel ne se connecte que pour cela et n'installe que des programmes signés avec votre certificat.",
+    "es": "Instala las nuevas versiones que publique como releases de {0}. Necesita un token de GitHub de solo lectura; Kestrel solo se conecta para esto e instala únicamente programas firmados con su certificado."
+  },
+  "Kestrel {0} is available (this is {1}).": {
+    "tr": "Kestrel {0} hazır (bu sürüm {1}).",
+    "de": "Kestrel {0} ist verfügbar (dies ist {1}).",
+    "fr": "Kestrel {0} est disponible (celle-ci est la {1}).",
+    "es": "Kestrel {0} está disponible (esta es la {1})."
+  },
+  "Kestrel {0} is ready to install: Settings › Updates from GitHub.": {
+    "tr": "Kestrel {0} yüklenmeye hazır: Ayarlar › GitHub'dan güncellemeler.",
+    "de": "Kestrel {0} kann installiert werden: Einstellungen › Updates von GitHub.",
+    "fr": "Kestrel {0} est prêt à installer : Paramètres › Mises à jour depuis GitHub.",
+    "es": "Kestrel {0} está listo para instalar: Configuración › Actualizaciones desde GitHub."
+  },
+  "No release found. Either none is published yet, or the token cannot read this repository.": {
+    "tr": "Sürüm bulunamadı. Ya henüz yayımlanmadı ya da belirteç bu depoyu okuyamıyor.",
+    "de": "Kein Release gefunden. Entweder ist noch keines veröffentlicht, oder das Token kann dieses Repository nicht lesen.",
+    "fr": "Aucune release trouvée. Soit aucune n'est encore publiée, soit le jeton ne peut pas lire ce dépôt.",
+    "es": "No se encontró ninguna release. O todavía no hay ninguna publicada, o el token no puede leer este repositorio."
+  },
+  "Release {0} has no Kestrel-<version>.exe to install.": {
+    "tr": "{0} sürümünde yüklenecek Kestrel-<sürüm>.exe yok.",
+    "de": "Release {0} enthält keine Kestrel-<Version>.exe zum Installieren.",
+    "fr": "La release {0} ne contient pas de Kestrel-<version>.exe à installer.",
+    "es": "La release {0} no tiene ningún Kestrel-<versión>.exe que instalar."
+  },
+  "Repository": {
+    "tr": "Depo",
+    "de": "Repository",
+    "fr": "Dépôt",
+    "es": "Repositorio"
+  },
+  "Save a GitHub token first: updates come from your private repository.": {
+    "tr": "Önce bir GitHub belirteci kaydedin: güncellemeler özel deponuzdan gelir.",
+    "de": "Speichern Sie zuerst ein GitHub-Token: Die Updates kommen aus Ihrem privaten Repository.",
+    "fr": "Enregistrez d'abord un jeton GitHub : les mises à jour viennent de votre dépôt privé.",
+    "es": "Guarde primero un token de GitHub: las actualizaciones vienen de su repositorio privado."
+  },
+  "That does not look like a GitHub token.": {
+    "tr": "Bu bir GitHub belirtecine benzemiyor.",
+    "de": "Das sieht nicht wie ein GitHub-Token aus.",
+    "fr": "Cela ne ressemble pas à un jeton GitHub.",
+    "es": "Eso no parece un token de GitHub."
+  },
+  "The download is not signed, so it was not installed.": {
+    "tr": "İndirilen dosya imzalı değil, bu yüzden yüklenmedi.",
+    "de": "Der Download ist nicht signiert und wurde daher nicht installiert.",
+    "fr": "Le téléchargement n'est pas signé, il n'a donc pas été installé.",
+    "es": "La descarga no está firmada, así que no se instaló."
+  },
+  "The download is signed by {0}, not by your certificate. It was not installed.": {
+    "tr": "İndirilen dosya sizin sertifikanızla değil, {0} tarafından imzalanmış. Yüklenmedi.",
+    "de": "Der Download ist von {0} signiert, nicht mit Ihrem Zertifikat. Er wurde nicht installiert.",
+    "fr": "Le téléchargement est signé par {0}, pas avec votre certificat. Il n'a pas été installé.",
+    "es": "La descarga está firmada por {0}, no con su certificado. No se instaló."
+  },
+  "The download's signature does not hold ({0}). It was not installed.": {
+    "tr": "İndirilen dosyanın imzası geçerli değil ({0}). Yüklenmedi.",
+    "de": "Die Signatur des Downloads ist ungültig ({0}). Er wurde nicht installiert.",
+    "fr": "La signature du téléchargement n'est pas valide ({0}). Il n'a pas été installé.",
+    "es": "La firma de la descarga no es válida ({0}). No se instaló."
+  },
+  "The latest release, {0}, is not a Kestrel version.": {
+    "tr": "En son sürüm olan {0} bir Kestrel sürümü değil.",
+    "de": "Das neueste Release, {0}, ist keine Kestrel-Version.",
+    "fr": "La dernière release, {0}, n'est pas une version de Kestrel.",
+    "es": "La última release, {0}, no es una versión de Kestrel."
+  },
+  "The repository must look like owner/name.": {
+    "tr": "Depo sahip/ad biçiminde olmalı.",
+    "de": "Das Repository muss wie Besitzer/Name aussehen.",
+    "fr": "Le dépôt doit avoir la forme propriétaire/nom.",
+    "es": "El repositorio debe tener la forma propietario/nombre."
+  },
+  "This Kestrel is not signed, so it cannot tell your builds from others. Install a signed build first.": {
+    "tr": "Bu Kestrel imzalı değil, bu yüzden sizin derlemelerinizi diğerlerinden ayıramaz. Önce imzalı bir derleme yükleyin.",
+    "de": "Dieses Kestrel ist nicht signiert und kann Ihre Builds daher nicht von anderen unterscheiden. Installieren Sie zuerst einen signierten Build.",
+    "fr": "Ce Kestrel n'est pas signé, il ne peut donc pas distinguer vos versions des autres. Installez d'abord une version signée.",
+    "es": "Este Kestrel no está firmado, así que no puede distinguir sus compilaciones de otras. Instale primero una compilación firmada."
+  },
+  "This PC does not trust your signing certificate ({0}). Import kestrel-personal.cer first.": {
+    "tr": "Bu bilgisayar imza sertifikanıza güvenmiyor ({0}). Önce kestrel-personal.cer dosyasını içe aktarın.",
+    "de": "Dieser PC vertraut Ihrem Signaturzertifikat nicht ({0}). Importieren Sie zuerst kestrel-personal.cer.",
+    "fr": "Ce PC ne fait pas confiance à votre certificat de signature ({0}). Importez d'abord kestrel-personal.cer.",
+    "es": "Este PC no confía en su certificado de firma ({0}). Importe primero kestrel-personal.cer."
+  },
+  "Token": {
+    "tr": "Belirteç",
+    "de": "Token",
+    "fr": "Jeton",
+    "es": "Token"
+  },
+  "Up to date: this is {0}, and the latest release is {1}.": {
+    "tr": "Güncel: bu sürüm {0}, en son sürüm {1}.",
+    "de": "Aktuell: Dies ist {0}, und das neueste Release ist {1}.",
+    "fr": "À jour : celle-ci est la {0}, et la dernière release est la {1}.",
+    "es": "Actualizado: esta es la {0} y la última release es la {1}."
+  },
+  "Update to {0}…": {
+    "tr": "{0} sürümüne güncelle…",
+    "de": "Auf {0} aktualisieren…",
+    "fr": "Mettre à jour vers {0}…",
+    "es": "Actualizar a {0}…"
+  },
+  "Updates from GitHub": {
+    "tr": "GitHub'dan güncellemeler",
+    "de": "Updates von GitHub",
+    "fr": "Mises à jour depuis GitHub",
+    "es": "Actualizaciones desde GitHub"
+  },
+  "github_pat_…": {
+    "tr": "github_pat_…",
+    "de": "github_pat_…",
+    "fr": "github_pat_…",
+    "es": "github_pat_…"
+  },
+  "saved; paste a new one to replace it": {
+    "tr": "kayıtlı; değiştirmek için yenisini yapıştırın",
+    "de": "gespeichert; zum Ersetzen ein neues einfügen",
+    "fr": "enregistré ; collez-en un nouveau pour le remplacer",
+    "es": "guardado; pegue uno nuevo para reemplazarlo"
   }
 }

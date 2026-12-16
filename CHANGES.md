@@ -9,6 +9,23 @@ Each update gets a new version number here and in `Cargo.toml`
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-16
+
+### Added
+
+- **Updates from GitHub.** `scripts\update.ps1` now publishes each new
+  version as a release of your private repository (needs GitHub CLI,
+  signed in once). On another PC, save a read-only token under Settings ›
+  Updates from GitHub: Kestrel then checks for a newer release on start and
+  every six hours, tells you when one is ready and installs it with one
+  click. It installs only programs signed with your certificate.
+
+### Fixed
+
+- A Kestrel copy outside `C:\Program Files\Kestrel` (such as a downloaded
+  `Kestrel-1.2.1.exe`) did nothing when opened while the installed Kestrel
+  was running. It now opens on its own.
+
 ## [1.2.1] - 2026-12-16
 
 ### Fixed
