@@ -2698,6 +2698,11 @@ impl eframe::App for App {
                     state.limits.prefill(&name);
                     state.tab = Tab::Limits;
                 }
+                Intent::EfficiencyRule(name) => {
+                    state.rules.new_efficiency_rule(&name);
+                    state.governor_rules = true;
+                    state.tab = Tab::Governor;
+                }
                 Intent::ShowContainers => state.tab = Tab::Containers,
                 Intent::ShowSensors => state.tab = Tab::Sensors,
                 Intent::CustomizeOverview => {

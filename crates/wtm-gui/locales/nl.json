@@ -2350,5 +2350,8 @@
   "Thursday": "Thursday",
   "Friday": "Friday",
   "Saturday": "Saturday",
-  "Sunday": "Sunday"
+  "Sunday": "Sunday",
+  "Always for this app…": "Always for this app…",
+  "Opens a rule the service applies to every copy of this app, now and whenever it starts": "Opens a rule the service applies to every copy of this app, now and whenever it starts",
+  "Efficiency mode for {0}": "Efficiency mode for {0}"
 }

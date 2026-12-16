@@ -55,6 +55,23 @@ fn threshold(ui: &mut Ui, label: &str, value: &mut Option<f32>) {
     });
 }
 impl View {
+    /// Starts a rule that keeps every copy of `name` in efficiency mode,
+    /// for the user to review and save.
+    pub fn new_efficiency_rule(&mut self, name: &str) {
+        self.original_name = None;
+        self.draft = Some(Rule {
+            name: crate::i18n::format("Efficiency mode for {0}", &[name.to_owned()]),
+            matcher: Matcher {
+                name: Some(name.to_owned()),
+                ..Matcher::default()
+            },
+            when: None,
+            actions: vec![Action::EcoQos],
+        });
+        self.preview.clear();
+        self.previewed = false;
+    }
+
     pub fn show(
         &mut self,
         ui: &mut Ui,
@@ -504,6 +521,19 @@ impl View {
 mod tests {
     use super::*;
     use egui_kittest::kittest::Queryable;
+
+    #[test]
+    fn an_efficiency_rule_starts_for_that_app_alone() {
+        let mut view = View::default();
+        view.new_efficiency_rule("game.exe");
+        let rule = view.draft.unwrap();
+        assert_eq!(rule.name, "Efficiency mode for game.exe");
+        assert_eq!(rule.matcher.name.as_deref(), Some("game.exe"));
+        assert!(rule.matcher.path.is_none() && rule.matcher.cmdline.is_none());
+        assert!(rule.when.is_none());
+        assert_eq!(rule.actions, [Action::EcoQos]);
+    }
+
     #[test]
     fn empty_rule_preview_reports_no_matches_without_saving() {
         let data = crate::backend::Data {

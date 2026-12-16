@@ -548,6 +548,9 @@ pub enum Intent {
     Reveal(ProcessRef),
     /// Open the Kill list tab with a new entry for this image name.
     AddToKillList(String),
+    /// Open the rule editor with a new efficiency mode rule for this image
+    /// name.
+    EfficiencyRule(String),
     /// Destructive, for several processes (every instance of an app).
     ConfirmMany(Vec<ProcessRef>, Command),
     /// Switch to the small window that lists only apps.
@@ -3728,6 +3731,7 @@ pub fn context_menu(
         intents.push(Intent::VirusTotal(t.clone()));
         ui.close();
     }
+    let mut always_efficient = false;
     let mut cmd = |ui: &mut Ui, label: &str, command: Command, confirm: bool| {
         if ui.button(label).clicked() {
             intents.push(if confirm {
@@ -3781,6 +3785,17 @@ pub fn context_menu(
             Command::EcoQos(EcoQos::SystemManaged),
             false,
         );
+        ui.separator();
+        if ui
+            .button(crate::i18n::tr("Always for this app…"))
+            .on_hover_text(crate::i18n::tr(
+                "Opens a rule the service applies to every copy of this app, now and whenever it starts",
+            ))
+            .clicked()
+        {
+            always_efficient = true;
+            ui.close();
+        }
     });
     if let Some(topology) = topology.filter(|t| t.hybrid()) {
         ui.menu_button(crate::i18n::tr("CPU core type"), |ui| {
@@ -3901,6 +3916,9 @@ pub fn context_menu(
     {
         intents.push(Intent::LimitApp(t.name.clone()));
         ui.close();
+    }
+    if always_efficient {
+        intents.push(Intent::EfficiencyRule(t.name.clone()));
     }
     if ui.button(crate::i18n::tr("Add to kill list…")).clicked() {
         intents.push(Intent::AddToKillList(t.name.clone()));

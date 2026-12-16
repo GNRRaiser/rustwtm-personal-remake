@@ -14110,5 +14110,23 @@
     "de": "Sonntag",
     "fr": "dimanche",
     "es": "domingo"
+  },
+  "Always for this app…": {
+    "tr": "Bu uygulama için her zaman…",
+    "de": "Immer für diese App…",
+    "fr": "Toujours pour cette application…",
+    "es": "Siempre para esta aplicación…"
+  },
+  "Opens a rule the service applies to every copy of this app, now and whenever it starts": {
+    "tr": "Hizmetin bu uygulamanın her kopyasına şimdi ve her başladığında uyguladığı bir kural açar",
+    "de": "Öffnet eine Regel, die der Dienst auf jede Kopie dieser App anwendet, jetzt und bei jedem Start",
+    "fr": "Ouvre une règle que le service applique à chaque copie de cette application, maintenant et à chaque démarrage",
+    "es": "Abre una regla que el servicio aplica a cada copia de esta aplicación, ahora y cada vez que se inicia"
+  },
+  "Efficiency mode for {0}": {
+    "tr": "{0} için verimlilik modu",
+    "de": "Effizienzmodus für {0}",
+    "fr": "Mode efficacité pour {0}",
+    "es": "Modo de eficiencia para {0}"
   }
 }

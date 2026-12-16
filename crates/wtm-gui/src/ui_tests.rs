@@ -669,6 +669,7 @@ fn describe_intent(i: &Intent) -> String {
         Intent::OpenLocation(t) => format!("open {}", t.pid),
         Intent::LimitApp(name) => format!("limit app {name}"),
         Intent::AddToKillList(name) => format!("kill list {name}"),
+        Intent::EfficiencyRule(name) => format!("efficiency rule {name}"),
         Intent::Reveal(t) => format!("reveal {}", t.pid),
         Intent::ConfirmMany(ts, c) => format!("confirm {} processes {c:?}", ts.len()),
         Intent::FewerDetails => "fewer details".into(),
