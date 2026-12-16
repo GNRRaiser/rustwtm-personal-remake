@@ -14176,5 +14176,65 @@
     "de": "Ausgewählten Prozess ohne Rückfrage beenden",
     "fr": "Terminer le processus sélectionné sans confirmation",
     "es": "Finalizar el proceso seleccionado sin preguntar"
+  },
+  "{0} is neither built into this program nor beside it.": {
+    "tr": "{0} bu programın içinde de yanında da yok.",
+    "de": "{0} ist weder in dieses Programm eingebaut noch liegt es daneben.",
+    "fr": "{0} n'est ni intégré à ce programme ni placé à côté.",
+    "es": "{0} no está integrado en este programa ni junto a él."
+  },
+  "Installing needs administrator rights.": {
+    "tr": "Yükleme yönetici hakları gerektirir.",
+    "de": "Die Installation braucht Administratorrechte.",
+    "fr": "L'installation nécessite les droits d'administrateur.",
+    "es": "La instalación necesita derechos de administrador."
+  },
+  "The Kestrel service did not stop within a minute.": {
+    "tr": "Kestrel hizmeti bir dakika içinde durmadı.",
+    "de": "Der Kestrel-Dienst hat sich nicht innerhalb einer Minute beendet.",
+    "fr": "Le service Kestrel ne s'est pas arrêté en une minute.",
+    "es": "El servicio Kestrel no se detuvo en un minuto."
+  },
+  "Install on this PC": {
+    "tr": "Bu bilgisayara yükle",
+    "de": "Auf diesem PC installieren",
+    "fr": "Installer sur ce PC",
+    "es": "Instalar en este PC"
+  },
+  "Copies Kestrel to {0}, installs and starts the background service (Monitoring only at first) and makes Ctrl+Shift+Esc open Kestrel. Run it again from a newer copy to update.": {
+    "tr": "Kestrel'i {0} konumuna kopyalar, arka plan hizmetini yükleyip başlatır (önce yalnızca izleme) ve Ctrl+Shift+Esc'nin Kestrel'i açmasını sağlar. Güncellemek için daha yeni bir kopyadan yeniden çalıştırın.",
+    "de": "Kopiert Kestrel nach {0}, installiert und startet den Hintergrunddienst (zunächst nur Überwachung) und lässt Strg+Umschalt+Esc Kestrel öffnen. Zum Aktualisieren erneut aus einer neueren Kopie ausführen.",
+    "fr": "Copie Kestrel dans {0}, installe et démarre le service d'arrière-plan (surveillance seule au début) et fait ouvrir Kestrel par Ctrl+Maj+Échap. Relancez-le depuis une copie plus récente pour mettre à jour.",
+    "es": "Copia Kestrel en {0}, instala e inicia el servicio en segundo plano (al principio solo supervisión) y hace que Ctrl+Mayús+Esc abra Kestrel. Vuelva a ejecutarlo desde una copia más reciente para actualizar."
+  },
+  "This kestrel.exe carries all of Kestrel: it is the only file another PC needs.": {
+    "tr": "Bu kestrel.exe Kestrel'in tamamını içerir: başka bir bilgisayarın ihtiyaç duyduğu tek dosya budur.",
+    "de": "Diese kestrel.exe enthält ganz Kestrel: Sie ist die einzige Datei, die ein anderer PC braucht.",
+    "fr": "Ce kestrel.exe contient tout Kestrel : c'est le seul fichier dont un autre PC a besoin.",
+    "es": "Este kestrel.exe contiene todo Kestrel: es el único archivo que necesita otro PC."
+  },
+  "Install Kestrel on this PC…": {
+    "tr": "Kestrel'i bu bilgisayara yükle…",
+    "de": "Kestrel auf diesem PC installieren…",
+    "fr": "Installer Kestrel sur ce PC…",
+    "es": "Instalar Kestrel en este PC…"
+  },
+  "Installing…": {
+    "tr": "Yükleniyor…",
+    "de": "Wird installiert…",
+    "fr": "Installation…",
+    "es": "Instalando…"
+  },
+  "Cancelled at the administrator prompt": {
+    "tr": "Yönetici isteminde iptal edildi",
+    "de": "In der Administratorabfrage abgebrochen",
+    "fr": "Annulé à l'invite administrateur",
+    "es": "Cancelado en la solicitud de administrador"
+  },
+  "Installing failed (exit code {0}).": {
+    "tr": "Yükleme başarısız oldu (çıkış kodu {0}).",
+    "de": "Die Installation ist fehlgeschlagen (Exitcode {0}).",
+    "fr": "L'installation a échoué (code de sortie {0}).",
+    "es": "La instalación falló (código de salida {0})."
   }
 }

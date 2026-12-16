@@ -486,6 +486,7 @@ struct UiState {
     toolkit: crate::toolkit_view::View,
     virus_scan: crate::virus_scan::View,
     backup: crate::backup::View,
+    install_here: crate::install_here::View,
     applications_page: u8,
     file_locks: crate::file_locks::View,
     disks_locks: bool,
@@ -897,6 +898,7 @@ impl Default for UiState {
             toolkit: crate::toolkit_view::View::default(),
             virus_scan: crate::virus_scan::View::default(),
             backup: crate::backup::View::default(),
+            install_here: crate::install_here::View::default(),
             applications_page: 0,
             disks_locks: false,
             devices: crate::devices::View::default(),
@@ -3105,6 +3107,14 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
                 }
             });
         });
+    if state.install_here.show(ui) {
+        match crate::install_here::open_installed() {
+            Ok(()) => crate::tray::request_exit(ui.ctx()),
+            Err(e) => {
+                crate::theme::colored(ui, BAD, e);
+            }
+        }
+    }
     service_options(ui, &mut command);
     state.experience.settings(ui);
     command

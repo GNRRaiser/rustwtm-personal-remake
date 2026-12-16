@@ -33,6 +33,7 @@ mod hardware_showcase;
 mod hold;
 mod i18n;
 mod incidents;
+mod install_here;
 mod installed_apps;
 mod inventory;
 mod kill_tab;
@@ -156,6 +157,18 @@ fn main() -> eframe::Result {
     // A helper copy started through UAC only to open the real Task Manager.
     if args.iter().any(|a| a == wtm_core::task_manager::NATIVE_ARG) {
         std::process::exit(i32::from(wtm_core::task_manager::open_native().is_err()));
+    }
+    // The administrator copy "Install on this PC" starts, and the step the
+    // installation then runs from its own folder.
+    if let Some(at) = args.iter().position(|a| a == install_here::ARG) {
+        let report = args.get(at + 1).map_or_else(
+            || std::env::temp_dir().join("kestrel-install.txt"),
+            std::path::PathBuf::from,
+        );
+        std::process::exit(install_here::run(&report));
+    }
+    if args.iter().any(|a| a == install_here::REGISTER_ARG) {
+        std::process::exit(install_here::register_task_manager());
     }
     if let Some(name) = blocked_program(args.clone().into_iter()) {
         backend::register_app_id();

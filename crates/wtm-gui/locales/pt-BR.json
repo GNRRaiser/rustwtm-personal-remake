@@ -2361,5 +2361,15 @@
   "Overview, Processes, Performance, App history, Startup apps, Users, Services, Virus scan, Settings": "Overview, Processes, Performance, App history, Startup apps, Users, Services, Virus scan, Settings",
   "Freeze the process list and charts while held": "Freeze the process list and charts while held",
   "End the selected process (asks first)": "End the selected process (asks first)",
-  "End the selected process without asking": "End the selected process without asking"
+  "End the selected process without asking": "End the selected process without asking",
+  "{0} is neither built into this program nor beside it.": "{0} is neither built into this program nor beside it.",
+  "Installing needs administrator rights.": "Installing needs administrator rights.",
+  "The Kestrel service did not stop within a minute.": "The Kestrel service did not stop within a minute.",
+  "Install on this PC": "Install on this PC",
+  "Copies Kestrel to {0}, installs and starts the background service (Monitoring only at first) and makes Ctrl+Shift+Esc open Kestrel. Run it again from a newer copy to update.": "Copies Kestrel to {0}, installs and starts the background service (Monitoring only at first) and makes Ctrl+Shift+Esc open Kestrel. Run it again from a newer copy to update.",
+  "This kestrel.exe carries all of Kestrel: it is the only file another PC needs.": "This kestrel.exe carries all of Kestrel: it is the only file another PC needs.",
+  "Install Kestrel on this PC…": "Install Kestrel on this PC…",
+  "Installing…": "Installing…",
+  "Cancelled at the administrator prompt": "Cancelled at the administrator prompt",
+  "Installing failed (exit code {0}).": "Installing failed (exit code {0})."
 }

@@ -9,6 +9,19 @@ Each update gets a new version number here and in `Cargo.toml`
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-16
+
+### Added
+
+- **One file.** `kestrel.exe` now carries the background service and the
+  command line inside it, so it is the only file another PC needs.
+  `scripts\update.ps1` leaves a copy as `target\Kestrel-<version>.exe`.
+- **Settings › Install on this PC.** Copies Kestrel to
+  `C:\Program Files\Kestrel`, installs and starts the service (Monitoring
+  only at first) and makes Ctrl+Shift+Esc open Kestrel, all after one
+  administrator prompt. Run it again from a newer copy to update; the
+  stock Task Manager stays on the PC.
+
 ## [1.1.0] - 2026-12-16
 
 ### Added

@@ -128,3 +128,15 @@ Kestrel has its own version numbers, starting at 1.0.0 (built on RustWTM
 update Kestrel shows that section once ("Kestrel was updated"), and
 `scripts\update.ps1` prints the old and new version. RustWTM's own history
 stays in `CHANGELOG.md`; when merging upstream, keep Kestrel's version.
+
+## One file
+
+Since 1.2.0, `kestrel.exe` can carry `kestrel-service.exe` and
+`kestrel-cli.exe` inside it. `crates/wtm-gui/build.rs` embeds them when
+`KESTREL_EMBED_DIR` names a folder holding them (`scripts\update.ps1`
+builds and signs those two first, then builds `kestrel.exe` with it). A
+build without it is the usual three-file Kestrel. Settings › "Install on
+this PC" (`crates/wtm-gui/src/install_here.rs`) writes the files to
+`C:\Program Files\Kestrel` from the embedded copies (or the files beside
+it), installs and starts the service and turns on the Ctrl+Shift+Esc
+replacement.

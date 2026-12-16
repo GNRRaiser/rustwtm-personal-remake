@@ -106,8 +106,28 @@ if ($Rollback) {
             }
         }
 
+        # The service and the command line first: kestrel.exe carries both
+        # (signed) inside it, so another PC needs only kestrel.exe.
         Step 'Building (this can take several minutes)'
-        cargo build --release --workspace
+        cargo build --release -p wtm-service -p wtm-cli
+        if ($LASTEXITCODE -ne 0) { throw 'The build failed. The installed Kestrel was not touched.' }
+        foreach ($name in 'kestrel-service.exe', 'kestrel-cli.exe') {
+            if (-not (Test-Path -LiteralPath (Join-Path $release $name))) {
+                throw "The build did not make $name. The installed Kestrel was not touched."
+            }
+        }
+        if (-not $NoSign) {
+            Step 'Signing the service and command line'
+            & (Join-Path $PSScriptRoot 'sign-local.ps1') -Folder $release -Names 'kestrel-service.exe', 'kestrel-cli.exe' -Quiet
+        }
+
+        Step 'Building kestrel.exe with the service and command line inside'
+        $env:KESTREL_EMBED_DIR = $release
+        try {
+            cargo build --release -p wtm-gui
+        } finally {
+            Remove-Item Env:KESTREL_EMBED_DIR -ErrorAction SilentlyContinue
+        }
         if ($LASTEXITCODE -ne 0) { throw 'The build failed. The installed Kestrel was not touched.' }
     } finally {
         Pop-Location
@@ -119,8 +139,8 @@ if ($Rollback) {
     }
 
     if (-not $NoSign) {
-        Step 'Signing'
-        & (Join-Path $PSScriptRoot 'sign-local.ps1') -Folder $release
+        Step 'Signing kestrel.exe'
+        & (Join-Path $PSScriptRoot 'sign-local.ps1') -Folder $release -Names 'kestrel.exe'
     }
 }
 
@@ -239,4 +259,11 @@ if ($Rollback) {
         Write-Host "Kestrel is up to date: version $versionAfter" -ForegroundColor Green
     }
     Write-Host "Built from: $commit"
+
+    # kestrel.exe carries all of Kestrel: one file to take to another PC.
+    $carry = Join-Path $repo "target\Kestrel-$versionAfter.exe"
+    Copy-Item -LiteralPath (Join-Path $release 'kestrel.exe') -Destination $carry -Force
+    Write-Host ''
+    Write-Host "For another PC: $carry" -ForegroundColor Green
+    Write-Host 'It is the only file needed there. Open it, then Settings > Install Kestrel on this PC.'
 }

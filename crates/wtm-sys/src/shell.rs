@@ -53,6 +53,45 @@ pub fn launch(file: &str, parameters: &str, elevated: bool) -> Result<()> {
     launch_with(file, parameters, elevated, SW_SHOWNORMAL)
 }
 
+/// Starts `file` with administrator rights (UAC prompt) and waits for it to
+/// end, at most `timeout`. Returns its exit code; declining the prompt fails
+/// with `ERROR_CANCELLED`, running past `timeout` with `ERROR_TIMEOUT`.
+pub fn launch_elevated_and_wait(
+    file: &str,
+    parameters: &str,
+    timeout: std::time::Duration,
+) -> Result<u32> {
+    use windows::Win32::Foundation::{ERROR_TIMEOUT, WAIT_OBJECT_0};
+    use windows::Win32::System::Threading::{GetExitCodeProcess, WaitForSingleObject};
+    use windows::Win32::UI::Shell::SEE_MASK_NOCLOSEPROCESS;
+    let file: Vec<u16> = file.encode_utf16().chain([0]).collect();
+    let parameters: Vec<u16> = parameters.encode_utf16().chain([0]).collect();
+    let mut info = SHELLEXECUTEINFOW {
+        cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
+        fMask: SEE_MASK_FLAG_NO_UI | SEE_MASK_NOCLOSEPROCESS,
+        lpVerb: w!("runas"),
+        lpFile: PCWSTR(file.as_ptr()),
+        lpParameters: PCWSTR(parameters.as_ptr()),
+        nShow: SW_HIDE.0,
+        ..Default::default()
+    };
+    // SAFETY: the strings outlive the call; `info` is fully initialised.
+    unsafe { ShellExecuteExW(&mut info)? };
+    if info.hProcess.is_invalid() {
+        return Err(windows::core::Error::from_thread().into());
+    }
+    let process = OwnedHandle::new(info.hProcess);
+    let millis = u32::try_from(timeout.as_millis()).unwrap_or(u32::MAX - 1);
+    // SAFETY: `process` is a valid process handle owned here.
+    if unsafe { WaitForSingleObject(process.raw(), millis) } != WAIT_OBJECT_0 {
+        return Err(windows::core::Error::from_hresult(ERROR_TIMEOUT.to_hresult()).into());
+    }
+    let mut code = 0u32;
+    // SAFETY: valid handle; `code` is writable.
+    unsafe { GetExitCodeProcess(process.raw(), &mut code)? };
+    Ok(code)
+}
+
 /// Like `launch`, without showing a window (for helper commands).
 pub fn launch_hidden(file: &str, parameters: &str) -> Result<()> {
     launch_with(file, parameters, false, SW_HIDE)

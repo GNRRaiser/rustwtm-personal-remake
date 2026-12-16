@@ -17,7 +17,11 @@ the internet are not removed by this: only a paid public certificate does that.
 param(
     # Windows PowerShell 5.1 leaves $PSScriptRoot empty in defaults: set below.
     [string]$Folder,
-    [string]$Subject = 'CN=Kestrel (personal)'
+    [string]$Subject = 'CN=Kestrel (personal)',
+    # Which programs to sign; all three by default.
+    [string[]]$Names = @('kestrel.exe', 'kestrel-cli.exe', 'kestrel-service.exe'),
+    # Leave out the note on trusting the certificate elsewhere.
+    [switch]$Quiet
 )
 $ErrorActionPreference = 'Stop'
 if (-not $Folder) { $Folder = Join-Path $PSScriptRoot '..\target\release' }
@@ -54,8 +58,7 @@ foreach ($store in 'Root', 'TrustedPublisher') {
     }
 }
 
-$names = 'kestrel.exe', 'kestrel-cli.exe', 'kestrel-service.exe'
-foreach ($name in $names) {
+foreach ($name in $Names) {
     $file = Join-Path $Folder $name
     if (-not (Test-Path -LiteralPath $file)) {
         Write-Host "Skipped $name (not built)"
@@ -68,6 +71,7 @@ foreach ($name in $names) {
     Write-Host "Signed $name"
 }
 
+if ($Quiet) { return }
 Write-Host ''
 Write-Host "To trust these signatures on another PC, copy $((Resolve-Path $public).Path) there and run,"
 Write-Host 'in an administrator PowerShell:'
