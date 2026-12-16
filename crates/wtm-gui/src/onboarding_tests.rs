@@ -200,8 +200,29 @@ fn onboarding_next_back_skip_discards_draft_and_saves_marker() {
 }
 
 #[test]
+fn an_update_shows_whats_new_once() {
+    let mut h = onboarding_app([1000.0, 740.0], Language::English, true);
+    h.run_steps(3);
+    h.get_by_label("OK").click();
+    h.run_steps(3);
+    assert!(h.query_by_label("Kestrel was updated").is_none());
+    assert_eq!(
+        h.state().state.onboarding.seen_version.as_deref(),
+        Some(env!("CARGO_PKG_VERSION"))
+    );
+}
+
+#[test]
 fn onboarding_finish_applies_selected_settings_and_update_retains_them() {
     let mut h = onboarding_app([1000.0, 740.0], Language::English, true);
+    h.run_steps(3);
+    // An update shows what changed first; quick setup only when asked for.
+    assert!(h.query_by_label("Kestrel was updated").is_some());
+    assert!(
+        h.query_by_label(&format!("What's new in {}", env!("CARGO_PKG_VERSION")))
+            .is_some()
+    );
+    h.get_by_label("Quick setup…").click();
     h.run_steps(3);
     assert!(h.query_by_label("Welcome back").is_some());
     h.get_by_label("Next").click();
@@ -286,6 +307,8 @@ fn onboarding_navigation_fits_every_language_at_maximum_scale() {
         let mut h = onboarding_app_scaled([820.0, 500.0], language, true, 150);
         h.run_steps(3);
         let _language = crate::i18n::scope(language);
+        h.get_by_label(crate::i18n::tr("Quick setup…")).click();
+        h.run_steps(3);
         for step in 0..5 {
             let bounds = h.ctx.viewport_rect();
             let mut buttons = Vec::new();

@@ -14128,5 +14128,23 @@
     "de": "Effizienzmodus für {0}",
     "fr": "Mode efficacité pour {0}",
     "es": "Modo de eficiencia para {0}"
+  },
+  "OK": {
+    "tr": "Tamam",
+    "de": "OK",
+    "fr": "OK",
+    "es": "Aceptar"
+  },
+  "Quick setup…": {
+    "tr": "Hızlı kurulum…",
+    "de": "Schnelleinrichtung…",
+    "fr": "Configuration rapide…",
+    "es": "Configuración rápida…"
+  },
+  "Kestrel was updated": {
+    "tr": "Kestrel güncellendi",
+    "de": "Kestrel wurde aktualisiert",
+    "fr": "Kestrel a été mis à jour",
+    "es": "Kestrel se ha actualizado"
   }
 }

@@ -1,9 +1,10 @@
-//! What changed in the running version, from the changelog built into the
-//! program. Shown offline; the entries themselves are in English.
+//! What changed in the running version, from Kestrel's change list
+//! (CHANGES.md) built into the program. Shown offline; the entries
+//! themselves are in English.
 
 use eframe::egui::{self, RichText, Ui};
 
-const CHANGELOG: &str = include_str!("../../../CHANGELOG.md");
+const CHANGELOG: &str = include_str!("../../../CHANGES.md");
 
 /// One `### Added` / `### Fixed` … group of a release.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -151,7 +152,7 @@ pub fn show(ui: &mut Ui) {
         ui.data_mut(|d| d.insert_temp::<Option<bool>>(id, None));
         ui.hyperlink_to(
             crate::i18n::tr("Full changelog"),
-            format!("{}/blob/main/CHANGELOG.md", crate::about::REPO),
+            "https://github.com/GNRRaiser/rustwtm-personal-remake/blob/main/CHANGES.md",
         );
     });
 }
@@ -197,7 +198,7 @@ mod tests {
 
     #[test]
     fn the_built_in_changelog_has_notes_for_this_build() {
-        let (_, _, groups) = current().expect("CHANGELOG.md documents this version");
+        let (_, _, groups) = current().expect("CHANGES.md documents this version");
         assert!(groups.iter().any(|g| !g.entries.is_empty()));
     }
 }

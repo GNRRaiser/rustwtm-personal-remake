@@ -119,3 +119,12 @@ built locally; they are still in git history if wanted again.
   the window's settings and the service's config.toml in one JSON file.
 - **Merged RustWTM 0.41.4** (2026-12-07): its audit fixes, without the AI
   assistant and Telegram parts.
+
+## Versions
+
+Kestrel has its own version numbers, starting at 1.0.0 (built on RustWTM
+0.41.4). Each update Caleb installs gets a new number in `Cargo.toml`
+(`[workspace.package] version`) and a section in `CHANGES.md`. After an
+update Kestrel shows that section once ("Kestrel was updated"), and
+`scripts\update.ps1` prints the old and new version. RustWTM's own history
+stays in `CHANGELOG.md`; when merging upstream, keep Kestrel's version.

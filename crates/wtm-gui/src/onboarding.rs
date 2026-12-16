@@ -36,6 +36,9 @@ enum Reason {
 struct Session {
     version: String,
     reason: Reason,
+    /// After an update, what changed is shown first; quick setup only if
+    /// asked for.
+    notes: bool,
     step: usize,
     return_to_review: bool,
     draft: Draft,
@@ -90,6 +93,7 @@ impl View {
         if let Some((version, reason)) = self.pending.take() {
             self.error = None;
             self.session = Some(Session {
+                notes: reason == Reason::Updated,
                 version,
                 reason,
                 step: 0,
@@ -109,6 +113,9 @@ impl View {
 
     pub fn show(&mut self, ctx: &egui::Context) -> Option<Action> {
         let session = self.session.as_mut()?;
+        if session.notes {
+            return whats_new(ctx, session);
+        }
         let mut action = None;
         let bounds = ctx.viewport_rect();
         let width = (bounds.width() - 72.0).clamp(240.0, 660.0);
@@ -197,6 +204,41 @@ impl View {
         }
         action
     }
+}
+
+/// What changed in the version just installed, with the way to quick setup.
+fn whats_new(ctx: &egui::Context, session: &mut Session) -> Option<Action> {
+    let mut action = None;
+    let bounds = ctx.viewport_rect();
+    let width = (bounds.width() - 72.0).clamp(240.0, 660.0);
+    let height = (bounds.height() - 220.0).clamp(100.0, 480.0);
+    let frame = egui::Frame::popup(&ctx.style_of(ctx.theme())).inner_margin(18);
+    let modal = egui::Modal::new(modal_id()).frame(frame).show(ctx, |ui| {
+        ui.set_width(width);
+        ui.horizontal_wrapped(|ui| {
+            ui.heading(i18n::tr("Kestrel was updated"));
+            ui.weak(format!("v{}", session.version));
+        });
+        theme::divider(ui);
+        egui::ScrollArea::vertical()
+            .id_salt("whats-new")
+            .max_height(height)
+            .auto_shrink([false, true])
+            .show(ui, crate::release_notes::show);
+        theme::divider(ui);
+        ui.horizontal_wrapped(|ui| {
+            if theme::primary_action(ui, true, i18n::tr("OK")).clicked() {
+                action = Some(Action::Skip);
+            }
+            if ui.button(i18n::tr("Quick setup…")).clicked() {
+                session.notes = false;
+            }
+        });
+    });
+    if modal.should_close() && session.notes {
+        action = Some(Action::Skip);
+    }
+    action
 }
 
 fn navigation(ui: &mut Ui, step: usize, return_to_review: bool) -> (bool, bool, bool) {

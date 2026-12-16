@@ -48,6 +48,15 @@ $programs = 'kestrel.exe', 'kestrel-service.exe', 'kestrel-cli.exe'
 
 function Step($text) { Write-Host ''; Write-Host "== $text" -ForegroundColor Cyan }
 
+# The version built into kestrel.exe (Cargo.toml's), or $null.
+function Get-KestrelVersion($folder) {
+    $exe = Join-Path $folder 'kestrel.exe'
+    if (-not (Test-Path -LiteralPath $exe)) { return $null }
+    $version = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion
+    if ($version) { $version.Trim() } else { $null }
+}
+$versionBefore = Get-KestrelVersion $Install
+
 # Copies one program, retrying: a program that was just closed can hold its
 # file for a moment.
 function Copy-Program($source, $destination) {
@@ -216,9 +225,16 @@ try {
 }
 
 Write-Host ''
+$versionAfter = Get-KestrelVersion $Install
 if ($Rollback) {
-    Write-Host "Kestrel is back to the programs in $previous" -ForegroundColor Green
+    Write-Host "Kestrel is back to version $versionAfter (the programs in $previous)" -ForegroundColor Green
 } else {
     $commit = git -C $repo log -1 --format='%h %s'
-    Write-Host "Kestrel is up to date: $commit" -ForegroundColor Green
+    if ($versionBefore -and $versionBefore -ne $versionAfter) {
+        Write-Host "Kestrel updated from version $versionBefore to $versionAfter" -ForegroundColor Green
+        Write-Host "What changed is shown the next time Kestrel opens, and in CHANGES.md."
+    } else {
+        Write-Host "Kestrel is up to date: version $versionAfter" -ForegroundColor Green
+    }
+    Write-Host "Built from: $commit"
 }
