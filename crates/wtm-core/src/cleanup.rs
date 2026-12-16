@@ -459,18 +459,59 @@ pub struct MemoryTrimReport {
     pub freed_bytes: u64,
     pub trimmed_processes: usize,
     pub skipped_processes: usize,
+    /// Left alone on purpose: busy, small, Kestrel itself, or the app in
+    /// front and what it started.
+    #[serde(default)]
+    pub left_alone: usize,
     pub details: Vec<ProcessTrimmed>,
 }
 
-/// Trims working sets of non-protected running processes and compares system
-/// and per-process memory usage before and after.
+/// Working sets smaller than this are not worth trimming: what little they
+/// give back costs the app page faults later.
+pub const TRIM_MIN_BYTES: u64 = 64 << 20;
+/// A process using this much CPU (share of the machine) is in use: trimmed,
+/// it would read its memory straight back in, and stutter while doing so.
+pub const TRIM_BUSY_CPU: f32 = 1.0;
+
+/// Whether "Free memory" should trim `p`; `in_use` holds the processes to
+/// leave alone whatever their size.
+pub fn worth_trimming(p: &crate::ProcessInfo, in_use: &std::collections::HashSet<u32>) -> bool {
+    !in_use.contains(&p.pid) && p.working_set >= TRIM_MIN_BYTES && p.cpu_percent < TRIM_BUSY_CPU
+}
+
+/// Kestrel, and the app in front with everything it started.
+fn in_use(processes: &[crate::ProcessInfo]) -> std::collections::HashSet<u32> {
+    let mut keep = std::collections::HashSet::from([std::process::id()]);
+    if let Some(front) = crate::window::foreground_pid()
+        && let Some(app) = processes.iter().find(|p| p.pid == front)
+    {
+        keep.insert(front);
+        keep.extend(
+            crate::tree::descendants(app.pid, app.create_time, processes)
+                .into_iter()
+                .map(|p| p.pid),
+        );
+    }
+    keep
+}
+
+/// Trims the working sets of idle background processes that may be trimmed
+/// (see [`worth_trimming`]) and compares system and per-process memory
+/// usage before and after. Windows keeps trimmed pages on its standby list
+/// and gives them back when the app touches them again.
 pub fn trim_system_memory(processes: &[crate::ProcessInfo]) -> MemoryTrimReport {
     let before = wtm_sys::system::memory_status().unwrap_or_default();
     let before_used = before.total_phys.saturating_sub(before.avail_phys);
 
     let mut trimmed_list: Vec<(u32, i64, String, u64)> = Vec::new();
     let mut skipped = 0usize;
+    let mut left_alone = 0usize;
+    let in_use = in_use(processes);
     for p in processes {
+        if !worth_trimming(p, &in_use) {
+            left_alone += 1;
+            continue;
+        }
         let pref = crate::control::ProcessRef::from(p);
         if crate::control::trim_memory(&pref).is_ok() {
             trimmed_list.push((p.pid, p.create_time, p.name.clone(), p.working_set));
@@ -519,6 +560,7 @@ pub fn trim_system_memory(processes: &[crate::ProcessInfo]) -> MemoryTrimReport 
         freed_bytes: freed,
         trimmed_processes: trimmed_list.len(),
         skipped_processes: skipped,
+        left_alone,
         details,
     }
 }
@@ -526,6 +568,41 @@ pub fn trim_system_memory(processes: &[crate::ProcessInfo]) -> MemoryTrimReport 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn free_memory_trims_only_idle_background_apps_worth_it() {
+        let app = |pid: u32, working_set: u64, cpu_percent: f32| crate::ProcessInfo {
+            io: Default::default(),
+            cycle_percent: 0.0,
+            pid,
+            parent_pid: 1,
+            name: String::new(),
+            cpu_percent,
+            cpu_time: Duration::ZERO,
+            working_set,
+            private_working_set: 0,
+            private_bytes: 0,
+            thread_count: 1,
+            handle_count: 1,
+            session_id: 1,
+            base_priority: 8,
+            gpu_percent: 0.0,
+            gpu_memory: 0,
+            io_read_rate: 0.0,
+            io_write_rate: 0.0,
+            net_rx_rate: 0.0,
+            net_tx_rate: 0.0,
+            suspended: false,
+            create_time: 1,
+            memory: Default::default(),
+            gpu_detail: Default::default(),
+        };
+        let in_use = std::collections::HashSet::from([7]);
+        assert!(worth_trimming(&app(5, 500 << 20, 0.0), &in_use));
+        assert!(!worth_trimming(&app(5, 8 << 20, 0.0), &in_use), "small");
+        assert!(!worth_trimming(&app(5, 500 << 20, 12.0), &in_use), "busy");
+        assert!(!worth_trimming(&app(7, 500 << 20, 0.0), &in_use), "in use");
+    }
 
     #[test]
     fn rejects_short_or_root_paths() {

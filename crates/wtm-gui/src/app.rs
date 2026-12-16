@@ -7471,6 +7471,7 @@ mod tests {
                 freed_bytes: 1 << 30,
                 trimmed_processes: 12,
                 skipped_processes: 3,
+                left_alone: 40,
                 details: Vec::new(),
             }))
             .unwrap();

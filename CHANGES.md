@@ -53,6 +53,9 @@ The first numbered Kestrel version, built on RustWTM 0.41.4.
 - **Game streaming**: Sunshine is never slowed down by the governor or game
   mode (new settings files; add `"sunshine*.exe"` to an existing one).
 - **Starts faster**: the first measurements arrive sooner after opening.
+- **Free memory** leaves busy apps, the app in front (and what it
+  started), Kestrel itself and apps using under 64 MB alone. Trimming them
+  only made them stutter while reading their memory back in.
 - **Runs without extra installs**: the Visual C++ runtime is built in.
 
 ### Fixed

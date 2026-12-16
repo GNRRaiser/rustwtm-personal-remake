@@ -85,7 +85,7 @@ pub fn run_clean(apply: bool, ram: bool, categories: Vec<String>, json: bool) ->
             );
         } else {
             println!(
-                "Before: {} / {} | After: {} / {} | Freed: {} ({} trimmed, {} skipped)",
+                "Before: {} / {} | After: {} / {} | Freed: {} ({} trimmed, {} skipped, {} left alone)",
                 format_bytes(report.before_used_bytes as f64),
                 format_bytes(report.total_bytes as f64),
                 format_bytes(report.after_used_bytes as f64),
@@ -93,6 +93,7 @@ pub fn run_clean(apply: bool, ram: bool, categories: Vec<String>, json: bool) ->
                 format_bytes(report.freed_bytes as f64),
                 report.trimmed_processes,
                 report.skipped_processes,
+                report.left_alone,
             );
             for d in report.details.iter().take(15) {
                 println!(

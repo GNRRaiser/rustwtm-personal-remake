@@ -14146,5 +14146,11 @@
     "de": "Kestrel wurde aktualisiert",
     "fr": "Kestrel a été mis à jour",
     "es": "Kestrel se ha actualizado"
+  },
+  "{0} busy, small or in use, left alone": {
+    "tr": "{0} meşgul, küçük veya kullanımda; dokunulmadı",
+    "de": "{0} beschäftigt, klein oder in Gebrauch, nicht angetastet",
+    "fr": "{0} actifs, petits ou en cours d’utilisation, laissés tels quels",
+    "es": "{0} ocupados, pequeños o en uso, sin tocar"
   }
 }

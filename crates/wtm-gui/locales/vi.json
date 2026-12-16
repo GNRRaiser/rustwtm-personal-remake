@@ -2356,5 +2356,6 @@
   "Efficiency mode for {0}": "Efficiency mode for {0}",
   "OK": "OK",
   "Quick setup…": "Quick setup…",
-  "Kestrel was updated": "Kestrel was updated"
+  "Kestrel was updated": "Kestrel was updated",
+  "{0} busy, small or in use, left alone": "{0} busy, small or in use, left alone"
 }

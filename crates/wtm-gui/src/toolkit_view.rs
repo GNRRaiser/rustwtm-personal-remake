@@ -1160,6 +1160,10 @@ impl View {
                                 "{} trimmed · {} skipped",
                                 r.trimmed_processes, r.skipped_processes
                             ));
+                            ui.weak(crate::i18n::format(
+                                "{0} busy, small or in use, left alone",
+                                &[r.left_alone.to_string()],
+                            ));
                         });
                     });
                 });
