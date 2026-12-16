@@ -2357,5 +2357,9 @@
   "OK": "OK",
   "Quick setup…": "Quick setup…",
   "Kestrel was updated": "Kestrel was updated",
-  "{0} busy, small or in use, left alone": "{0} busy, small or in use, left alone"
+  "{0} busy, small or in use, left alone": "{0} busy, small or in use, left alone",
+  "Overview, Processes, Performance, App history, Startup apps, Users, Services, Virus scan, Settings": "Overview, Processes, Performance, App history, Startup apps, Users, Services, Virus scan, Settings",
+  "Freeze the process list and charts while held": "Freeze the process list and charts while held",
+  "End the selected process (asks first)": "End the selected process (asks first)",
+  "End the selected process without asking": "End the selected process without asking"
 }

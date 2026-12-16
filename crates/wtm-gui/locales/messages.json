@@ -14152,5 +14152,29 @@
     "de": "{0} beschäftigt, klein oder in Gebrauch, nicht angetastet",
     "fr": "{0} actifs, petits ou en cours d’utilisation, laissés tels quels",
     "es": "{0} ocupados, pequeños o en uso, sin tocar"
+  },
+  "Overview, Processes, Performance, App history, Startup apps, Users, Services, Virus scan, Settings": {
+    "tr": "Genel bakış, İşlemler, Performans, Uygulama geçmişi, Başlangıç uygulamaları, Kullanıcılar, Hizmetler, Virüs taraması, Ayarlar",
+    "de": "Übersicht, Prozesse, Leistung, App-Verlauf, Autostart-Apps, Benutzer, Dienste, Virenscan, Einstellungen",
+    "fr": "Vue d’ensemble, Processus, Performances, Historique des applications, Applications de démarrage, Utilisateurs, Services, Analyse antivirus, Paramètres",
+    "es": "Resumen, Procesos, Rendimiento, Historial de aplicaciones, Aplicaciones de inicio, Usuarios, Servicios, Análisis de virus, Configuración"
+  },
+  "Freeze the process list and charts while held": {
+    "tr": "Basılı tutulduğu sürece işlem listesini ve grafikleri dondur",
+    "de": "Prozessliste und Diagramme einfrieren, solange gedrückt",
+    "fr": "Figer la liste des processus et les graphiques tant que la touche est enfoncée",
+    "es": "Congelar la lista de procesos y los gráficos mientras se mantiene pulsada"
+  },
+  "End the selected process (asks first)": {
+    "tr": "Seçili işlemi sonlandır (önce sorar)",
+    "de": "Ausgewählten Prozess beenden (mit Rückfrage)",
+    "fr": "Terminer le processus sélectionné (avec confirmation)",
+    "es": "Finalizar el proceso seleccionado (pregunta antes)"
+  },
+  "End the selected process without asking": {
+    "tr": "Seçili işlemi sormadan sonlandır",
+    "de": "Ausgewählten Prozess ohne Rückfrage beenden",
+    "fr": "Terminer le processus sélectionné sans confirmation",
+    "es": "Finalizar el proceso seleccionado sin preguntar"
   }
 }

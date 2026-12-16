@@ -9,6 +9,17 @@ Each update gets a new version number here and in `Cargo.toml`
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-16
+
+### Added
+
+- **Ctrl+1 … Ctrl+9** open the main pages: Overview, Processes,
+  Performance, App history, Startup apps, Users, Services, Virus scan and
+  Settings.
+- The keyboard shortcut list (F1) now also shows holding Ctrl to freeze
+  the list and charts, Delete to end a process, and Shift+Delete to end it
+  without asking.
+
 ## [1.0.0] - 2026-12-15
 
 The first numbered Kestrel version, built on RustWTM 0.41.4.

@@ -3311,8 +3311,22 @@ fn stale_banner(ui: &mut Ui, data: &Data, now: Instant) {
     });
 }
 
+/// Ctrl+1 … Ctrl+9 open these pages, Task Manager's first.
+const PAGE_KEYS: [(egui::Key, Tab); 9] = [
+    (egui::Key::Num1, Tab::Overview),
+    (egui::Key::Num2, Tab::Processes),
+    (egui::Key::Num3, Tab::Performance),
+    (egui::Key::Num4, Tab::History),
+    (egui::Key::Num5, Tab::Startup),
+    (egui::Key::Num6, Tab::Users),
+    (egui::Key::Num7, Tab::Services),
+    (egui::Key::Num8, Tab::VirusScan),
+    (egui::Key::Num9, Tab::Settings),
+];
+
 /// Keys that work on every page: Ctrl+Tab and Ctrl+Shift+Tab go through
-/// the pages, Esc closes the process details.
+/// the pages, Ctrl+1 … Ctrl+9 open the main ones, Esc closes the process
+/// details.
 fn shortcuts(ctx: &egui::Context, state: &mut UiState) {
     let blocked = egui::Popup::is_any_open(ctx) || ctx.memory(|m| m.top_modal_layer().is_some());
     if blocked {
@@ -3344,6 +3358,18 @@ fn shortcuts(ctx: &egui::Context, state: &mut UiState) {
         && let Some(i) = NAV.iter().position(|n| n.0 == state.tab)
     {
         state.tab = NAV[(i + step) % NAV.len()].0;
+    }
+    // Ctrl+1 … Ctrl+9: straight to the pages used most.
+    let jump = ctx.input_mut(|i| {
+        PAGE_KEYS.iter().find_map(|(key, tab)| {
+            (!i.modifiers.shift
+                && !i.modifiers.alt
+                && i.consume_key(egui::Modifiers::COMMAND, *key))
+            .then_some(*tab)
+        })
+    });
+    if let Some(tab) = jump {
+        state.tab = tab;
     }
     if state.tab == Tab::Processes
         && state.processes.selected.is_some()
@@ -12543,6 +12569,12 @@ o-such-folder",
         );
         h.run_steps(2);
         assert_eq!(h.state().state.tab, Tab::About);
+        // Ctrl+number opens a page directly.
+        for (key, tab) in PAGE_KEYS {
+            h.key_press_modifiers(egui::Modifiers::COMMAND, key);
+            h.run_steps(2);
+            assert_eq!(h.state().state.tab, tab, "{key:?}");
+        }
     }
 
     #[test]

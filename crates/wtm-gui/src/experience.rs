@@ -309,7 +309,11 @@ impl View {
                         ("Ctrl+F", "Search"),
                         ("Ctrl+Tab", "Next page"),
                         ("Ctrl+Shift+Tab", "Previous page"),
+                        ("Ctrl+1 … 9", "Overview, Processes, Performance, App history, Startup apps, Users, Services, Virus scan, Settings"),
                         ("F6", "Pause process updates"),
+                        ("Hold Ctrl", "Freeze the process list and charts while held"),
+                        ("Delete", "End the selected process (asks first)"),
+                        ("Shift+Delete", "End the selected process without asking"),
                         ("Esc", "Close details"),
                         ("F1", "Keyboard shortcuts"),
                     ] {
