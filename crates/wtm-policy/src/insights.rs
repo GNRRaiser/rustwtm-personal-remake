@@ -377,11 +377,21 @@ pub struct InsightPolicy {
     /// Instances already acted on, with the findings whose actions they got.
     applied: HashMap<Key, HashSet<FindingKind>>,
     targets: HashMap<Key, ProcessRef>,
+    /// The app in use and what it started: left alone, and given back what
+    /// it was given while in the background.
+    foreground: HashSet<Key>,
 }
 
 impl InsightPolicy {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// The processes of the app in the foreground (empty when the governor
+    /// does not protect it). A game averaging a lot of CPU over the day is
+    /// still the app being used, not one to slow down.
+    pub fn set_foreground(&mut self, keys: HashSet<Key>) {
+        self.foreground = keys;
     }
 
     pub fn findings(&self) -> Vec<Finding> {
@@ -445,6 +455,28 @@ impl InsightPolicy {
             self.targets.retain(|k, _| live.contains(k));
         }
 
+        let mut out = Vec::new();
+        // The app being used gets back what it was given in the background;
+        // it gets it again once it is in the background again.
+        if !self.foreground.is_empty() {
+            let back: Vec<Key> = self
+                .applied
+                .keys()
+                .filter(|k| self.foreground.contains(k))
+                .copied()
+                .collect();
+            for key in back {
+                self.applied.remove(&key);
+                if let Some(target) = self.targets.remove(&key) {
+                    out.push(Decision::Restore {
+                        source: Source::Insight,
+                        target,
+                        reason: "in use (foreground app)".into(),
+                    });
+                }
+            }
+        }
+
         // The few flagged apps with something to apply, with their actions
         // in finding order; usually none, and then there is nothing to scan.
         let mut wanted: Vec<(&str, Vec<(Action, &Finding)>)> = Vec::new();
@@ -470,12 +502,14 @@ impl InsightPolicy {
                 kinds_of.entry(app.as_str()).or_default().insert(kind);
             }
         }
-        let mut out = Vec::new();
         if wanted.is_empty() {
             return out;
         }
         for p in procs {
             let key = (p.pid, p.create_time);
+            if self.foreground.contains(&key) {
+                continue;
+            }
             // Services (session 0) share their names with every instance:
             // an hour of 80 svchost.exe together is no one host's doing.
             if p.session_id == 0
@@ -849,6 +883,31 @@ mod tests {
             [Decision::Apply { action: Action::Suspend, reason, .. }]
                 if reason.starts_with("ChronicGpu: ")
         ));
+    }
+
+    #[test]
+    fn the_app_in_use_is_left_alone_and_given_back_what_it_got() {
+        let cfg = InsightsConfig::default();
+        let game = stats("game.exe", 300, 40.0, 0.0, 100);
+        let mut p = InsightPolicy::new();
+        p.update(analyze(&[game], &cfg), &cfg);
+        let running = proc(9, "game.exe");
+        let key = (running.pid, running.create_time);
+        // In the background it is calmed like any chronic hog.
+        let d = p.tick(std::slice::from_ref(&running), &cfg);
+        assert_eq!(d.len(), cfg.chronic_actions.len(), "{d:?}");
+        // Brought to the front, it gets everything back at once and nothing new.
+        p.set_foreground([key].into());
+        let d = p.tick(std::slice::from_ref(&running), &cfg);
+        assert!(
+            matches!(d.as_slice(), [Decision::Restore { reason, .. }] if reason == "in use (foreground app)"),
+            "{d:?}"
+        );
+        assert!(p.tick(std::slice::from_ref(&running), &cfg).is_empty());
+        // Back in the background, it is calmed again.
+        p.set_foreground(HashSet::new());
+        let d = p.tick(std::slice::from_ref(&running), &cfg);
+        assert_eq!(d.len(), cfg.chronic_actions.len(), "{d:?}");
     }
 
     #[test]

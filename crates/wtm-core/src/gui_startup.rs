@@ -257,6 +257,12 @@ pub fn launch_task(background: bool) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     key.set_value("AdministratorLauncher", &std::process::id())
         .map_err(|e| e.to_string())?;
+    // The Task Scheduler starts the elevated copy, which Windows would keep
+    // behind the window in front; this copy was started by the user (Ctrl+
+    // Shift+Esc, a shortcut) and passes its right to come forward on.
+    if !background {
+        crate::window::allow_foreground(None);
+    }
     run(&script(
         &exe,
         &format!(

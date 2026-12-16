@@ -499,6 +499,18 @@ pub fn bring_to_front(raw: isize) -> bool {
     }
 }
 
+/// Lets the program this one starts next take the foreground, which
+/// Windows otherwise refuses to a program it did not see the user start
+/// (one started by the Task Scheduler, say). Only a program that may take
+/// the foreground itself can pass that on; the grant ends with the next
+/// click or key press. `pid`: that program, or `None` when not known (it
+/// is started through another program). Returns whether Windows agreed.
+pub fn allow_foreground(pid: Option<u32>) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow};
+    // SAFETY: takes no pointers; fails harmlessly when not allowed.
+    unsafe { AllowSetForegroundWindow(pid.unwrap_or(ASFW_ANY)).is_ok() }
+}
+
 /// Whether the window stays above other windows.
 pub fn is_topmost(raw: isize) -> bool {
     use windows::Win32::UI::WindowsAndMessaging::{GWL_EXSTYLE, GetWindowLongPtrW, WS_EX_TOPMOST};

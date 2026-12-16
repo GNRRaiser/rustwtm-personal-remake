@@ -252,7 +252,9 @@ fn replaced_pid(args: &[String]) -> Option<u32> {
 /// it is looked for a few times.
 fn show_other_instance() {
     for _ in 0..10 {
-        if let Some((window, _)) = wtm_core::window::find_other("Kestrel") {
+        if let Some((window, pid)) = wtm_core::window::find_other("Kestrel") {
+            // Running as administrator, it may also raise itself.
+            wtm_core::window::allow_foreground(Some(pid));
             wtm_core::window::bring_to_front(window);
             wtm_core::window::release_topmost(window);
             return;

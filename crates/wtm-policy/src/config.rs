@@ -120,7 +120,11 @@ impl Default for GovernorConfig {
                 Action::CpuCapRelative(0.5),
                 Action::CpuCapRelative(0.25),
             ],
-            exempt: vec!["explorer.exe".into(), "Taskmgr.exe".into()],
+            exempt: vec![
+                "explorer.exe".into(),
+                "Taskmgr.exe".into(),
+                "sunshine*.exe".into(),
+            ],
             protect_foreground: true,
         }
     }

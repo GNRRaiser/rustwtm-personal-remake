@@ -48,7 +48,8 @@ ladder = [
 
 # Image names (wildcards allowed) the governor never touches.
 # Core Windows processes and Kestrel itself are always protected.
-exempt = ["explorer.exe", "Taskmgr.exe"]
+# Sunshine streams the game being played: slowed down, the stream stutters.
+exempt = ["explorer.exe", "Taskmgr.exe", "sunshine*.exe"]
 
 # Never throttle the app you are working in (the foreground window, reported
 # by the Kestrel window while it runs) or the processes it started.
@@ -139,7 +140,7 @@ enabled = true
 background_cpu_percent = 2.0
 actions = [{ priority = "below_normal" }, "eco_qos"]
 power_plan = false
-exempt = ["obs*.exe", "discord.exe", "audiodg.exe", "explorer.exe"]
+exempt = ["obs*.exe", "discord.exe", "audiodg.exe", "explorer.exe", "sunshine*.exe"]
 
 # App limits: every process of an app and everything it starts share a CPU
 # and/or memory budget (job object). scope = "each" gives every top-level

@@ -40,6 +40,7 @@ impl Default for GameModeConfig {
                 "discord.exe".into(),
                 "audiodg.exe".into(),
                 "explorer.exe".into(),
+                "sunshine*.exe".into(),
             ],
         }
     }

@@ -575,6 +575,9 @@ struct UiState {
     startup_error: Option<String>,
     /// A background launch has yet to handle its initial visibility.
     background_start: bool,
+    /// Passes until a visible launch raises its window above the others,
+    /// once it is shown: 0 when done or not wanted.
+    raise_after: u8,
     last_load: HashMap<Panel, Instant>,
     /// When the Processes tab last asked for the service list (service host
     /// names); apart from `last_load`, so opening Services still loads it.
@@ -644,6 +647,9 @@ impl App {
         state.startup_error = startup_error;
         state.language = crate::i18n::preference();
         state.background_start = background;
+        // Windows may open a window behind the one in front, for instance
+        // when the Task Scheduler started this administrator copy.
+        state.raise_after = if background || cfg!(test) { 0 } else { 3 };
         Self {
             backend,
             tray,
@@ -956,6 +962,7 @@ impl Default for UiState {
             startup_serial: 0,
             startup_error: None,
             background_start: false,
+            raise_after: 0,
             last_load: HashMap::new(),
             hosted_services_loaded: None,
             #[cfg(test)]
@@ -1011,6 +1018,19 @@ impl eframe::App for App {
                     .window
                     .load(std::sync::atomic::Ordering::Relaxed),
             );
+        }
+        if self.state.raise_after > 0 {
+            self.state.raise_after -= 1;
+            let window = self
+                .backend
+                .window
+                .load(std::sync::atomic::Ordering::Relaxed);
+            if self.state.raise_after == 0 && window != 0 {
+                wtm_core::window::bring_to_front(window);
+                wtm_core::window::release_topmost(window);
+            } else {
+                ctx.request_repaint();
+            }
         }
         self.state
             .experience

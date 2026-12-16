@@ -572,6 +572,11 @@ pub fn run(paths: &Paths, tx: Sender<EngineMsg>, rx: &Receiver<EngineMsg>) -> an
         let now = Instant::now();
         let (keys, app) = foreground_keys(foreground, &snap.processes);
         memory_guard.set_foreground(keys.clone());
+        insights.set_foreground(if config.governor.protect_foreground {
+            keys.clone()
+        } else {
+            HashSet::new()
+        });
         let game = app
             .clone()
             .filter(|_| fullscreen)

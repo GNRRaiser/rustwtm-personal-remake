@@ -58,7 +58,7 @@ Acts when the whole system is overloaded.
 | `max_offenders` | `3` | Act on at most this many top consumers per tick. |
 | `step_cooldown_secs` | `5` | Minimum time between two ladder steps for one process. |
 | `ladder` | see below | Escalation steps, applied one at a time. |
-| `exempt` | `["explorer.exe", "Taskmgr.exe"]` | Image-name wildcards never touched. |
+| `exempt` | `["explorer.exe", "Taskmgr.exe", "sunshine*.exe"]` | Image-name wildcards never touched. |
 | `protect_foreground` | `true` | Never throttle the app in the foreground and the processes it started (reported by the Kestrel window while it runs). |
 
 Default ladder:
@@ -180,7 +180,7 @@ the status bar show *Game mode* meanwhile.
 | `background_cpu_percent` | `2.0` | Background apps using at least this share of the machine are calmed. |
 | `actions` | below-normal priority + efficiency mode | `cpu_cap_relative` is not allowed. |
 | `power_plan` | `false` | Switch to the High performance power plan meanwhile and back to the previous plan afterwards (see [`[[while_running]]`](#while_running--app-power) for how plans are shared). |
-| `exempt` | `["obs*.exe", "discord.exe", "audiodg.exe", "explorer.exe"]` | Image-name wildcards never calmed. |
+| `exempt` | `["obs*.exe", "discord.exe", "audiodg.exe", "explorer.exe", "sunshine*.exe"]` | Image-name wildcards never calmed. |
 
 Applied only when `dry_run = false`.
 
