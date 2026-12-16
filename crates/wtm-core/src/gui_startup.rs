@@ -15,6 +15,8 @@ const SCHEDULED_BACKGROUND: &str = "--scheduled-open --background";
 /// first start on a fresh machine, with the ScheduledTasks module loading,
 /// took longer than the 15 s allowed before on CI runners (killed at
 /// exactly 15 s in 8 of 21 upgrade jobs).
+/// `TASK_RUN_FLAGS`: start the task in the session given to `RunEx`.
+const TASK_RUN_USE_SESSION_ID: u32 = 4;
 const TASK_SCHEDULER_TIMEOUT: Duration = Duration::from_secs(60);
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
@@ -263,10 +265,13 @@ pub fn launch_task(background: bool) -> Result<(), String> {
     if !background {
         crate::window::allow_foreground(None);
     }
+    // Run it in this session (TASK_RUN_USE_SESSION_ID): left to choose,
+    // the Task Scheduler may pick another sign-in of the same user, such as
+    // an SSH session, where the window can never be seen.
     run(&script(
         &exe,
         &format!(
-            "$task=Owned ('Kestrel-Administrator-{kind}-'+$sid) '{args}';if(-not $task){{throw 'Launch task is missing'}};$task.Run($null) | Out-Null"
+            "$task=Owned ('Kestrel-Administrator-{kind}-'+$sid) '{args}';if(-not $task){{throw 'Launch task is missing'}};$session=[Diagnostics.Process]::GetCurrentProcess().SessionId;$task.RunEx($null,{TASK_RUN_USE_SESSION_ID},$session,'') | Out-Null"
         ),
     ))
 }

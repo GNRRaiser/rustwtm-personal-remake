@@ -9,6 +9,15 @@ Each update gets a new version number here and in `Cargo.toml`
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-16
+
+### Fixed
+
+- With "Run as administrator" on, Ctrl+Shift+Esc could open Kestrel
+  where nobody could see it: when the same account was also signed in
+  another way, such as over SSH, Windows could start the administrator
+  copy in that sign-in. It now always opens in the session that asked.
+
 ## [1.2.0] - 2026-12-16
 
 ### Added
