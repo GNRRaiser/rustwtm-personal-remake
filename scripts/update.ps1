@@ -139,8 +139,10 @@ $appWasRunning = $false
 $appArguments = @()
 try {
     if ($serviceWasRunning) {
-        Stop-Service -Name Kestrel
-        $service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
+        # Not Stop-Service: it calls a stop failed when the service has not
+        # yet said it is stopping, which Kestrel 0.41.4 never did.
+        $service.Stop()
+        $service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(60))
         Write-Host 'Service stopped'
     }
     # Every kestrel.exe holds its file, so all of them close. Only the main

@@ -119,8 +119,23 @@ fn on_control(control: ServiceControl, stop: &Sender<EngineMsg>) -> ServiceContr
 fn run_service(paths: &Paths) -> anyhow::Result<()> {
     let (tx, rx) = mpsc::channel();
     let stop_tx = tx.clone();
-    let handler = move |control| on_control(control, &stop_tx);
+    // Stopping says so at once: a service that stays "Running" after a stop
+    // request reads as a failed stop to PowerShell's Stop-Service.
+    let registered = std::sync::Arc::new(std::sync::OnceLock::new());
+    let own = registered.clone();
+    let handler = move |control| {
+        if matches!(control, ServiceControl::Stop | ServiceControl::Shutdown)
+            && let Some(handle) = own.get()
+        {
+            let _ = service_control_handler::ServiceStatusHandle::set_service_status(
+                handle,
+                status(ServiceState::StopPending),
+            );
+        }
+        on_control(control, &stop_tx)
+    };
     let handle = service_control_handler::register(SERVICE_NAME, handler)?;
+    let _ = registered.set(handle);
     handle.set_service_status(status(ServiceState::Running))?;
 
     let result = engine::run(paths, tx, &rx);

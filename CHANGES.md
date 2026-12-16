@@ -57,6 +57,8 @@ The first numbered Kestrel version, built on RustWTM 0.41.4.
 
 ### Fixed
 
+- The service now says it is stopping when asked to stop; the update
+  script could fail with "stop failed" while it stopped.
 - The service's recent-load reply was read as a different reply, so the
   last few minutes of the graphs could be missing while the service ran.
 - Automatic policies could end `kestrel-service.exe` or `kestrel-cli.exe`;

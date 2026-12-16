@@ -243,8 +243,11 @@ try {
     Close-TargetGui $InstallDir -Portable:$DownloadOnly
     if ($service -and $service.Status -ne 'Stopped') {
         Write-Step 'Stopping the running service (limits are rolled back)'
-        Stop-Service -Name $ServiceName -Force
-        (Get-Service $ServiceName).WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
+        # Not Stop-Service, which calls a stop failed before older services
+        # said they were stopping.
+        $running = Get-Service $ServiceName
+        if ($running.Status -eq 'Running') { $running.Stop() }
+        $running.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(60))
     }
     Write-Step "Installing to $InstallDir"
     if ($DownloadOnly) {
